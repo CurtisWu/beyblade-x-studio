@@ -1885,7 +1885,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
     }
 
     // =========================================================================
-    // REALISTIC BEYBLADE X 2D RIGID-BODY + XTREME STADIUM PHYSICS ENGINE
+    // REALISTIC BEYBLADE X 2D RIGID-BODY + XTREME STADIUM PHYSICS ENGINE (v2)
     // Units: SI (meters, kilograms, seconds, radians)
     // Official BX-10 Xtreme Stadium: 360mm inner dish (R=0.180m), Xtreme Line
     // along upper rim, 2 Over Finish pockets (+2) + 1 Xtreme Finish pocket (+3)
@@ -1899,84 +1899,82 @@ Check your Browserslist config to be sure that your targets are set up correctly
       DT: 1 / 240,            // 240Hz fixed physics timestep
       RPM_TO_RAD: Math.PI / 30,
       RAD_TO_RPM: 30 / Math.PI,
-      MAX_TIME: 65,           // Safety cap in seconds
+      MAX_TIME: 55,           // Safety cap in seconds
       STOP_OMEGA: 28,         // ~270 RPM stop threshold
-      // Xtreme Line arc along top/back wall (screen coords: 0=Right, -PI/2=Top, PI=Left, +PI/2=Bottom)
-      RAIL_MIN_A: -2.55,      // Upper-left exit/entry (~-146 deg)
-      RAIL_MAX_A: -0.59,      // Upper-right entry/exit (~-34 deg)
-      // 3 Official Pockets along front/bottom wall (Y > 0, angle around +PI/2)
+      RAIL_MIN_A: -2.55,      // Upper-left Xtreme Line exit/entry
+      RAIL_MAX_A: -0.59,      // Upper-right Xtreme Line entry/exit
       POCKETS: [
-        { id: 'over_l', name: '左超頻口', kind: 'OVER', pts: 2, a0: 1.94, a1: 2.40, lipV: 0.92 },
-        { id: 'xtreme', name: '極限淘汰口', kind: 'XTREME', pts: 3, a0: 1.34, a1: 1.80, lipV: 1.28 },
-        { id: 'over_r', name: '右超頻口', kind: 'OVER', pts: 2, a0: 0.74, a1: 1.20, lipV: 0.92 }
+        { id: 'over_l', name: '左超頻口', kind: 'OVER', pts: 2, a0: 1.94, a1: 2.40, lipV: 1.05 },
+        { id: 'xtreme', name: '極限淘汰口', kind: 'XTREME', pts: 3, a0: 1.34, a1: 1.80, lipV: 1.44 },
+        { id: 'over_r', name: '右超頻口', kind: 'OVER', pts: 2, a0: 0.74, a1: 1.20, lipV: 1.05 }
       ]
     };
 
-    // Per-bit real physical properties (derived from real Beyblade X Bit geometry)
+    // Per-bit real physical properties (drive: 0=center camper, 1=aggressive flower/X-dash attacker)
     const BIT_PHYS = {
-      // Stamina balls/orbs: ultra low floor drag, low rail grip, thin burst shaft
-      B:  { tipDrag: 0.0148, drive: 0.18, railGrip: 0.03, railCost: 0.16, dashMult: 0.90, burstLock: 1.00, lad: 1.20, hOff: 0,  tag: '低阻持久' },
-      FB: { tipDrag: 0.0140, drive: 0.15, railGrip: 0.02, railCost: 0.16, dashMult: 0.88, burstLock: 1.00, lad: 1.26, hOff: 0,  tag: '自由旋轉持久' },
-      LO: { tipDrag: 0.0154, drive: 0.20, railGrip: 0.04, railCost: 0.16, dashMult: 0.92, burstLock: 1.00, lad: 1.16, hOff: -1, tag: '低重心持久' },
-      O:  { tipDrag: 0.0158, drive: 0.22, railGrip: 0.05, railCost: 0.16, dashMult: 0.92, burstLock: 1.00, lad: 1.12, hOff: 0,  tag: '穩定持久' },
-      MO: { tipDrag: 0.0160, drive: 0.20, railGrip: 0.04, railCost: 0.16, dashMult: 0.92, burstLock: 1.00, lad: 1.14, hOff: 0,  tag: '金屬加重持久' },
-      Nr: { tipDrag: 0.0152, drive: 0.19, railGrip: 0.04, railCost: 0.16, dashMult: 0.90, burstLock: 1.00, lad: 1.15, hOff: 0,  tag: '細球高持久' },
-      WB: { tipDrag: 0.0162, drive: 0.18, railGrip: 0.03, railCost: 0.16, dashMult: 0.90, burstLock: 1.00, lad: 1.24, hOff: 0,  tag: '護牆高傾角穩' },
-      DB: { tipDrag: 0.0166, drive: 0.17, railGrip: 0.03, railCost: 0.16, dashMult: 0.88, burstLock: 1.00, lad: 1.28, hOff: 0,  tag: '圓盤外重持久' },
-      G:  { tipDrag: 0.0165, drive: 0.26, railGrip: 0.08, railCost: 0.15, dashMult: 0.95, burstLock: 1.00, lad: 1.18, hOff: 0,  tag: '滑翔持久' },
-      Y:  { tipDrag: 0.0158, drive: 0.18, railGrip: 0.04, railCost: 0.16, dashMult: 0.90, burstLock: 1.05, lad: 1.16, hOff: 0,  tag: '重軸持久' },
-      GB: { tipDrag: 0.0195, drive: 0.42, railGrip: 0.32, railCost: 0.17, dashMult: 1.05, burstLock: 1.00, lad: 1.02, hOff: 0,  tag: '齒輪球易衝' },
+      // Stamina balls/orbs: settle right in center bowl, ultra-low drag, thin burst shaft
+      B:  { tipDrag: 0.0155, drive: 0.06, railGrip: 0.03, railCost: 0.16, dashMult: 0.90, burstLock: 1.00, lad: 1.20, hOff: 0,  tag: '低阻持久' },
+      FB: { tipDrag: 0.0146, drive: 0.04, railGrip: 0.02, railCost: 0.16, dashMult: 0.88, burstLock: 1.00, lad: 1.26, hOff: 0,  tag: '自由旋轉持久' },
+      LO: { tipDrag: 0.0160, drive: 0.07, railGrip: 0.04, railCost: 0.16, dashMult: 0.92, burstLock: 1.00, lad: 1.16, hOff: -1, tag: '低重心持久' },
+      O:  { tipDrag: 0.0165, drive: 0.08, railGrip: 0.05, railCost: 0.16, dashMult: 0.92, burstLock: 1.00, lad: 1.12, hOff: 0,  tag: '穩定持久' },
+      MO: { tipDrag: 0.0168, drive: 0.07, railGrip: 0.04, railCost: 0.16, dashMult: 0.92, burstLock: 1.00, lad: 1.14, hOff: 0,  tag: '金屬加重持久' },
+      Nr: { tipDrag: 0.0158, drive: 0.06, railGrip: 0.04, railCost: 0.16, dashMult: 0.90, burstLock: 1.00, lad: 1.15, hOff: 0,  tag: '細球高持久' },
+      WB: { tipDrag: 0.0168, drive: 0.06, railGrip: 0.03, railCost: 0.16, dashMult: 0.90, burstLock: 1.00, lad: 1.24, hOff: 0,  tag: '護牆高傾角穩' },
+      DB: { tipDrag: 0.0172, drive: 0.05, railGrip: 0.03, railCost: 0.16, dashMult: 0.88, burstLock: 1.00, lad: 1.28, hOff: 0,  tag: '圓盤外重持久' },
+      G:  { tipDrag: 0.0170, drive: 0.12, railGrip: 0.08, railCost: 0.15, dashMult: 0.95, burstLock: 1.00, lad: 1.18, hOff: 0,  tag: '滑翔持久' },
+      Y:  { tipDrag: 0.0164, drive: 0.06, railGrip: 0.04, railCost: 0.16, dashMult: 0.90, burstLock: 1.05, lad: 1.16, hOff: 0,  tag: '重軸持久' },
+      GB: { tipDrag: 0.0205, drive: 0.34, railGrip: 0.32, railCost: 0.17, dashMult: 1.05, burstLock: 1.00, lad: 1.02, hOff: 0,  tag: '齒輪球易衝' },
 
-      // Attack flats/rushes: high drive, strong X-Dash, thick burst shaft (high burstLock)
-      LR: { tipDrag: 0.0255, drive: 0.98, railGrip: 0.68, railCost: 0.09, dashMult: 1.18, burstLock: 1.95, lad: 0.94, hOff: -1, tag: '低矮控場極限衝' },
-      R:  { tipDrag: 0.0248, drive: 0.94, railGrip: 0.66, railCost: 0.09, dashMult: 1.17, burstLock: 1.95, lad: 0.96, hOff: 0,  tag: '10齒連續極限衝' },
-      L:  { tipDrag: 0.0238, drive: 0.88, railGrip: 0.62, railCost: 0.10, dashMult: 1.15, burstLock: 1.95, lad: 1.28, hOff: -1, tag: '寬階攻守＋高LAD' },
-      LF: { tipDrag: 0.0295, drive: 1.12, railGrip: 0.72, railCost: 0.13, dashMult: 1.22, burstLock: 1.95, lad: 0.86, hOff: -1, tag: '低平暴衝狙固鎖' },
-      UF: { tipDrag: 0.0310, drive: 1.16, railGrip: 0.74, railCost: 0.14, dashMult: 1.24, burstLock: 1.95, lad: 0.84, hOff: -2, tag: '超低平極限爆破' },
-      F:  { tipDrag: 0.0290, drive: 1.06, railGrip: 0.68, railCost: 0.13, dashMult: 1.20, burstLock: 1.95, lad: 0.88, hOff: 0,  tag: '標準平軸猛攻' },
-      GF: { tipDrag: 0.0335, drive: 1.22, railGrip: 0.82, railCost: 0.16, dashMult: 1.26, burstLock: 1.95, lad: 0.80, hOff: 0,  tag: '全齒狂暴極限衝' },
-      GR: { tipDrag: 0.0270, drive: 1.02, railGrip: 0.72, railCost: 0.10, dashMult: 1.19, burstLock: 1.95, lad: 0.92, hOff: 0,  tag: '高齒衝刺' },
-      A:  { tipDrag: 0.0330, drive: 1.24, railGrip: 0.84, railCost: 0.16, dashMult: 1.28, burstLock: 1.95, lad: 0.78, hOff: 0,  tag: '16齒超高速衝刺' },
-      RA: { tipDrag: 0.0450, drive: 1.42, railGrip: 0.82, railCost: 0.20, dashMult: 1.34, burstLock: 1.95, lad: 0.72, hOff: 0,  tag: '橡膠瞬間爆發' },
-      J:  { tipDrag: 0.0305, drive: 1.12, railGrip: 0.72, railCost: 0.13, dashMult: 1.22, burstLock: 1.95, lad: 0.85, hOff: 0,  tag: '震擊強衝' },
-      V:  { tipDrag: 0.0310, drive: 1.14, railGrip: 0.75, railCost: 0.14, dashMult: 1.24, burstLock: 1.95, lad: 0.84, hOff: 0,  tag: '漩渦順向暴衝' },
-      C:  { tipDrag: 0.0300, drive: 1.08, railGrip: 0.72, railCost: 0.13, dashMult: 1.20, burstLock: 1.95, lad: 0.86, hOff: 0,  tag: '旋風左傾猛攻' },
-      LC: { tipDrag: 0.0300, drive: 1.10, railGrip: 0.72, railCost: 0.13, dashMult: 1.22, burstLock: 1.95, lad: 0.86, hOff: -1, tag: '低旋風猛攻' },
-      FF: { tipDrag: 0.0255, drive: 0.94, railGrip: 0.64, railCost: 0.12, dashMult: 1.16, burstLock: 1.95, lad: 0.94, hOff: 0,  tag: '自由平軸控速' },
-      I:  { tipDrag: 0.0280, drive: 1.04, railGrip: 0.70, railCost: 0.12, dashMult: 1.20, burstLock: 1.95, lad: 0.88, hOff: 0,  tag: '點火加速攻擊' },
-      Tr: { tipDrag: 0.0285, drive: 1.06, railGrip: 0.72, railCost: 0.12, dashMult: 1.20, burstLock: 2.30, lad: 0.92, hOff: 0,  tag: '一體渦輪超防爆' },
-      Q:  { tipDrag: 0.0380, drive: 1.15, railGrip: 0.55, railCost: 0.16, dashMult: 1.14, burstLock: 1.95, lad: 0.68, hOff: 0,  tag: '偏心跳動奇襲' },
+      // Attack flats/rushes: active flower-pattern dives through center + Xtreme Line dashes!
+      LR: { tipDrag: 0.0285, drive: 0.86, railGrip: 0.72, railCost: 0.10, dashMult: 1.18, burstLock: 1.95, lad: 0.94, hOff: -1, tag: '低矮控場極限衝' },
+      R:  { tipDrag: 0.0278, drive: 0.82, railGrip: 0.70, railCost: 0.10, dashMult: 1.17, burstLock: 1.95, lad: 0.96, hOff: 0,  tag: '10齒連續極限衝' },
+      L:  { tipDrag: 0.0265, drive: 0.76, railGrip: 0.65, railCost: 0.11, dashMult: 1.15, burstLock: 1.95, lad: 1.28, hOff: -1, tag: '寬階攻守＋高LAD' },
+      LF: { tipDrag: 0.0325, drive: 0.96, railGrip: 0.76, railCost: 0.14, dashMult: 1.22, burstLock: 1.95, lad: 0.86, hOff: -1, tag: '低平暴衝狙固鎖' },
+      UF: { tipDrag: 0.0340, drive: 1.00, railGrip: 0.78, railCost: 0.15, dashMult: 1.24, burstLock: 1.95, lad: 0.84, hOff: -2, tag: '超低平極限爆破' },
+      F:  { tipDrag: 0.0320, drive: 0.92, railGrip: 0.72, railCost: 0.14, dashMult: 1.20, burstLock: 1.95, lad: 0.88, hOff: 0,  tag: '標準平軸猛攻' },
+      GF: { tipDrag: 0.0365, drive: 1.06, railGrip: 0.86, railCost: 0.17, dashMult: 1.26, burstLock: 1.95, lad: 0.80, hOff: 0,  tag: '全齒狂暴極限衝' },
+      GR: { tipDrag: 0.0300, drive: 0.88, railGrip: 0.76, railCost: 0.11, dashMult: 1.19, burstLock: 1.95, lad: 0.92, hOff: 0,  tag: '高齒衝刺' },
+      A:  { tipDrag: 0.0360, drive: 1.08, railGrip: 0.88, railCost: 0.17, dashMult: 1.28, burstLock: 1.95, lad: 0.78, hOff: 0,  tag: '16齒超高速衝刺' },
+      RA: { tipDrag: 0.0480, drive: 1.22, railGrip: 0.86, railCost: 0.21, dashMult: 1.34, burstLock: 1.95, lad: 0.72, hOff: 0,  tag: '橡膠瞬間爆發' },
+      J:  { tipDrag: 0.0335, drive: 0.96, railGrip: 0.76, railCost: 0.14, dashMult: 1.22, burstLock: 1.95, lad: 0.85, hOff: 0,  tag: '震擊強衝' },
+      V:  { tipDrag: 0.0340, drive: 0.98, railGrip: 0.80, railCost: 0.15, dashMult: 1.24, burstLock: 1.95, lad: 0.84, hOff: 0,  tag: '漩渦順向暴衝' },
+      C:  { tipDrag: 0.0330, drive: 0.94, railGrip: 0.76, railCost: 0.14, dashMult: 1.20, burstLock: 1.95, lad: 0.86, hOff: 0,  tag: '旋風左傾猛攻' },
+      LC: { tipDrag: 0.0330, drive: 0.95, railGrip: 0.76, railCost: 0.14, dashMult: 1.22, burstLock: 1.95, lad: 0.86, hOff: -1, tag: '低旋風猛攻' },
+      FF: { tipDrag: 0.0285, drive: 0.82, railGrip: 0.68, railCost: 0.13, dashMult: 1.16, burstLock: 1.95, lad: 0.94, hOff: 0,  tag: '自由平軸控速' },
+      I:  { tipDrag: 0.0310, drive: 0.90, railGrip: 0.74, railCost: 0.13, dashMult: 1.20, burstLock: 1.95, lad: 0.88, hOff: 0,  tag: '點火加速攻擊' },
+      Tr: { tipDrag: 0.0315, drive: 0.92, railGrip: 0.76, railCost: 0.13, dashMult: 1.20, burstLock: 2.30, lad: 0.92, hOff: 0,  tag: '一體渦輪超防爆' },
+      Q:  { tipDrag: 0.0410, drive: 0.96, railGrip: 0.58, railCost: 0.17, dashMult: 1.14, burstLock: 1.95, lad: 0.68, hOff: 0,  tag: '偏心跳動奇襲' },
 
-      // Balance / Defense hybrids: Hexa (high burstLock!), Elevate (strong LAD!), Kick, Point, Taper, Unite
-      H:  { tipDrag: 0.0185, drive: 0.28, railGrip: 0.12, railCost: 0.15, dashMult: 1.02, burstLock: 2.00, lad: 1.18, hOff: 0,  tag: '六角高防爆防禦' },
-      E:  { tipDrag: 0.0215, drive: 0.55, railGrip: 0.34, railCost: 0.14, dashMult: 1.06, burstLock: 1.45, lad: 1.42, hOff: 0,  tag: '超強LAD吸轉王' },
-      K:  { tipDrag: 0.0225, drive: 0.80, railGrip: 0.54, railCost: 0.11, dashMult: 1.14, burstLock: 1.95, lad: 1.08, hOff: 0,  tag: '反擊平衡高耐打' },
-      P:  { tipDrag: 0.0210, drive: 0.68, railGrip: 0.45, railCost: 0.12, dashMult: 1.10, burstLock: 1.95, lad: 1.10, hOff: 0,  tag: '雙段攻守平衡' },
-      LP: { tipDrag: 0.0215, drive: 0.72, railGrip: 0.48, railCost: 0.12, dashMult: 1.12, burstLock: 1.95, lad: 1.08, hOff: -1, tag: '低重心攻守平衡' },
-      T:  { tipDrag: 0.0225, drive: 0.76, railGrip: 0.50, railCost: 0.12, dashMult: 1.12, burstLock: 1.95, lad: 1.04, hOff: 0,  tag: '斜傾攻擊平衡' },
-      MT: { tipDrag: 0.0235, drive: 0.74, railGrip: 0.48, railCost: 0.12, dashMult: 1.12, burstLock: 1.95, lad: 1.04, hOff: 0,  tag: '金屬加重平衡' },
-      HT: { tipDrag: 0.0230, drive: 0.74, railGrip: 0.46, railCost: 0.12, dashMult: 1.10, burstLock: 1.95, lad: 0.98, hOff: 1,  tag: '高軸壓制平衡' },
-      U:  { tipDrag: 0.0215, drive: 0.70, railGrip: 0.45, railCost: 0.12, dashMult: 1.08, burstLock: 1.95, lad: 1.10, hOff: 0,  tag: '聚合穩健平衡' },
-      GP: { tipDrag: 0.0240, drive: 0.80, railGrip: 0.56, railCost: 0.13, dashMult: 1.14, burstLock: 1.95, lad: 1.02, hOff: 0,  tag: '齒輪尖點強攻' },
-      GU: { tipDrag: 0.0240, drive: 0.80, railGrip: 0.54, railCost: 0.13, dashMult: 1.12, burstLock: 1.95, lad: 1.02, hOff: 0,  tag: '齒輪聚合平衡' },
-      TP: { tipDrag: 0.0220, drive: 0.70, railGrip: 0.45, railCost: 0.12, dashMult: 1.08, burstLock: 1.95, lad: 1.06, hOff: 0,  tag: '高低變換平衡' },
-      TK: { tipDrag: 0.0225, drive: 0.76, railGrip: 0.50, railCost: 0.12, dashMult: 1.10, burstLock: 1.95, lad: 1.06, hOff: 0,  tag: '變換踢擊平衡' },
-      Z:  { tipDrag: 0.0230, drive: 0.78, railGrip: 0.52, railCost: 0.12, dashMult: 1.12, burstLock: 1.95, lad: 1.04, hOff: 0,  tag: '電擊平衡' },
-      M:  { tipDrag: 0.0220, drive: 0.72, railGrip: 0.46, railCost: 0.12, dashMult: 1.10, burstLock: 1.95, lad: 1.08, hOff: 0,  tag: '重軸融合平衡' },
-      Op: { tipDrag: 0.0220, drive: 0.64, railGrip: 0.38, railCost: 0.12, dashMult: 1.08, burstLock: 2.30, lad: 1.12, hOff: 0,  tag: '一體操作超防爆' },
+      // Balance / Defense hybrids
+      H:  { tipDrag: 0.0195, drive: 0.10, railGrip: 0.10, railCost: 0.15, dashMult: 1.02, burstLock: 2.00, lad: 1.18, hOff: 0,  tag: '六角高防爆防禦' },
+      E:  { tipDrag: 0.0230, drive: 0.36, railGrip: 0.32, railCost: 0.14, dashMult: 1.06, burstLock: 1.45, lad: 1.37, hOff: 0,  tag: '超強LAD吸轉王' },
+      K:  { tipDrag: 0.0245, drive: 0.66, railGrip: 0.56, railCost: 0.12, dashMult: 1.14, burstLock: 1.95, lad: 1.08, hOff: 0,  tag: '反擊平衡高耐打' },
+      P:  { tipDrag: 0.0230, drive: 0.56, railGrip: 0.48, railCost: 0.13, dashMult: 1.10, burstLock: 1.95, lad: 1.10, hOff: 0,  tag: '雙段攻守平衡' },
+      LP: { tipDrag: 0.0235, drive: 0.60, railGrip: 0.50, railCost: 0.13, dashMult: 1.12, burstLock: 1.95, lad: 1.08, hOff: -1, tag: '低重心攻守平衡' },
+      T:  { tipDrag: 0.0245, drive: 0.64, railGrip: 0.52, railCost: 0.13, dashMult: 1.12, burstLock: 1.95, lad: 1.04, hOff: 0,  tag: '斜傾攻擊平衡' },
+      MT: { tipDrag: 0.0255, drive: 0.62, railGrip: 0.50, railCost: 0.13, dashMult: 1.12, burstLock: 1.95, lad: 1.04, hOff: 0,  tag: '金屬加重平衡' },
+      HT: { tipDrag: 0.0250, drive: 0.62, railGrip: 0.48, railCost: 0.13, dashMult: 1.10, burstLock: 1.95, lad: 0.98, hOff: 1,  tag: '高軸壓制平衡' },
+      U:  { tipDrag: 0.0235, drive: 0.58, railGrip: 0.46, railCost: 0.13, dashMult: 1.08, burstLock: 1.95, lad: 1.10, hOff: 0,  tag: '聚合穩健平衡' },
+      GP: { tipDrag: 0.0260, drive: 0.68, railGrip: 0.58, railCost: 0.14, dashMult: 1.14, burstLock: 1.95, lad: 1.02, hOff: 0,  tag: '齒輪尖點強攻' },
+      GU: { tipDrag: 0.0260, drive: 0.68, railGrip: 0.56, railCost: 0.14, dashMult: 1.12, burstLock: 1.95, lad: 1.02, hOff: 0,  tag: '齒輪聚合平衡' },
+      TP: { tipDrag: 0.0240, drive: 0.58, railGrip: 0.46, railCost: 0.13, dashMult: 1.08, burstLock: 1.95, lad: 1.06, hOff: 0,  tag: '高低變換平衡' },
+      TK: { tipDrag: 0.0245, drive: 0.64, railGrip: 0.52, railCost: 0.13, dashMult: 1.10, burstLock: 1.95, lad: 1.06, hOff: 0,  tag: '變換踢擊平衡' },
+      Z:  { tipDrag: 0.0250, drive: 0.66, railGrip: 0.54, railCost: 0.13, dashMult: 1.12, burstLock: 1.95, lad: 1.04, hOff: 0,  tag: '電擊平衡' },
+      M:  { tipDrag: 0.0240, drive: 0.60, railGrip: 0.48, railCost: 0.13, dashMult: 1.10, burstLock: 1.95, lad: 1.08, hOff: 0,  tag: '重軸融合平衡' },
+      Op: { tipDrag: 0.0240, drive: 0.52, railGrip: 0.40, railCost: 0.13, dashMult: 1.08, burstLock: 2.30, lad: 1.12, hOff: 0,  tag: '一體操作超防爆' },
 
-      // Defense needles/wedges
-      UN: { tipDrag: 0.0170, drive: 0.18, railGrip: 0.05, railCost: 0.16, dashMult: 0.92, burstLock: 1.12, lad: 1.10, hOff: -2, tag: '超低針穩守中心' },
-      W:  { tipDrag: 0.0168, drive: 0.20, railGrip: 0.06, railCost: 0.16, dashMult: 0.92, burstLock: 1.14, lad: 1.14, hOff: 0,  tag: '楔形穩守反制' },
-      WW: { tipDrag: 0.0172, drive: 0.18, railGrip: 0.05, railCost: 0.16, dashMult: 0.90, burstLock: 1.16, lad: 1.20, hOff: 0,  tag: '高牆楔防傾倒' },
-      D:  { tipDrag: 0.0176, drive: 0.22, railGrip: 0.08, railCost: 0.16, dashMult: 0.95, burstLock: 1.16, lad: 1.10, hOff: 0,  tag: '圓點防禦駐守' },
-      N:  { tipDrag: 0.0182, drive: 0.22, railGrip: 0.06, railCost: 0.16, dashMult: 0.92, burstLock: 1.05, lad: 0.98, hOff: 0,  tag: '針軸中心防禦' },
-      HN: { tipDrag: 0.0188, drive: 0.25, railGrip: 0.08, railCost: 0.16, dashMult: 0.94, burstLock: 1.05, lad: 0.94, hOff: 1,  tag: '高針迎擊防禦' },
-      GN: { tipDrag: 0.0215, drive: 0.48, railGrip: 0.36, railCost: 0.16, dashMult: 1.06, burstLock: 1.05, lad: 0.94, hOff: 0,  tag: '齒輪針反擊' },
-      S:  { tipDrag: 0.0195, drive: 0.20, railGrip: 0.05, railCost: 0.16, dashMult: 0.90, burstLock: 1.00, lad: 0.88, hOff: 0,  tag: '釘刺細點防禦' },
-      BS: { tipDrag: 0.0190, drive: 0.20, railGrip: 0.05, railCost: 0.16, dashMult: 0.92, burstLock: 1.10, lad: 0.92, hOff: 0,  tag: '彈簧吸震防禦' },
-      DS: { tipDrag: 0.0190, drive: 0.20, railGrip: 0.05, railCost: 0.16, dashMult: 0.90, burstLock: 1.05, lad: 1.04, hOff: 0,  tag: '圓盤釘重防' },
-      MN: { tipDrag: 0.0180, drive: 0.22, railGrip: 0.06, railCost: 0.16, dashMult: 0.92, burstLock: 1.05, lad: 0.98, hOff: 0,  tag: '金屬針軸' }
+      // Defense needles/wedges: center anchor
+      UN: { tipDrag: 0.0178, drive: 0.05, railGrip: 0.05, railCost: 0.16, dashMult: 0.92, burstLock: 1.12, lad: 1.10, hOff: -2, tag: '超低針穩守中心' },
+      W:  { tipDrag: 0.0176, drive: 0.07, railGrip: 0.06, railCost: 0.16, dashMult: 0.92, burstLock: 1.14, lad: 1.14, hOff: 0,  tag: '楔形穩守反制' },
+      WW: { tipDrag: 0.0180, drive: 0.06, railGrip: 0.05, railCost: 0.16, dashMult: 0.90, burstLock: 1.16, lad: 1.20, hOff: 0,  tag: '高牆楔防傾倒' },
+      D:  { tipDrag: 0.0185, drive: 0.09, railGrip: 0.08, railCost: 0.16, dashMult: 0.95, burstLock: 1.16, lad: 1.10, hOff: 0,  tag: '圓點防禦駐守' },
+      N:  { tipDrag: 0.0190, drive: 0.08, railGrip: 0.06, railCost: 0.16, dashMult: 0.92, burstLock: 1.05, lad: 0.98, hOff: 0,  tag: '針軸中心防禦' },
+      HN: { tipDrag: 0.0196, drive: 0.10, railGrip: 0.08, railCost: 0.16, dashMult: 0.94, burstLock: 1.05, lad: 0.94, hOff: 1,  tag: '高針迎擊防禦' },
+      GN: { tipDrag: 0.0225, drive: 0.38, railGrip: 0.36, railCost: 0.16, dashMult: 1.06, burstLock: 1.05, lad: 0.94, hOff: 0,  tag: '齒輪針反擊' },
+      S:  { tipDrag: 0.0205, drive: 0.07, railGrip: 0.05, railCost: 0.16, dashMult: 0.90, burstLock: 1.00, lad: 0.88, hOff: 0,  tag: '釘刺細點防禦' },
+      BS: { tipDrag: 0.0200, drive: 0.07, railGrip: 0.05, railCost: 0.16, dashMult: 0.92, burstLock: 1.10, lad: 0.92, hOff: 0,  tag: '彈簧吸震防禦' },
+      DS: { tipDrag: 0.0200, drive: 0.07, railGrip: 0.05, railCost: 0.16, dashMult: 0.90, burstLock: 1.05, lad: 1.04, hOff: 0,  tag: '圓盤釘重防' },
+      MN: { tipDrag: 0.0188, drive: 0.08, railGrip: 0.06, railCost: 0.16, dashMult: 0.92, burstLock: 1.05, lad: 0.98, hOff: 0,  tag: '金屬針軸' }
     };
 
     const BLADE_PHYS_OVERRIDE = {
@@ -2065,35 +2063,40 @@ Check your Browserslist config to be sure that your targets are set up correctly
     }
 
     function createBattleState(spec1, spec2) {
-      // Random launch RPM (real Beyblade X launcher range: 6,800 ~ 10,200 RPM)
+      // Random launch RPM (real Beyblade X range: 6,800 ~ 10,200 RPM)
       const rpm1 = Math.round(6800 + Math.random() * 3400);
       const rpm2 = Math.round(6800 + Math.random() * 3400);
 
       const mkBey = (spec, side, rpm) => {
-        const ang = side === 0 ? (Math.PI + (Math.random() - 0.5) * 0.42) : ((Math.random() - 0.5) * 0.42);
-        const r0 = 0.072 + Math.random() * 0.028;
+        // Launch from opposite halves of the dish moving inward/diagonally so first clash happens within ~0.5-1.2s!
+        const ang = side === 0 ? (Math.PI + (Math.random() - 0.5) * 0.55) : ((Math.random() - 0.5) * 0.55);
+        const r0 = 0.075 + Math.random() * 0.025;
         const x = Math.cos(ang) * r0;
         const y = Math.sin(ang) * r0;
         const orbitDir = -spec.spin;
-        const tx = -Math.sin(ang) * orbitDir;
-        const ty = Math.cos(ang) * orbitDir;
-        const v0 = (0.20 + 0.45 * spec.drive) * (0.85 + Math.random() * 0.30);
+        const nx = Math.cos(ang), ny = Math.sin(ang);
+        const tx = -ny * orbitDir, ty = nx * orbitDir;
+        // Initial launch: inward drop + moderate orbital component (stamina drops right into center; attack sweeps a flower loop)
+        const vTang = (0.08 + 0.34 * spec.drive) * (0.85 + Math.random() * 0.30);
+        const vIn = 0.24 + 0.22 * Math.random();
         return {
           idx: side,
           spec,
           x, y,
-          vx: tx * v0 + (Math.random() - 0.5) * 0.12,
-          vy: ty * v0 + (Math.random() - 0.5) * 0.12,
+          vx: tx * vTang - nx * vIn,
+          vy: ty * vTang - ny * vIn,
           omega: rpm * PHYS.RPM_TO_RAD,
           launchRpm: rpm,
           angle: Math.random() * Math.PI * 2,
           burstDmg: 0,
           onRail: false,
-          railCooldown: 0.35 + Math.random() * 0.25,
+          railCooldown: 0.45 + Math.random() * 0.4,
           dashBoostTime: 0,
           lastHitTime: -9,
           hitCooldown: 0,
           dashCount: 0,
+          flowerPhase: Math.random() * Math.PI * 2,
+          flowerFreq: 2.8 + Math.random() * 1.1, // slightly different per bey so Attack vs Attack always intersects!
           trail: [],
           ko: false,
           koKind: null,
@@ -2118,7 +2121,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
       st.t += dt;
       const [b0, b1] = st.beys;
 
-      // 1. Forces & kinematics
+      // 1. Forces & realistic Beyblade X stadium kinematics
       for (const b of st.beys) {
         const opp = st.beys[1 - b.idx];
         const s = b.spec;
@@ -2134,12 +2137,12 @@ Check your Browserslist config to be sure that your targets are set up correctly
         const ty = nx * orbitDir;
         const a = Math.atan2(b.y, b.x);
 
-        // Xtreme Line latch along upper/rear curved rim
+        // Xtreme Line latch along upper/rear curved rim (only when Bey reaches outer rim)
         const inRailArc = (a >= PHYS.RAIL_MIN_A && a <= PHYS.RAIL_MAX_A);
-        if (!b.onRail && b.railCooldown <= 0 && inRailArc && r >= 0.128 && b.omega > 300) {
+        if (!b.onRail && b.railCooldown <= 0 && inRailArc && r >= 0.130 && b.omega > 280) {
           const vTang = b.vx * tx + b.vy * ty;
-          if (vTang > 0.12) {
-            const pLatch = s.railGrip * 7.5 * dt;
+          if (vTang > 0.08) {
+            const pLatch = s.railGrip * 9.0 * dt;
             if (Math.random() < pLatch) {
               b.onRail = true;
               b.dashCount++;
@@ -2151,7 +2154,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
         }
 
         if (b.onRail) {
-          const targetV = Math.min(2.45, (0.00225 * b.omega) * s.dashMult);
+          const targetV = Math.min(2.30, (0.00210 * b.omega) * s.dashMult);
           const curTang = Math.max(0.85, b.vx * tx + b.vy * ty);
           const nextV = curTang + (targetV - curTang) * Math.min(1, 22 * dt);
           b.x = nx * PHYS.R_RAIL;
@@ -2163,12 +2166,12 @@ Check your Browserslist config to be sure that your targets are set up correctly
           const exited = (orbitDir < 0 && a <= PHYS.RAIL_MIN_A + 0.08) || (orbitDir > 0 && a >= PHYS.RAIL_MAX_A - 0.08) || b.omega < 220;
           if (exited) {
             b.onRail = false;
-            b.railCooldown = 2.1 + Math.random() * 0.7;
-            b.dashBoostTime = 0.55;
-            // Real BX-10 rail exit shoots cleanly across the center tornado zone!
-            const exitSpeed = Math.hypot(b.vx, b.vy) * 1.12;
-            const targetX = opp.x * 0.72 + (Math.random() - 0.5) * 0.042;
-            const targetY = opp.y * 0.72 + (Math.random() - 0.5) * 0.042;
+            b.railCooldown = 2.0 + Math.random() * 0.8;
+            b.dashBoostTime = 0.65;
+            // Real BX-10 Xtreme Line exit shoots straight across the center battle zone!
+            const exitSpeed = Math.hypot(b.vx, b.vy) * 1.02;
+            const targetX = opp.x * 0.90 + (Math.random() - 0.5) * 0.022;
+            const targetY = opp.y * 0.90 + (Math.random() - 0.5) * 0.022;
             const dx = targetX - b.x;
             const dy = targetY - b.y;
             const dn = Math.hypot(dx, dy) || 1;
@@ -2176,35 +2179,60 @@ Check your Browserslist config to be sure that your targets are set up correctly
             b.vy = (dy / dn) * exitSpeed;
           }
         } else {
-          // Bowl gravity: real dish profile pulls Beyblades smoothly back to the center
-          const slope = r < 0.050 ? (r / 0.62) : Math.min(0.32, 0.081 + (r - 0.050) * 1.85);
+          // REAL BOWL GRAVITY: Dish pulls Beyblades smoothly back to the center
+          const slope = r < 0.040 ? (r * 2.4) : Math.min(0.36, 0.096 + (r - 0.040) * 1.85);
           const aGrav = -PHYS.G * slope;
+          const spinFactor = Math.min(1.0, b.omega / 760);
+          const vTangNow = b.vx * tx + b.vy * ty;
 
-          const spinFactor = Math.min(1.0, b.omega / 750);
-          // Tangential precession drive (attack tips orbit actively; ball/needle settle calmly)
-          const driveAccel = s.drive * 1.15 * spinFactor * (0.40 + 0.60 * Math.min(1, r / 0.11));
+          let ax = nx * aGrav;
+          let ay = ny * aGrav;
 
-          // Attack/flat tips ride wider flower patterns so they reach the Xtreme Line naturally, then dip inward
-          const flowerPhase = Math.sin(st.t * (3.2 + s.drive * 1.4) + b.idx * 2.1);
-          const outwardPush = Math.max(0, s.drive - 0.45) * (0.52 + 0.48 * flowerPhase) * spinFactor;
+          if (s.drive > 0.25 && b.omega > 220) {
+            // TRUE FLOWER PATTERN (花瓣軌跡):
+            // Phase A (dive, flowerWave < 0.15): bleeds tangential momentum & plunges STRAIGHT through center -> frequent collisions from t=0.5s!
+            // Phase B (climb, flowerWave >= 0.15): arcs outward toward 140mm Xtreme Line to catch Xtreme Dashes!
+            const flowerWave = Math.sin(st.t * b.flowerFreq + b.flowerPhase);
+            const active = (s.drive - 0.15) * spinFactor;
+            if (flowerWave < 0.15 || r > 0.140) {
+              const toX = opp.x * 0.82 - b.x;
+              const toY = opp.y * 0.82 - b.y;
+              const toD = Math.hypot(toX, toY) || 1;
+              const diveAccel = active * 2.15;
+              ax += (toX / toD) * diveAccel - tx * vTangNow * 1.55;
+              ay += (toY / toD) * diveAccel - ty * vTangNow * 1.55;
+            } else {
+              // Climb phase: sweep outward along bowl wall toward Xtreme Line
+              const climb = (flowerWave - 0.15) / 0.85;
+              ax += tx * active * 1.05 + nx * active * (1.85 * climb + 0.65);
+              ay += ty * active * 1.05 + ny * active * (1.85 * climb + 0.65);
+            }
+          } else {
+            // Stamina/Defense tip: settle straight into center dish (r < 25mm)
+            ax += tx * s.drive * 0.30 * spinFactor;
+            ay += ty * s.drive * 0.30 * spinFactor;
+          }
 
-          const linDrag = 0.52 + s.tipDrag * 16;
+          const linDrag = s.drive < 0.25 ? 1.85 : (0.85 + s.tipDrag * 12);
+          ax -= b.vx * linDrag;
+          ay -= b.vy * linDrag;
+          if (s.drive < 0.25 && r > 0.022) {
+            ax -= tx * vTangNow * 1.35;
+            ay -= ty * vTangNow * 1.35;
+          }
 
-          let wobAx = 0, wobAy = 0;
           if (s.imbalance > 0) {
-            wobAx += Math.cos(b.angle * 0.25) * s.imbalance * 0.35;
-            wobAy += Math.sin(b.angle * 0.25) * s.imbalance * 0.35;
+            ax += Math.cos(b.angle * 0.25) * s.imbalance * 0.35;
+            ay += Math.sin(b.angle * 0.25) * s.imbalance * 0.35;
           }
           if (b.omega < 260) {
             b.wobble = Math.min(1, (260 - b.omega) / 220);
-            wobAx += Math.cos(st.t * 17 + b.idx * 2) * b.wobble * 0.50;
-            wobAy += Math.sin(st.t * 17 + b.idx * 2) * b.wobble * 0.50;
+            ax += Math.cos(st.t * 17 + b.idx * 2) * b.wobble * 0.45;
+            ay += Math.sin(st.t * 17 + b.idx * 2) * b.wobble * 0.45;
           } else {
             b.wobble = 0;
           }
 
-          const ax = nx * (aGrav + outwardPush) + tx * driveAccel - b.vx * linDrag + wobAx;
-          const ay = ny * (aGrav + outwardPush) + ty * driveAccel - b.vy * linDrag + wobAy;
           b.vx += ax * dt;
           b.vy += ay * dt;
           b.x += b.vx * dt;
@@ -2225,11 +2253,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
           const nnx = b.x / rNew, nny = b.y / rNew;
           const vOut = b.vx * nnx + b.vy * nny;
 
-          const recentHit = (st.t - b.lastHitTime) < 0.90;
+          const recentHit = (st.t - b.lastHitTime) < 0.85;
           for (const pk of PHYS.POCKETS) {
             if (aNew >= pk.a0 && aNew <= pk.a1) {
-              // Knocked by opponent -> realistic lip clearance; self-KO only on extreme overshoot!
-              const thresh = recentHit ? pk.lipV * 0.72 : pk.lipV * 1.85;
+              const thresh = recentHit ? pk.lipV * 0.80 : pk.lipV * 1.95;
               if (vOut > thresh) {
                 b.ko = true;
                 b.koKind = pk.kind;
@@ -2249,10 +2276,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
           b.x = nnx * maxR;
           b.y = nny * maxR;
           if (vOut > 0) {
-            const eWall = 0.54;
+            const eWall = 0.56;
             b.vx -= (1 + eWall) * vOut * nnx;
             b.vy -= (1 + eWall) * vOut * nny;
-            b.omega = Math.max(0, b.omega - vOut * 12);
+            b.omega = Math.max(0, b.omega - vOut * 11);
             b.onRail = false;
           }
         }
@@ -2284,26 +2311,23 @@ Check your Browserslist config to be sure that your targets are set up correctly
         if (velAlongN < 0) {
           const sameSpin = b0.spec.spin === b1.spec.spin;
           const avgRecoil = (b0.spec.recoil + b1.spec.recoil) * 0.5;
-          const e = Math.min(0.95, avgRecoil + (sameSpin ? 0.08 : -0.10));
+          const e = Math.min(0.92, avgRecoil + (sameSpin ? 0.05 : -0.10));
 
-          // Standard rigid-body impulse
           let J = -(1 + e) * velAlongN / invMSum;
 
-          // Velocity-coupled rotational clash: gentle stamina rubs stay gentle, fast attack/X-Dash hits EXPLODE!
           const impactSpeed = Math.abs(velAlongN);
           const agg0 = Math.max(0.05, b0.spec.recoil - 0.44);
           const agg1 = Math.max(0.05, b1.spec.recoil - 0.44);
-          const speedGate = Math.min(1.50, 0.16 + impactSpeed * 0.80);
-          const dashBonus = (b0.dashBoostTime > 0 || b1.dashBoostTime > 0) ? 1.55 : 1.0;
-          const clashCoef = sameSpin ? 0.000175 : 0.000055;
+          const speedGate = Math.min(1.40, 0.16 + impactSpeed * 0.72);
+          const dashBonus = (b0.dashBoostTime > 0 || b1.dashBoostTime > 0) ? 1.48 : 1.0;
+          const clashCoef = sameSpin ? 0.000112 : 0.000042;
           const rotImpulse = clashCoef * speedGate * dashBonus * (b0.omega * agg0 + b1.omega * agg1);
           const totalJ = J + rotImpulse;
 
-          // Asymmetric knockback: an attacking Bey on X-Dash or moving much faster delivers extra push to defender
-          const spd0 = Math.hypot(b0.vx, b0.vy) + (b0.dashBoostTime > 0 ? 1.0 : 0);
-          const spd1 = Math.hypot(b1.vx, b1.vy) + (b1.dashBoostTime > 0 ? 1.0 : 0);
-          const bias0 = spd1 > spd0 + 0.2 ? 1.18 : (spd0 > spd1 + 0.2 ? 0.82 : 1.0);
-          const bias1 = spd0 > spd1 + 0.2 ? 1.18 : (spd1 > spd0 + 0.2 ? 0.82 : 1.0);
+          const spd0 = Math.hypot(b0.vx, b0.vy) + (b0.dashBoostTime > 0 ? 0.9 : 0);
+          const spd1 = Math.hypot(b1.vx, b1.vy) + (b1.dashBoostTime > 0 ? 0.9 : 0);
+          const bias0 = spd1 > spd0 + 0.2 ? 1.15 : (spd0 > spd1 + 0.2 ? 0.85 : 1.0);
+          const bias1 = spd0 > spd1 + 0.2 ? 1.15 : (spd1 > spd0 + 0.2 ? 0.85 : 1.0);
 
           b0.vx -= totalJ * bias0 * nx * invM0;
           b0.vy -= totalJ * bias0 * ny * invM0;
@@ -2311,7 +2335,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           b1.vy += totalJ * bias1 * ny * invM1;
 
           const tx = -ny, ty = nx;
-          const tangKick = (sameSpin ? 0.22 : 0.06) * totalJ * (Math.random() < 0.5 ? 1 : -1);
+          const tangKick = (sameSpin ? 0.20 : 0.06) * totalJ * (Math.random() < 0.5 ? 1 : -1);
           b0.vx -= tangKick * tx * invM0;
           b0.vy -= tangKick * ty * invM0;
           b1.vx += tangKick * tx * invM1;
@@ -2324,10 +2348,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
           if (b0.hitCooldown <= 0 && b1.hitCooldown <= 0) {
             st.hits++;
-            b0.hitCooldown = 0.07;
-            b1.hitCooldown = 0.07;
+            b0.hitCooldown = 0.09;
+            b1.hitCooldown = 0.09;
 
-            // Spin loss & Opposite-Spin Equalization (吸轉!)
             if (!sameSpin) {
               const diff = b0.omega - b1.omega;
               const eqFactor = 0.055 * Math.max(b0.spec.equalize, b1.spec.equalize);
@@ -2335,39 +2358,38 @@ Check your Browserslist config to be sure that your targets are set up correctly
                 const transfer = diff * eqFactor;
                 if (diff > 0) {
                   b0.omega = Math.max(0, b0.omega - transfer - 1.0);
-                  b1.omega = Math.max(0, b1.omega + transfer * 0.90 - 1.0);
+                  b1.omega = Math.max(0, b1.omega + transfer * 0.88 - 1.0);
                 } else {
                   b1.omega = Math.max(0, b1.omega + transfer - 1.0);
-                  b0.omega = Math.max(0, b0.omega - transfer * 0.90 - 1.0);
+                  b0.omega = Math.max(0, b0.omega - transfer * 0.88 - 1.0);
                 }
                 if (recordFx && Math.abs(transfer) > 12) {
                   st.fx.push({ kind: 'eq', x: (b0.x + b1.x) / 2, y: (b0.y + b1.y) / 2, color: '#22d3ee', life: 0.55, text: '🌀 吸轉!' });
                 }
               } else {
-                b0.omega = Math.max(0, b0.omega - 1.5);
-                b1.omega = Math.max(0, b1.omega - 1.5);
+                b0.omega = Math.max(0, b0.omega - 1.2);
+                b1.omega = Math.max(0, b1.omega - 1.2);
               }
             } else {
-              const drain0 = (totalJ * 280 * bias0 + 8) / b0.spec.inertiaRel;
-              const drain1 = (totalJ * 280 * bias1 + 8) / b1.spec.inertiaRel;
+              const drain0 = (totalJ * 230 * bias0 + 6) / b0.spec.inertiaRel;
+              const drain1 = (totalJ * 230 * bias1 + 6) / b1.spec.inertiaRel;
               b0.omega = Math.max(0, b0.omega - drain0);
               b1.omega = Math.max(0, b1.omega - drain1);
             }
 
-            // Burst Damage (scales with impact impulse, attacker aggressiveness, dash bonus, and lower-height ratchet snipe!)
             const applyBurst = (att, def, attSpd) => {
               const heightDiff = def.spec.heightMm - att.spec.heightMm;
-              const snipeMult = heightDiff > 0 ? (1 + heightDiff * 0.38) : Math.max(0.75, 1 + heightDiff * 0.12);
-              const edgeCatch = 0.75 + Math.random() * 0.55;
-              const dashM = att.dashBoostTime > 0 ? 1.50 : 1.0;
-              const shock = (totalJ * 500 + attSpd * 11.5) * att.spec.recoil * snipeMult * dashM * edgeCatch * (sameSpin ? 1.05 : 0.65);
-              if (shock > 14) def.burstDmg += shock;
+              const snipeMult = heightDiff > 0 ? (1 + heightDiff * 0.36) : Math.max(0.75, 1 + heightDiff * 0.12);
+              const edgeCatch = 0.72 + Math.random() * 0.55;
+              const dashM = att.dashBoostTime > 0 ? 1.45 : 1.0;
+              const shock = (totalJ * 230 + attSpd * 5.0) * att.spec.recoil * snipeMult * dashM * edgeCatch * (sameSpin ? 1.0 : 0.58);
+              if (shock > 12) def.burstDmg += shock;
             };
             applyBurst(b0, b1, spd0);
             applyBurst(b1, b0, spd1);
 
             if (recordFx) {
-              const heavy = totalJ > 0.085;
+              const heavy = totalJ > 0.075;
               st.fx.push({
                 kind: 'spark',
                 x: (b0.x + b1.x) / 2,
@@ -2823,12 +2845,23 @@ Check your Browserslist config to be sure that your targets are set up correctly
           ctx.save();
           ctx.globalAlpha = alpha;
           if (f.kind === 'spark' || f.kind === 'burst') {
-            const rad = (1 - Math.min(1, f.life / 0.5)) * (f.kind === 'burst' ? 62 : 34) + 10;
+            const p = 1 - Math.min(1, f.life / (f.kind === 'burst' ? 0.65 : 0.40));
+            const rad = p * (f.kind === 'burst' ? 68 : 38) + 10;
             ctx.beginPath();
             ctx.arc(fx, fy, rad, 0, Math.PI * 2);
             ctx.strokeStyle = f.color;
-            ctx.lineWidth = f.kind === 'burst' ? 5 : 3;
+            ctx.lineWidth = f.kind === 'burst' ? 6 : 3.5;
             ctx.stroke();
+            const rays = f.kind === 'burst' ? 12 : 8;
+            for (let k = 0; k < rays; k++) {
+              const ra = (Math.PI * 2 * k) / rays + p * 0.8;
+              ctx.beginPath();
+              ctx.moveTo(fx + Math.cos(ra) * (rad * 0.45), fy + Math.sin(ra) * (rad * 0.45));
+              ctx.lineTo(fx + Math.cos(ra) * (rad * 1.25), fy + Math.sin(ra) * (rad * 1.25));
+              ctx.strokeStyle = k % 2 ? '#fde047' : '#ffffff';
+              ctx.lineWidth = 2.5;
+              ctx.stroke();
+            }
           }
           if (f.text) {
             ctx.font = f.kind === 'go' ? '900 24px sans-serif' : '900 15px sans-serif';
