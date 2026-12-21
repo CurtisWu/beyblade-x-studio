@@ -161,7 +161,7 @@
   <div id="errBox"></div>
 
   <!-- BIG PART PICKER DIALOG -->
-  <div id="pickerDialog" class="modal-backdrop items-end sm:items-center justify-center p-0 sm:p-4">
+  <div id="pickerDialog" style="z-index:60;" class="modal-backdrop items-end sm:items-center justify-center p-0 sm:p-4">
     <div id="pickerDialogBox" class="dialog-anim w-full max-w-3xl max-h-[88vh] bg-[var(--card)] border border-[var(--border)] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden"></div>
   </div>
 
@@ -182,12 +182,12 @@
     </div>
   </div>
 
-  <!-- Battle Fighter Picker Dialog -->
+  <!-- Battle Full Part Customizer Dialog -->
   <div id="oppModal" class="modal-backdrop items-end sm:items-center justify-center p-0 sm:p-4">
-    <div id="oppModalBox" class="dialog-anim w-full max-w-2xl max-h-[86vh] bg-[var(--card)] border border-[var(--border)] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden"></div>
+    <div id="oppModalBox" class="dialog-anim w-full max-w-2xl max-h-[88vh] bg-[var(--card)] border border-[var(--border)] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden"></div>
   </div>
 
-  <div id="toast" style="display:none; position:fixed; bottom:24px; left:50%; transform:translateX(-50%); z-index:60;"></div>
+  <div id="toast" style="display:none; position:fixed; bottom:24px; left:50%; transform:translateX(-50%); z-index:70;"></div>
 
   <script>
     window.__showErr = function (m) { var b = document.getElementById("errBox"); if (b) { b.style.display = "block"; b.textContent = "⚠️ " + m; } };
@@ -580,111 +580,111 @@
       {"mode": "std", "blade": "bl_silver_wolf", "ratchet": "r_9_60", "bit": "b_LO", "id": "m009", "tier": "T0", "hot": 3, "role": "STA", "n": 84, "n26": 9, "note": "🏟️ 大會出現 84 次"},
       {"mode": "std", "blade": "bl_phoenix_wing", "ratchet": "r_3_60", "bit": "b_R", "id": "m010", "tier": "T0", "hot": 3, "role": "ATK", "n": 70, "n26": 6, "note": "🏟️ 大會出現 70 次"},
       {"mode": "std", "blade": "bl_silver_wolf", "ratchet": "r_9_60", "bit": "b_FB", "id": "m011", "tier": "T0", "hot": 3, "role": "STA", "n": 43, "n26": 33, "note": "🏟️ 大會出現 43 次"},
-      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_1_60", "bit": "b_LR", "id": "m012", "tier": "T1", "hot": 3, "role": "ATK", "n": 67, "n26": 3, "note": "🏟️ 大會出現 67 次"},
-      {"mode": "std", "blade": "bl_phoenix_wing", "ratchet": "r_3_60", "bit": "b_LR", "id": "m013", "tier": "T1", "hot": 3, "role": "ATK", "n": 58, "n26": 3, "note": "🏟️ 大會出現 58 次"},
+      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_1_60", "bit": "b_LR", "id": "m012", "tier": "T0", "hot": 3, "role": "ATK", "n": 67, "n26": 3, "note": "🏟️ 大會出現 67 次"},
+      {"mode": "std", "blade": "bl_phoenix_wing", "ratchet": "r_3_60", "bit": "b_LR", "id": "m013", "tier": "T0", "hot": 3, "role": "ATK", "n": 58, "n26": 3, "note": "🏟️ 大會出現 58 次"},
       {"mode": "std", "blade": "bl_phoenix_wing", "ratchet": "r_1_60", "bit": "b_R", "id": "m014", "tier": "T1", "hot": 3, "role": "ATK", "n": 57, "n26": 3, "note": "🏟️ 大會出現 57 次"},
       {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_7_60", "bit": "b_H", "id": "m015", "tier": "T1", "hot": 2, "role": "STA", "n": 54, "n26": 4, "note": "🏟️ 大會出現 54 次"},
       {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_9_60", "bit": "b_LR", "id": "m016", "tier": "T1", "hot": 2, "role": "ATK", "n": 50, "n26": 8, "note": "🏟️ 大會出現 50 次"},
-      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_7_60", "bit": "b_R", "id": "m017", "tier": "T1", "hot": 2, "role": "ATK", "n": 35, "n26": 23, "note": "🏟️ 大會出現 35 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_7_60", "bit": "b_R", "id": "m017", "tier": "T0", "hot": 2, "role": "ATK", "n": 35, "n26": 23, "note": "🏟️ 大會出現 35 次"},
       {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_9_60", "bit": "b_R", "id": "m018", "tier": "T1", "hot": 2, "role": "ATK", "n": 43, "n26": 9, "note": "🏟️ 大會出現 43 次"},
-      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_1_60", "bit": "b_FB", "id": "m019", "tier": "T1", "hot": 2, "role": "STA", "n": 30, "n26": 21, "note": "🏟️ 大會出現 30 次"},
+      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_1_60", "bit": "b_FB", "id": "m019", "tier": "T0", "hot": 2, "role": "STA", "n": 30, "n26": 21, "note": "🏟️ 大會出現 30 次"},
       {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_3_60", "bit": "b_K", "id": "m020", "tier": "T1", "hot": 2, "role": "BAL", "n": 43, "n26": 6, "note": "🏟️ 大會出現 43 次"},
       {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_1_60", "bit": "b_LR", "id": "m021", "tier": "T1", "hot": 2, "role": "ATK", "n": 37, "n26": 10, "note": "🏟️ 大會出現 37 次"},
       {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_9_60", "bit": "b_H", "id": "m022", "tier": "T1", "hot": 2, "role": "STA", "n": 41, "n26": 5, "note": "🏟️ 大會出現 41 次"},
       {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_3_60", "bit": "b_Nr", "id": "m023", "tier": "T1", "hot": 2, "role": "STA", "n": 23, "n26": 23, "note": "🏟️ 大會出現 23 次"},
-      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_1_60", "bit": "b_R", "id": "m024", "tier": "T1", "hot": 2, "role": "ATK", "n": 31, "n26": 14, "note": "🏟️ 大會出現 31 次"},
-      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_70", "bit": "b_R", "id": "m025", "tier": "T1", "hot": 2, "role": "ATK", "n": 30, "n26": 11, "note": "🏟️ 大會出現 30 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_1_60", "bit": "b_R", "id": "m024", "tier": "T0", "hot": 2, "role": "ATK", "n": 31, "n26": 14, "note": "🏟️ 大會出現 31 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_70", "bit": "b_R", "id": "m025", "tier": "T0", "hot": 2, "role": "ATK", "n": 30, "n26": 11, "note": "🏟️ 大會出現 30 次"},
       {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_7_60", "bit": "b_L", "id": "m026", "tier": "T1", "hot": 2, "role": "ATK", "n": 36, "n26": 4, "note": "🏟️ 大會出現 36 次"},
-      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_7_60", "bit": "b_R", "id": "m027", "tier": "T1", "hot": 2, "role": "ATK", "n": 28, "n26": 12, "note": "🏟️ 大會出現 28 次"},
-      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_1_60", "bit": "b_LO", "id": "m028", "tier": "T1", "hot": 2, "role": "STA", "n": 26, "n26": 14, "note": "🏟️ 大會出現 26 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_7_60", "bit": "b_R", "id": "m027", "tier": "T0", "hot": 2, "role": "ATK", "n": 28, "n26": 12, "note": "🏟️ 大會出現 28 次"},
+      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_1_60", "bit": "b_LO", "id": "m028", "tier": "T0", "hot": 2, "role": "STA", "n": 26, "n26": 14, "note": "🏟️ 大會出現 26 次"},
       {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_3_60", "bit": "b_L", "id": "m029", "tier": "T1", "hot": 2, "role": "ATK", "n": 29, "n26": 7, "note": "🏟️ 大會出現 29 次"},
       {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_60", "bit": "b_LR", "id": "m030", "tier": "T1", "hot": 2, "role": "ATK", "n": 30, "n26": 5, "note": "🏟️ 大會出現 30 次"},
       {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_3_60", "bit": "b_R", "id": "m031", "tier": "T1", "hot": 2, "role": "ATK", "n": 26, "n26": 8, "note": "🏟️ 大會出現 26 次"},
-      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_9_60", "bit": "b_FB", "id": "m032", "tier": "T1", "hot": 2, "role": "STA", "n": 22, "n26": 10, "note": "🏟️ 大會出現 22 次"},
+      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_9_60", "bit": "b_FB", "id": "m032", "tier": "T0", "hot": 2, "role": "STA", "n": 22, "n26": 10, "note": "🏟️ 大會出現 22 次"},
       {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_60", "bit": "b_R", "id": "m033", "tier": "T1", "hot": 2, "role": "ATK", "n": 24, "n26": 7, "note": "🏟️ 大會出現 24 次"},
-      {"mode": "std", "blade": "bl_meteor_dragoon", "ratchet": "r_7_60", "bit": "b_L", "id": "m034", "tier": "T1", "hot": 2, "role": "ATK", "n": 15, "n26": 15, "note": "🏟️ 大會出現 15 次"},
+      {"mode": "std", "blade": "bl_meteor_dragoon", "ratchet": "r_7_60", "bit": "b_L", "id": "m034", "tier": "T0", "hot": 2, "role": "ATK", "n": 15, "n26": 15, "note": "🏟️ 大會出現 15 次"},
       {"mode": "std", "blade": "bl_phoenix_wing", "ratchet": "r_1_60", "bit": "b_LR", "id": "m035", "tier": "T1", "hot": 2, "role": "ATK", "n": 28, "n26": 1, "note": "🏟️ 大會出現 28 次"},
       {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_1_60", "bit": "b_R", "id": "m036", "tier": "T1", "hot": 2, "role": "ATK", "n": 22, "n26": 7, "note": "🏟️ 大會出現 22 次"},
       {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_7_60", "bit": "b_LR", "id": "m037", "tier": "T1", "hot": 2, "role": "ATK", "n": 22, "n26": 6, "note": "🏟️ 大會出現 22 次"},
       {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_3_60", "bit": "b_FB", "id": "m038", "tier": "T1", "hot": 2, "role": "STA", "n": 16, "n26": 12, "note": "🏟️ 大會出現 16 次"},
-      {"mode": "std", "blade": "bl_meteor_dragoon", "ratchet": "r_9_60", "bit": "b_E", "id": "m039", "tier": "T1", "hot": 2, "role": "BAL", "n": 14, "n26": 14, "note": "🏟️ 大會出現 14 次"},
-      {"mode": "std", "blade": "bl_glory_valkyrie", "ratchet": null, "bit": "b_K", "id": "m040", "tier": "T1", "hot": 2, "role": "BAL", "n": 14, "n26": 14, "note": "🏟️ 大會出現 14 次"},
+      {"mode": "std", "blade": "bl_meteor_dragoon", "ratchet": "r_9_60", "bit": "b_E", "id": "m039", "tier": "T0", "hot": 2, "role": "BAL", "n": 14, "n26": 14, "note": "🏟️ 大會出現 14 次"},
+      {"mode": "std", "blade": "bl_glory_valkyrie", "ratchet": null, "bit": "b_K", "id": "m040", "tier": "T0", "hot": 2, "role": "BAL", "n": 14, "n26": 14, "note": "🏟️ 大會出現 14 次"},
       {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_3_60", "bit": "b_H", "id": "m041", "tier": "T1", "hot": 2, "role": "STA", "n": 25, "n26": 2, "note": "🏟️ 大會出現 25 次"},
       {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_70", "bit": "b_K", "id": "m042", "tier": "T1", "hot": 2, "role": "BAL", "n": 19, "n26": 8, "note": "🏟️ 大會出現 19 次"},
       {"mode": "std", "blade": "bl_tyranno_beat", "ratchet": "r_1_70", "bit": "b_R", "id": "m043", "tier": "T1", "hot": 2, "role": "ATK", "n": 23, "n26": 1, "note": "🏟️ 大會出現 23 次"},
       {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_7_60", "bit": "b_L", "id": "m044", "tier": "T1", "hot": 2, "role": "ATK", "n": 22, "n26": 2, "note": "🏟️ 大會出現 22 次"},
-      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_3_60", "bit": "b_LR", "id": "m045", "tier": "T2", "hot": 2, "role": "ATK", "n": 21, "n26": 3, "note": "🏟️ 大會出現 21 次"},
-      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_9_60", "bit": "b_LR", "id": "m046", "tier": "T2", "hot": 2, "role": "ATK", "n": 20, "n26": 4, "note": "🏟️ 大會出現 20 次"},
-      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_1_70", "bit": "b_K", "id": "m047", "tier": "T2", "hot": 2, "role": "BAL", "n": 14, "n26": 9, "note": "🏟️ 大會出現 14 次"},
-      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_7_60", "bit": "b_LR", "id": "m048", "tier": "T2", "hot": 2, "role": "ATK", "n": 13, "n26": 10, "note": "🏟️ 大會出現 13 次"},
-      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_1_70", "bit": "b_LR", "id": "m049", "tier": "T2", "hot": 2, "role": "ATK", "n": 22, "n26": 0, "note": "🏟️ 大會出現 22 次"},
-      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_1_60", "bit": "b_K", "id": "m050", "tier": "T2", "hot": 2, "role": "BAL", "n": 17, "n26": 5, "note": "🏟️ 大會出現 17 次"},
+      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_3_60", "bit": "b_LR", "id": "m045", "tier": "T1", "hot": 2, "role": "ATK", "n": 21, "n26": 3, "note": "🏟️ 大會出現 21 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_9_60", "bit": "b_LR", "id": "m046", "tier": "T1", "hot": 2, "role": "ATK", "n": 20, "n26": 4, "note": "🏟️ 大會出現 20 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_1_70", "bit": "b_K", "id": "m047", "tier": "T1", "hot": 2, "role": "BAL", "n": 14, "n26": 9, "note": "🏟️ 大會出現 14 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_7_60", "bit": "b_LR", "id": "m048", "tier": "T0", "hot": 2, "role": "ATK", "n": 13, "n26": 10, "note": "🏟️ 大會出現 13 次"},
+      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_1_70", "bit": "b_LR", "id": "m049", "tier": "T1", "hot": 2, "role": "ATK", "n": 22, "n26": 0, "note": "🏟️ 大會出現 22 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_1_60", "bit": "b_K", "id": "m050", "tier": "T1", "hot": 2, "role": "BAL", "n": 17, "n26": 5, "note": "🏟️ 大會出現 17 次"},
       {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_9_60", "bit": "b_LO", "id": "m051", "tier": "T2", "hot": 2, "role": "STA", "n": 17, "n26": 5, "note": "🏟️ 大會出現 17 次"},
-      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_1_70", "bit": "b_LR", "id": "m052", "tier": "T2", "hot": 2, "role": "ATK", "n": 11, "n26": 11, "note": "🏟️ 大會出現 11 次"},
-      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_1_60", "bit": "b_L", "id": "m053", "tier": "T2", "hot": 2, "role": "ATK", "n": 20, "n26": 1, "note": "🏟️ 大會出現 20 次"},
-      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_9_60", "bit": "b_LO", "id": "m054", "tier": "T2", "hot": 2, "role": "STA", "n": 18, "n26": 3, "note": "🏟️ 大會出現 18 次"},
-      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_7_60", "bit": "b_K", "id": "m055", "tier": "T2", "hot": 2, "role": "BAL", "n": 18, "n26": 2, "note": "🏟️ 大會出現 18 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_1_70", "bit": "b_LR", "id": "m052", "tier": "T0", "hot": 2, "role": "ATK", "n": 11, "n26": 11, "note": "🏟️ 大會出現 11 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_1_60", "bit": "b_L", "id": "m053", "tier": "T1", "hot": 2, "role": "ATK", "n": 20, "n26": 1, "note": "🏟️ 大會出現 20 次"},
+      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_9_60", "bit": "b_LO", "id": "m054", "tier": "T1", "hot": 2, "role": "STA", "n": 18, "n26": 3, "note": "🏟️ 大會出現 18 次"},
+      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_7_60", "bit": "b_K", "id": "m055", "tier": "T1", "hot": 2, "role": "BAL", "n": 18, "n26": 2, "note": "🏟️ 大會出現 18 次"},
       {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_1_60", "bit": "b_R", "id": "m056", "tier": "T2", "hot": 2, "role": "ATK", "n": 16, "n26": 4, "note": "🏟️ 大會出現 16 次"},
-      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_70", "bit": "b_L", "id": "m057", "tier": "T2", "hot": 2, "role": "ATK", "n": 13, "n26": 7, "note": "🏟️ 大會出現 13 次"},
-      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_9_60", "bit": "b_J", "id": "m058", "tier": "T2", "hot": 2, "role": "ATK", "n": 10, "n26": 10, "note": "🏟️ 大會出現 10 次"},
-      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_50", "bit": "b_LR", "id": "m059", "tier": "T2", "hot": 2, "role": "ATK", "n": 10, "n26": 10, "note": "🏟️ 大會出現 10 次"},
-      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_9_60", "bit": "b_Nr", "id": "m060", "tier": "T2", "hot": 2, "role": "STA", "n": 10, "n26": 10, "note": "🏟️ 大會出現 10 次"},
-      {"mode": "std", "blade": "bl_glory_valkyrie", "ratchet": null, "bit": "b_R", "id": "m061", "tier": "T2", "hot": 2, "role": "ATK", "n": 10, "n26": 10, "note": "🏟️ 大會出現 10 次"},
-      {"mode": "std", "blade": "bl_scorpio_spear", "ratchet": "r_9_60", "bit": "b_K", "id": "m062", "tier": "T2", "hot": 2, "role": "BAL", "n": 19, "n26": 0, "note": "🏟️ 大會出現 19 次"},
-      {"mode": "std", "blade": "bl_phoenix_wing", "ratchet": "r_3_60", "bit": "b_P", "id": "m063", "tier": "T2", "hot": 2, "role": "BAL", "n": 19, "n26": 0, "note": "🏟️ 大會出現 19 次"},
-      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_1_60", "bit": "b_K", "id": "m064", "tier": "T2", "hot": 2, "role": "BAL", "n": 18, "n26": 1, "note": "🏟️ 大會出現 18 次"},
-      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_9_60", "bit": "b_R", "id": "m065", "tier": "T2", "hot": 2, "role": "ATK", "n": 15, "n26": 4, "note": "🏟️ 大會出現 15 次"},
-      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_60", "bit": "b_K", "id": "m066", "tier": "T2", "hot": 2, "role": "BAL", "n": 15, "n26": 3, "note": "🏟️ 大會出現 15 次"},
-      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_1_50", "bit": "b_R", "id": "m067", "tier": "T2", "hot": 2, "role": "ATK", "n": 9, "n26": 9, "note": "🏟️ 大會出現 9 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_70", "bit": "b_L", "id": "m057", "tier": "T1", "hot": 2, "role": "ATK", "n": 13, "n26": 7, "note": "🏟️ 大會出現 13 次"},
+      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_9_60", "bit": "b_J", "id": "m058", "tier": "T1", "hot": 2, "role": "ATK", "n": 10, "n26": 10, "note": "🏟️ 大會出現 10 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_50", "bit": "b_LR", "id": "m059", "tier": "T0", "hot": 2, "role": "ATK", "n": 10, "n26": 10, "note": "🏟️ 大會出現 10 次"},
+      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_9_60", "bit": "b_Nr", "id": "m060", "tier": "T0", "hot": 2, "role": "STA", "n": 10, "n26": 10, "note": "🏟️ 大會出現 10 次"},
+      {"mode": "std", "blade": "bl_glory_valkyrie", "ratchet": null, "bit": "b_R", "id": "m061", "tier": "T0", "hot": 2, "role": "ATK", "n": 10, "n26": 10, "note": "🏟️ 大會出現 10 次"},
+      {"mode": "std", "blade": "bl_scorpio_spear", "ratchet": "r_9_60", "bit": "b_K", "id": "m062", "tier": "T1", "hot": 2, "role": "BAL", "n": 19, "n26": 0, "note": "🏟️ 大會出現 19 次"},
+      {"mode": "std", "blade": "bl_phoenix_wing", "ratchet": "r_3_60", "bit": "b_P", "id": "m063", "tier": "T1", "hot": 2, "role": "BAL", "n": 19, "n26": 0, "note": "🏟️ 大會出現 19 次"},
+      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_1_60", "bit": "b_K", "id": "m064", "tier": "T1", "hot": 2, "role": "BAL", "n": 18, "n26": 1, "note": "🏟️ 大會出現 18 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_9_60", "bit": "b_R", "id": "m065", "tier": "T1", "hot": 2, "role": "ATK", "n": 15, "n26": 4, "note": "🏟️ 大會出現 15 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_60", "bit": "b_K", "id": "m066", "tier": "T1", "hot": 2, "role": "BAL", "n": 15, "n26": 3, "note": "🏟️ 大會出現 15 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_1_50", "bit": "b_R", "id": "m067", "tier": "T1", "hot": 2, "role": "ATK", "n": 9, "n26": 9, "note": "🏟️ 大會出現 9 次"},
       {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_9_60", "bit": "b_Nr", "id": "m068", "tier": "T2", "hot": 2, "role": "STA", "n": 9, "n26": 9, "note": "🏟️ 大會出現 9 次"},
-      {"mode": "std", "blade": "bl_phoenix_wing", "ratchet": "r_9_60", "bit": "b_LR", "id": "m069", "tier": "T2", "hot": 2, "role": "ATK", "n": 17, "n26": 0, "note": "🏟️ 大會出現 17 次"},
+      {"mode": "std", "blade": "bl_phoenix_wing", "ratchet": "r_9_60", "bit": "b_LR", "id": "m069", "tier": "T1", "hot": 2, "role": "ATK", "n": 17, "n26": 0, "note": "🏟️ 大會出現 17 次"},
       {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_1_60", "bit": "b_L", "id": "m070", "tier": "T2", "hot": 2, "role": "ATK", "n": 17, "n26": 0, "note": "🏟️ 大會出現 17 次"},
-      {"mode": "std", "blade": "bl_silver_wolf", "ratchet": "r_9_60", "bit": "b_B", "id": "m071", "tier": "T2", "hot": 2, "role": "STA", "n": 12, "n26": 5, "note": "🏟️ 大會出現 12 次"},
-      {"mode": "std", "blade": "bl_meteor_dragoon", "ratchet": "r_7_70", "bit": "b_L", "id": "m072", "tier": "T2", "hot": 2, "role": "ATK", "n": 9, "n26": 8, "note": "🏟️ 大會出現 9 次"},
-      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_60", "bit": "b_H", "id": "m073", "tier": "T2", "hot": 2, "role": "DEF", "n": 13, "n26": 3, "note": "🏟️ 大會出現 13 次"},
+      {"mode": "std", "blade": "bl_silver_wolf", "ratchet": "r_9_60", "bit": "b_B", "id": "m071", "tier": "T1", "hot": 2, "role": "STA", "n": 12, "n26": 5, "note": "🏟️ 大會出現 12 次"},
+      {"mode": "std", "blade": "bl_meteor_dragoon", "ratchet": "r_7_70", "bit": "b_L", "id": "m072", "tier": "T1", "hot": 2, "role": "ATK", "n": 9, "n26": 8, "note": "🏟️ 大會出現 9 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_60", "bit": "b_H", "id": "m073", "tier": "T1", "hot": 2, "role": "DEF", "n": 13, "n26": 3, "note": "🏟️ 大會出現 13 次"},
       {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_3_60", "bit": "b_LO", "id": "m074", "tier": "T2", "hot": 2, "role": "STA", "n": 11, "n26": 5, "note": "🏟️ 大會出現 11 次"},
-      {"mode": "std", "blade": "bl_tyranno_beat", "ratchet": "r_3_60", "bit": "b_R", "id": "m075", "tier": "T2", "hot": 2, "role": "ATK", "n": 15, "n26": 0, "note": "🏟️ 大會出現 15 次"},
-      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_80", "bit": "b_K", "id": "m076", "tier": "T2", "hot": 2, "role": "BAL", "n": 15, "n26": 0, "note": "🏟️ 大會出現 15 次"},
-      {"mode": "std", "blade": "bl_knight_mail", "ratchet": "r_1_60", "bit": "b_R", "id": "m077", "tier": "T2", "hot": 2, "role": "ATK", "n": 14, "n26": 1, "note": "🏟️ 大會出現 14 次"},
-      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_3_60", "bit": "b_L", "id": "m078", "tier": "T2", "hot": 2, "role": "ATK", "n": 13, "n26": 2, "note": "🏟️ 大會出現 13 次"},
+      {"mode": "std", "blade": "bl_tyranno_beat", "ratchet": "r_3_60", "bit": "b_R", "id": "m075", "tier": "T1", "hot": 2, "role": "ATK", "n": 15, "n26": 0, "note": "🏟️ 大會出現 15 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_80", "bit": "b_K", "id": "m076", "tier": "T1", "hot": 2, "role": "BAL", "n": 15, "n26": 0, "note": "🏟️ 大會出現 15 次"},
+      {"mode": "std", "blade": "bl_knight_mail", "ratchet": "r_1_60", "bit": "b_R", "id": "m077", "tier": "T1", "hot": 2, "role": "ATK", "n": 14, "n26": 1, "note": "🏟️ 大會出現 14 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_3_60", "bit": "b_L", "id": "m078", "tier": "T1", "hot": 2, "role": "ATK", "n": 13, "n26": 2, "note": "🏟️ 大會出現 13 次"},
       {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_9_60", "bit": "b_FB", "id": "m079", "tier": "T2", "hot": 2, "role": "STA", "n": 9, "n26": 6, "note": "🏟️ 大會出現 9 次"},
-      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_7_60", "bit": "b_RA", "id": "m080", "tier": "T2", "hot": 2, "role": "ATK", "n": 8, "n26": 7, "note": "🏟️ 大會出現 8 次"},
-      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_1_60", "bit": "b_L", "id": "m081", "tier": "T2", "hot": 1, "role": "ATK", "n": 14, "n26": 0, "note": "🏟️ 大會出現 14 次"},
-      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_3_60", "bit": "b_R", "id": "m082", "tier": "T2", "hot": 1, "role": "ATK", "n": 11, "n26": 3, "note": "🏟️ 大會出現 11 次"},
-      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_7_70", "bit": "b_LR", "id": "m083", "tier": "T2", "hot": 1, "role": "ATK", "n": 11, "n26": 3, "note": "🏟️ 大會出現 11 次"},
-      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_3_60", "bit": "b_K", "id": "m084", "tier": "T2", "hot": 1, "role": "BAL", "n": 10, "n26": 4, "note": "🏟️ 大會出現 10 次"},
-      {"mode": "std", "blade": "bl_cobalt_dragoon", "ratchet": "r_7_60", "bit": "b_L", "id": "m085", "tier": "T2", "hot": 1, "role": "ATK", "n": 10, "n26": 4, "note": "🏟️ 大會出現 10 次"},
-      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_3_60", "bit": "b_J", "id": "m086", "tier": "T2", "hot": 1, "role": "ATK", "n": 7, "n26": 7, "note": "🏟️ 大會出現 7 次"},
-      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_1_80", "bit": "b_R", "id": "m087", "tier": "T2", "hot": 1, "role": "ATK", "n": 7, "n26": 7, "note": "🏟️ 大會出現 7 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_7_60", "bit": "b_RA", "id": "m080", "tier": "T1", "hot": 2, "role": "ATK", "n": 8, "n26": 7, "note": "🏟️ 大會出現 8 次"},
+      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_1_60", "bit": "b_L", "id": "m081", "tier": "T1", "hot": 1, "role": "ATK", "n": 14, "n26": 0, "note": "🏟️ 大會出現 14 次"},
+      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_3_60", "bit": "b_R", "id": "m082", "tier": "T1", "hot": 1, "role": "ATK", "n": 11, "n26": 3, "note": "🏟️ 大會出現 11 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_7_70", "bit": "b_LR", "id": "m083", "tier": "T1", "hot": 1, "role": "ATK", "n": 11, "n26": 3, "note": "🏟️ 大會出現 11 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_3_60", "bit": "b_K", "id": "m084", "tier": "T1", "hot": 1, "role": "BAL", "n": 10, "n26": 4, "note": "🏟️ 大會出現 10 次"},
+      {"mode": "std", "blade": "bl_cobalt_dragoon", "ratchet": "r_7_60", "bit": "b_L", "id": "m085", "tier": "T1", "hot": 1, "role": "ATK", "n": 10, "n26": 4, "note": "🏟️ 大會出現 10 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_3_60", "bit": "b_J", "id": "m086", "tier": "T1", "hot": 1, "role": "ATK", "n": 7, "n26": 7, "note": "🏟️ 大會出現 7 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_1_80", "bit": "b_R", "id": "m087", "tier": "T1", "hot": 1, "role": "ATK", "n": 7, "n26": 7, "note": "🏟️ 大會出現 7 次"},
       {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_1_60", "bit": "b_Nr", "id": "m088", "tier": "T0", "hot": 1, "role": "STA", "n": 7, "n26": 7, "note": "🏟️ 大會出現 7 次 · 🇯🇵 日本推薦", "jp": true},
-      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_9_60", "bit": "b_L", "id": "m089", "tier": "T2", "hot": 1, "role": "ATK", "n": 12, "n26": 1, "note": "🏟️ 大會出現 12 次"},
-      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_4_50", "bit": "b_LR", "id": "m090", "tier": "T2", "hot": 1, "role": "ATK", "n": 12, "n26": 1, "note": "🏟️ 大會出現 12 次"},
-      {"mode": "std", "blade": "bl_tyranno_beat", "ratchet": "r_1_60", "bit": "b_R", "id": "m091", "tier": "T2", "hot": 1, "role": "ATK", "n": 11, "n26": 2, "note": "🏟️ 大會出現 11 次"},
-      {"mode": "std", "blade": "bl_phoenix_wing", "ratchet": "r_9_60", "bit": "b_K", "id": "m092", "tier": "T2", "hot": 1, "role": "BAL", "n": 11, "n26": 2, "note": "🏟️ 大會出現 11 次"},
-      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_9_60", "bit": "b_W", "id": "m093", "tier": "T2", "hot": 1, "role": "DEF", "n": 11, "n26": 2, "note": "🏟️ 大會出現 11 次"},
-      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_7_60", "bit": "b_LR", "id": "m094", "tier": "T2", "hot": 1, "role": "ATK", "n": 12, "n26": 0, "note": "🏟️ 大會出現 12 次"},
-      {"mode": "std", "blade": "bl_tyranno_beat", "ratchet": "r_7_70", "bit": "b_K", "id": "m095", "tier": "T2", "hot": 1, "role": "BAL", "n": 11, "n26": 1, "note": "🏟️ 大會出現 11 次"},
-      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_7_60", "bit": "b_K", "id": "m096", "tier": "T2", "hot": 1, "role": "BAL", "n": 9, "n26": 3, "note": "🏟️ 大會出現 9 次"},
-      {"mode": "std", "blade": "bl_phoenix_wing", "ratchet": "r_1_70", "bit": "b_LR", "id": "m097", "tier": "T2", "hot": 1, "role": "ATK", "n": 9, "n26": 3, "note": "🏟️ 大會出現 9 次"},
-      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_9_60", "bit": "b_K", "id": "m098", "tier": "T2", "hot": 1, "role": "BAL", "n": 8, "n26": 4, "note": "🏟️ 大會出現 8 次"},
-      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_9_60", "bit": "b_W", "id": "m099", "tier": "T2", "hot": 1, "role": "DEF", "n": 8, "n26": 4, "note": "🏟️ 大會出現 8 次"},
-      {"mode": "std", "blade": "bl_phoenix_wing", "ratchet": "r_7_60", "bit": "b_LR", "id": "m100", "tier": "T2", "hot": 1, "role": "ATK", "n": 11, "n26": 0, "note": "🏟️ 大會出現 11 次"},
-      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_1_70", "bit": "b_H", "id": "m101", "tier": "T2", "hot": 1, "role": "STA", "n": 11, "n26": 0, "note": "🏟️ 大會出現 11 次"},
-      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_60", "bit": "b_L", "id": "m102", "tier": "T2", "hot": 1, "role": "ATK", "n": 11, "n26": 0, "note": "🏟️ 大會出現 11 次"},
-      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_1_70", "bit": "b_K", "id": "m103", "tier": "T2", "hot": 1, "role": "BAL", "n": 10, "n26": 1, "note": "🏟️ 大會出現 10 次"},
-      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_9_60", "bit": "b_R", "id": "m104", "tier": "T2", "hot": 1, "role": "ATK", "n": 9, "n26": 2, "note": "🏟️ 大會出現 9 次"},
+      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_9_60", "bit": "b_L", "id": "m089", "tier": "T1", "hot": 1, "role": "ATK", "n": 12, "n26": 1, "note": "🏟️ 大會出現 12 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_4_50", "bit": "b_LR", "id": "m090", "tier": "T1", "hot": 1, "role": "ATK", "n": 12, "n26": 1, "note": "🏟️ 大會出現 12 次"},
+      {"mode": "std", "blade": "bl_tyranno_beat", "ratchet": "r_1_60", "bit": "b_R", "id": "m091", "tier": "T1", "hot": 1, "role": "ATK", "n": 11, "n26": 2, "note": "🏟️ 大會出現 11 次"},
+      {"mode": "std", "blade": "bl_phoenix_wing", "ratchet": "r_9_60", "bit": "b_K", "id": "m092", "tier": "T1", "hot": 1, "role": "BAL", "n": 11, "n26": 2, "note": "🏟️ 大會出現 11 次"},
+      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_9_60", "bit": "b_W", "id": "m093", "tier": "T1", "hot": 1, "role": "DEF", "n": 11, "n26": 2, "note": "🏟️ 大會出現 11 次"},
+      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_7_60", "bit": "b_LR", "id": "m094", "tier": "T1", "hot": 1, "role": "ATK", "n": 12, "n26": 0, "note": "🏟️ 大會出現 12 次"},
+      {"mode": "std", "blade": "bl_tyranno_beat", "ratchet": "r_7_70", "bit": "b_K", "id": "m095", "tier": "T1", "hot": 1, "role": "BAL", "n": 11, "n26": 1, "note": "🏟️ 大會出現 11 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_7_60", "bit": "b_K", "id": "m096", "tier": "T1", "hot": 1, "role": "BAL", "n": 9, "n26": 3, "note": "🏟️ 大會出現 9 次"},
+      {"mode": "std", "blade": "bl_phoenix_wing", "ratchet": "r_1_70", "bit": "b_LR", "id": "m097", "tier": "T1", "hot": 1, "role": "ATK", "n": 9, "n26": 3, "note": "🏟️ 大會出現 9 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_9_60", "bit": "b_K", "id": "m098", "tier": "T1", "hot": 1, "role": "BAL", "n": 8, "n26": 4, "note": "🏟️ 大會出現 8 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_9_60", "bit": "b_W", "id": "m099", "tier": "T1", "hot": 1, "role": "DEF", "n": 8, "n26": 4, "note": "🏟️ 大會出現 8 次"},
+      {"mode": "std", "blade": "bl_phoenix_wing", "ratchet": "r_7_60", "bit": "b_LR", "id": "m100", "tier": "T1", "hot": 1, "role": "ATK", "n": 11, "n26": 0, "note": "🏟️ 大會出現 11 次"},
+      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_1_70", "bit": "b_H", "id": "m101", "tier": "T1", "hot": 1, "role": "STA", "n": 11, "n26": 0, "note": "🏟️ 大會出現 11 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_60", "bit": "b_L", "id": "m102", "tier": "T1", "hot": 1, "role": "ATK", "n": 11, "n26": 0, "note": "🏟️ 大會出現 11 次"},
+      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_1_70", "bit": "b_K", "id": "m103", "tier": "T1", "hot": 1, "role": "BAL", "n": 10, "n26": 1, "note": "🏟️ 大會出現 10 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_9_60", "bit": "b_R", "id": "m104", "tier": "T1", "hot": 1, "role": "ATK", "n": 9, "n26": 2, "note": "🏟️ 大會出現 9 次"},
       {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_70", "bit": "b_FB", "id": "m105", "tier": "T2", "hot": 1, "role": "STA", "n": 7, "n26": 4, "note": "🏟️ 大會出現 7 次"},
-      {"mode": "std", "blade": "bl_scorpio_spear", "ratchet": "r_1_60", "bit": "b_RA", "id": "m106", "tier": "T2", "hot": 1, "role": "ATK", "n": 10, "n26": 0, "note": "🏟️ 大會出現 10 次"},
-      {"mode": "std", "blade": "bl_phoenix_wing", "ratchet": "r_1_60", "bit": "b_P", "id": "m107", "tier": "T2", "hot": 1, "role": "BAL", "n": 10, "n26": 0, "note": "🏟️ 大會出現 10 次"},
+      {"mode": "std", "blade": "bl_scorpio_spear", "ratchet": "r_1_60", "bit": "b_RA", "id": "m106", "tier": "T1", "hot": 1, "role": "ATK", "n": 10, "n26": 0, "note": "🏟️ 大會出現 10 次"},
+      {"mode": "std", "blade": "bl_phoenix_wing", "ratchet": "r_1_60", "bit": "b_P", "id": "m107", "tier": "T1", "hot": 1, "role": "BAL", "n": 10, "n26": 0, "note": "🏟️ 大會出現 10 次"},
       {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_9_60", "bit": "b_R", "id": "m108", "tier": "T2", "hot": 1, "role": "ATK", "n": 10, "n26": 0, "note": "🏟️ 大會出現 10 次"},
-      {"mode": "cx", "chip": "lc_pegasus", "main": "cm_blast", "assist": "ca_J", "over": "co_none", "ratchet": "r_3_60", "bit": "b_LR", "id": "m109", "tier": "T2", "hot": 1, "role": "ATK", "n": 10, "n26": 0, "note": "🏟️ 大會出現 10 次"},
+      {"mode": "cx", "chip": "lc_pegasus", "main": "cm_blast", "assist": "ca_J", "over": "co_none", "ratchet": "r_3_60", "bit": "b_LR", "id": "m109", "tier": "T1", "hot": 1, "role": "ATK", "n": 10, "n26": 0, "note": "🏟️ 大會出現 10 次"},
       {"mode": "std", "blade": "bl_glory_valkyrie", "ratchet": null, "bit": "b_E", "id": "j01", "tier": "T0", "hot": 2, "role": "BAL", "n": 0, "n26": 0, "jp": true, "note": "🇯🇵 日本大會推薦"},
       {"mode": "std", "blade": "bl_hells_nether", "ratchet": null, "bit": "b_W", "id": "j02", "tier": "T0", "hot": 2, "role": "DEF", "n": 0, "n26": 0, "jp": true, "note": "🇯🇵 日本大會推薦"},
       {"mode": "std", "blade": "bl_knight_shield_v2", "ratchet": "r_9_60", "bit": "b_FB", "id": "j03", "tier": "T0", "hot": 2, "role": "STA", "n": 0, "n26": 0, "jp": true, "note": "🇯🇵 日本大會推薦"},
-      {"mode": "std", "blade": "bl_hells_nether", "ratchet": null, "bit": "b_FB", "id": "j04", "tier": "T1", "hot": 1, "role": "STA", "n": 0, "n26": 0, "jp": true, "note": "🇯🇵 日本大會推薦"},
+      {"mode": "std", "blade": "bl_hells_nether", "ratchet": null, "bit": "b_FB", "id": "j04", "tier": "T0", "hot": 1, "role": "STA", "n": 0, "n26": 0, "jp": true, "note": "🇯🇵 日本大會推薦"},
       {"mode": "cx", "chip": "lc_emperor", "main": "cm_blast", "assist": "ca_H", "over": "co_none", "ratchet": "r_7_60", "bit": "b_R", "id": "j05", "tier": "T0", "hot": 2, "role": "ATK", "n": 0, "n26": 0, "jp": true, "note": "🇯🇵 日本大會推薦"},
       {"mode": "std", "blade": "bl_clock_mirage", "ratchet": "r_4_55", "bit": "b_UN", "id": "j06", "tier": "T1", "hot": 1, "role": "DEF", "n": 0, "n26": 0, "jp": true, "note": "🇯🇵 日本大會推薦"},
-      {"mode": "std", "blade": "bl_glory_valkyrie", "ratchet": null, "bit": "b_LR", "id": "j07", "tier": "T1", "hot": 1, "role": "ATK", "n": 0, "n26": 0, "jp": true, "note": "🇯🇵 日本大會推薦"}
+      {"mode": "std", "blade": "bl_glory_valkyrie", "ratchet": null, "bit": "b_LR", "id": "j07", "tier": "T0", "hot": 1, "role": "ATK", "n": 0, "n26": 0, "jp": true, "note": "🇯🇵 日本大會推薦"}
     ];
 
     // General (non-tournament) suggestions by type, used only when a blade has no tournament data
@@ -838,19 +838,21 @@
         bScore = TIER_INFO[getTier(blade)].score;
       }
 
-      const rScore = fused ? 82 : TIER_INFO[getTier(ratchet)].score;
       const btScore = TIER_INFO[getTier(bit)].score;
+      const rScore = fused ? (integ ? bScore : btScore) : TIER_INFO[getTier(ratchet)].score;
       let bonus = 0;
+      let mismatch = false;
       if (type === bit.type) bonus += 4;
-      else if (type === 'STA' && bit.code === 'H') bonus += 4;
-      else if (spin === 'L' && bit.code === 'E') bonus += 7;
-      else if (type === 'ATK' && bit.type === 'STA') bonus -= 20;
-      else if (type === 'STA' && bit.type === 'ATK') bonus -= 20;
+      else if (type === 'BAL' || bit.type === 'BAL') bonus += 2;
+      else if (type === 'STA' && (bit.code === 'H' || bit.code === 'W' || bit.code === 'UN' || bit.code === 'D')) bonus += 4;
+      else if (type === 'DEF' && (bit.type === 'STA' || bit.code === 'H')) bonus += 3;
+      else if (spin === 'L' && (bit.code === 'E' || bit.code === 'L')) bonus += 7;
+      else if ((type === 'ATK' && bit.type === 'STA') || (type === 'STA' && bit.type === 'ATK')) { bonus -= 18; mismatch = true; }
 
       const score = Math.max(30, Math.min(99, Math.round(bScore * 0.50 + btScore * 0.30 + rScore * 0.20 + bonus)));
       const meta = findMeta(c);
       let tier = score >= 90 ? 'T0' : score >= 79 ? 'T1' : score >= 65 ? 'T2' : 'T3';
-      // Only proven tournament combos can be T0; everything else tops out at T1.
+      // Proven tournament combos use calibrated meta.tier; custom combos cap at T1 (T0 reserved for proven meta)
       if (meta) tier = meta.tier;
       else if (tier === 'T0') tier = 'T1';
       const weight = +(bw + (ratchet ? ratchet.weight : 0) + bit.weight).toFixed(1);
@@ -862,7 +864,7 @@
 
       if (meta) role = meta.role;
       const bladeCode = cx ? cx.main.code : blade.code;
-      return { fullCode, bladeName, bladeCode, tier, score, weight, spin, role, fused, integ, meta, ratchet, bit, cx, blade };
+      return { fullCode, bladeName, bladeCode, tier, score, weight, spin, role, fused, integ, mismatch, meta, ratchet, bit, cx, blade };
     }
 
     function findMeta(c) {
@@ -1026,16 +1028,17 @@
     // 5. PICKER DIALOG (EXPLICIT style.display + CSP-SAFE DELEGATED EVENTS!)
     // =========================================================================
     function getDialogMeta(layer) {
-      if (layer === 'top') return { title: '選擇上蓋', pool: ALL_TOP_BLADES, curId: state.combo.mode === 'cx' ? state.combo.main : state.combo.blade };
-      if (layer === 'cxChip') return { title: '選擇 CX 紋章', pool: CX_CHIPS, curId: state.combo.chip };
-      if (layer === 'cxAssist') return { title: '選擇 CX 輔助刃', pool: CX_ASSISTS, curId: state.combo.assist };
-      if (layer === 'cxOver') return { title: '選擇 CX 超越刃', pool: CX_OVERS, curId: state.combo.over };
-      if (layer === 'ratchet') return { title: '選擇固鎖', pool: RATCHETS, curId: state.combo.ratchet };
-      return { title: '選擇軸心', pool: BITS, curId: state.combo.bit };
+      const target = getActiveComboTarget();
+      if (layer === 'top') return { title: '選擇上蓋', pool: ALL_TOP_BLADES, curId: target.mode === 'cx' ? target.main : target.blade };
+      if (layer === 'cxChip') return { title: '選擇 CX 紋章', pool: CX_CHIPS, curId: target.chip };
+      if (layer === 'cxAssist') return { title: '選擇 CX 輔助刃', pool: CX_ASSISTS, curId: target.assist };
+      if (layer === 'cxOver') return { title: '選擇 CX 超越刃', pool: CX_OVERS, curId: target.over };
+      if (layer === 'ratchet') return { title: '選擇固鎖', pool: RATCHETS, curId: target.ratchet };
+      return { title: '選擇軸心', pool: BITS, curId: target.bit };
     }
 
     function openPickerDialog(layer) {
-      const ev = evalCombo(state.combo);
+      const ev = evalCombo(getActiveComboTarget());
       if (layer === 'ratchet' && ev.fused) {
         toast(ev.integ ? '這個上蓋自己就有固鎖，不用裝喔！' : '現在是一體軸，不用裝固鎖喔！（先換軸心就能選固鎖）');
         return;
@@ -1210,30 +1213,35 @@
     function selectFromDialog(id) {
       const layer = state.pickerOpenLayer;
       const p = getPart(id);
+      const target = getActiveComboTarget();
       if (layer === 'top') {
         const cxMain = MAP_MAINS[id];
         if (cxMain) {
-          state.combo.mode = 'cx';
-          state.combo.main = cxMain.id;
-          state.combo.chip = cxMain.defChip;
-          state.combo.assist = cxMain.defAssist;
-          state.combo.over = cxMain.defOver || 'co_none';
+          target.mode = 'cx';
+          target.main = cxMain.id;
+          target.chip = cxMain.defChip;
+          target.assist = cxMain.defAssist;
+          target.over = cxMain.defOver || 'co_none';
         } else {
-          state.combo.mode = 'std';
-          state.combo.blade = id;
+          target.mode = 'std';
+          target.blade = id;
         }
       } else if (layer === 'cxChip') {
-        state.combo.chip = id;
+        target.chip = id;
       } else if (layer === 'cxAssist') {
-        state.combo.assist = id;
+        target.assist = id;
       } else if (layer === 'cxOver') {
-        state.combo.over = id;
+        target.over = id;
       } else if (layer === 'ratchet') {
-        state.combo.ratchet = id;
+        target.ratchet = id;
       } else if (layer === 'bit') {
-        state.combo.bit = id;
+        target.bit = id;
       }
       closePickerDialog();
+      if (battleState.editTeam !== null) {
+        resetBattleSeries();
+        renderOppModal();
+      }
       render();
       if (p) toast(`✅ 已換上：${p.name}`);
     }
@@ -1419,7 +1427,7 @@
                 <span class="text-base font-extrabold">${ti.word}！</span>
               </div>
               <h2 class="text-xl sm:text-2xl font-black leading-snug break-words">${esc(ev.fullCode)}</h2>
-              ${ev.meta ? `<div class="inline-block px-3 py-1 rounded-xl bg-amber-400/20 border border-amber-400/60 text-sm font-black">🏆 大會熱門配法 ${'🔥'.repeat(ev.meta.hot)}</div>` : `<div class="text-xs font-bold text-[var(--muted-foreground)]">想更強？看下面的推薦配法 👇</div>`}
+              ${ev.meta ? `<div class="inline-block px-3 py-1 rounded-xl bg-amber-400/20 border border-amber-400/60 text-sm font-black">🏆 大會熱門配法 ${'🔥'.repeat(ev.meta.hot)}</div>` : (ev.mismatch ? `<div class="inline-block px-3 py-1 rounded-xl bg-amber-500/15 border border-amber-500/40 text-xs font-black text-amber-500">⚠️ 上蓋與軸心類型不太搭（會降級）</div>` : `<div class="text-xs font-bold text-[var(--muted-foreground)]">想更強？看下面的推薦配法 👇</div>`)}
               <div class="flex items-center justify-center sm:justify-start gap-2 flex-wrap text-xs font-extrabold text-[var(--muted-foreground)]">
                 <span class="px-2.5 py-1 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] font-mono font-black">${esc(ev.bladeCode)}</span>
                 <span class="px-2.5 py-1 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">${TYPE_ICON[ev.role]} ${TYPE_NAME[ev.role]}</span>
@@ -2371,17 +2379,42 @@
     }
 
     // =========================================================================
-    // 7B. REALISTIC BEYBLADE X 2D PHYSICS BATTLE SIMULATOR (360mm BX-10 STADIUM)
+    // 7B. OFFICIAL 3on3 BEYBLADE X 2D PHYSICS BATTLE SIMULATOR (360mm BX-10)
     // =========================================================================
+    const DEFAULT_BLUE_DECK = [
+      { mode: 'std', blade: 'bl_wizard_rod', ratchet: 'r_1_60', bit: 'b_H' },
+      { mode: 'std', blade: 'bl_shark_scale', ratchet: 'r_1_70', bit: 'b_LR' },
+      { mode: 'std', blade: 'bl_cobalt_dragoon', ratchet: 'r_5_60', bit: 'b_E' }
+    ];
+    const DEFAULT_RED_DECK = [
+      { mode: 'std', blade: 'bl_shark_scale', ratchet: 'r_1_70', bit: 'b_LR' },
+      { mode: 'std', blade: 'bl_phoenix_wing', ratchet: 'r_9_60', bit: 'b_R' },
+      { mode: 'std', blade: 'bl_hover_wyvern', ratchet: 'r_9_60', bit: 'b_K' }
+    ];
+
+    function cloneCombo(c) {
+      if (!c) return { mode: 'std', blade: 'bl_wizard_rod', ratchet: 'r_1_60', bit: 'b_H' };
+      if (c.mode === 'cx') {
+        return { mode: 'cx', chip: c.chip, main: c.main, assist: c.assist, over: c.over || 'co_none', ratchet: c.ratchet || 'r_9_60', bit: c.bit };
+      }
+      return { mode: 'std', blade: c.blade, ratchet: c.ratchet || 'r_9_60', bit: c.bit };
+    }
+
+    function initBattleBlueDeck() {
+      return [0, 1, 2].map(i => cloneCombo(state.deck[i] || DEFAULT_BLUE_DECK[i]));
+    }
+
     const battleState = {
-      p1Custom: null, // null => always follows current Builder combo
-      p2: { mode: 'std', blade: 'bl_shark_scale', ratchet: 'r_1_70', bit: 'b_LR' },
-      rule: 'single', // 'single' | 'first4'
-      speed: 1,       // 1 | 1.5
+      decks: [initBattleBlueDeck(), DEFAULT_RED_DECK.map(cloneCombo)],
+      rule: '3on3',     // '3on3' (official 3-Bey First-to-4) | '1v1'
+      round: 0,         // 0-based round index; active slot = round % 3 in 3on3, or 0 in 1v1
+      speed: 1,         // 1 | 1.5
       score: [0, 0],
+      roundLog: [],
       simStats: null,
-      oppTarget: null, // 0 or 1
-      oppTab: 'meta',
+      editTeam: null,   // 0 (Blue) or 1 (Red) when customizing a battle Bey
+      editSlot: 0,      // 0, 1, 2
+      oppPresetTab: '', // '' (collapsed) | 'meta' | 'deck' | 'stock'
       oppSearch: ''
     };
 
@@ -2392,6 +2425,13 @@
     let battleLastTs = 0;
     let battleAccum = 0;
     const battleImgCache = {};
+
+    function getActiveComboTarget() {
+      if (battleState.editTeam !== null) {
+        return battleState.decks[battleState.editTeam][battleState.editSlot];
+      }
+      return state.combo;
+    }
 
     function getBattleImg(id) {
       if (!id) return null;
@@ -2404,9 +2444,22 @@
       return im;
     }
 
-    function getBattleCombo(idx) {
-      if (idx === 0) return battleState.p1Custom || state.combo;
-      return battleState.p2;
+    function getActiveSlotIdx() {
+      return battleState.rule === '3on3' ? (battleState.round % 3) : 0;
+    }
+
+    function getBattleCombo(teamIdx) {
+      const slot = getActiveSlotIdx();
+      return battleState.decks[teamIdx][slot];
+    }
+
+    function getDeckDuplicates(deckArr) {
+      const counts = {};
+      deckArr.forEach(c => {
+        if (!c) return;
+        getComboPartIds(c).forEach(id => { counts[id] = (counts[id] || 0) + 1; });
+      });
+      return Object.entries(counts).filter(([, n]) => n > 1).map(([id]) => getPart(id)?.name || id);
     }
 
     function stopBattleLoop() {
@@ -2415,25 +2468,71 @@
       battlePaused = false;
     }
 
-    function cloneCombo(c) {
-      if (c.mode === 'cx') {
-        return { mode: 'cx', chip: c.chip, main: c.main, assist: c.assist, over: c.over || 'co_none', ratchet: c.ratchet || 'r_9_60', bit: c.bit };
-      }
-      return { mode: 'std', blade: c.blade, ratchet: c.ratchet || 'r_9_60', bit: c.bit };
+    function resetBattleSeries() {
+      stopBattleLoop();
+      battleSim = null;
+      battleState.score = [0, 0];
+      battleState.round = 0;
+      battleState.roundLog = [];
+      battleState.simStats = null;
     }
 
-    function startBattleMatch(resetScoreIfDone) {
-      stopBattleLoop();
-      if (resetScoreIfDone && battleState.rule === 'first4' && (battleState.score[0] >= 4 || battleState.score[1] >= 4)) {
-        battleState.score = [0, 0];
+    function randomizeBattleDeck(teamIdx) {
+      // Pick 3 distinct top meta combos with no duplicate parts if possible
+      const used = new Set();
+      const pool = [...META_COMBOS].sort(() => Math.random() - 0.5);
+      const picked = [];
+      for (const m of pool) {
+        if (picked.length >= 3) break;
+        const c = cloneCombo(m);
+        const ids = getComboPartIds(c);
+        if (ids.some(id => used.has(id))) continue;
+        ids.forEach(id => used.add(id));
+        picked.push(c);
       }
-      const c1 = getBattleCombo(0);
-      const c2 = getBattleCombo(1);
+      while (picked.length < 3) picked.push(cloneCombo(META_COMBOS[Math.floor(Math.random() * META_COMBOS.length)]));
+      battleState.decks[teamIdx] = picked;
+      resetBattleSeries();
+      render();
+      toast(teamIdx === 0 ? '🔵 藍方已隨機換上 3 隻熱門陀螺！' : '🔴 紅方已隨機換上 3 隻熱門陀螺！');
+    }
+
+    function syncBlueFromMyDeck() {
+      const filled = state.deck.filter(Boolean).length;
+      battleState.decks[0] = initBattleBlueDeck();
+      resetBattleSeries();
+      render();
+      toast(filled ? `📥 已帶入你的 ${filled} 隻隊伍！` : '📥 你的3隻還沒填滿，已補上熱門陀螺！');
+    }
+
+    function swapBattleSlot(teamIdx, a, b) {
+      const arr = battleState.decks[teamIdx];
+      [arr[a], arr[b]] = [arr[b], arr[a]];
+      resetBattleSeries();
+      render();
+    }
+
+    function startBattleMatch(advanceIfPrevDone) {
+      stopBattleLoop();
+      const seriesOver = battleState.rule === '3on3' && (battleState.score[0] >= 4 || battleState.score[1] >= 4);
+      if (seriesOver) {
+        battleState.score = [0, 0];
+        battleState.round = 0;
+        battleState.roundLog = [];
+      } else if (advanceIfPrevDone && battleState.rule === '3on3' && battleSim && battleSim.done) {
+        battleState.round++;
+      }
+
+      const slot = getActiveSlotIdx();
+      const c1 = battleState.decks[0][slot];
+      const c2 = battleState.decks[1][slot];
       const ev1 = evalCombo(c1);
       const ev2 = evalCombo(c2);
       const s1 = getPhysicsSpec(c1, ev1);
       const s2 = getPhysicsSpec(c2, ev2);
       battleSim = createBattleState(s1, s2);
+      battleSim.slot = slot;
+      battleSim.roundNum = battleState.round + 1;
       battleSim.combos = [cloneCombo(c1), cloneCombo(c2)];
       battleSim.evs = [ev1, ev2];
       battleSim.fx.push({ kind: 'go', x: 0, y: 0, color: '#fbbf24', life: 0.75, text: '🔥 3-2-1 GO SHOOT!' });
@@ -2459,32 +2558,57 @@
 
     function runBatchSim10() {
       stopBattleLoop();
-      const c1 = getBattleCombo(0);
-      const c2 = getBattleCombo(1);
-      const s1 = getPhysicsSpec(c1, evalCombo(c1));
-      const s2 = getPhysicsSpec(c2, evalCombo(c2));
       const N = 10;
-      let w1 = 0, w2 = 0, totT = 0, totHits = 0, totDash = 0;
+      let w1 = 0, w2 = 0, totRounds = 0, totT = 0, totHits = 0;
       const fin = { SPIN: 0, OVER: 0, XTREME: 0, BURST: 0 };
       const log = [];
-      for (let i = 0; i < N; i++) {
-        const res = runFastMatch(s1, s2);
-        if (res.winner === 0) w1++; else w2++;
-        fin[res.finishKind] = (fin[res.finishKind] || 0) + 1;
-        totT += res.t;
-        totHits += res.hits;
-        totDash += res.beys[0].dashCount + res.beys[1].dashCount;
-        log.push({
-          n: i + 1,
-          winner: res.winner,
-          kind: res.finishKind,
-          pts: res.points,
-          t: res.t.toFixed(1),
-          rpm1: res.beys[0].launchRpm,
-          rpm2: res.beys[1].launchRpm
-        });
+
+      if (battleState.rule === '3on3') {
+        const specs0 = battleState.decks[0].map(c => getPhysicsSpec(c, evalCombo(c)));
+        const specs1 = battleState.decks[1].map(c => getPhysicsSpec(c, evalCombo(c)));
+        for (let i = 0; i < N; i++) {
+          let sc0 = 0, sc1 = 0, rd = 0;
+          while (sc0 < 4 && sc1 < 4 && rd < 15) {
+            const res = runFastMatch(specs0[rd % 3], specs1[rd % 3]);
+            if (res.winner === 0) sc0 += res.points; else sc1 += res.points;
+            fin[res.finishKind] = (fin[res.finishKind] || 0) + 1;
+            totT += res.t;
+            totHits += res.hits;
+            rd++;
+            totRounds++;
+          }
+          const win = sc0 >= sc1 ? 0 : 1;
+          if (win === 0) w1++; else w2++;
+          log.push({ n: i + 1, winner: win, sc0, sc1, rounds: rd });
+        }
+        battleState.simStats = {
+          mode: '3on3', N, w1, w2, fin,
+          avgT: (totT / Math.max(1, totRounds)).toFixed(1),
+          avgHits: (totHits / Math.max(1, totRounds)).toFixed(1),
+          avgRounds: (totRounds / N).toFixed(1),
+          log
+        };
+      } else {
+        const s1 = getPhysicsSpec(battleState.decks[0][0], evalCombo(battleState.decks[0][0]));
+        const s2 = getPhysicsSpec(battleState.decks[1][0], evalCombo(battleState.decks[1][0]));
+        for (let i = 0; i < N; i++) {
+          const res = runFastMatch(s1, s2);
+          if (res.winner === 0) w1++; else w2++;
+          fin[res.finishKind] = (fin[res.finishKind] || 0) + 1;
+          totT += res.t;
+          totHits += res.hits;
+          log.push({
+            n: i + 1, winner: res.winner, kind: res.finishKind, pts: res.points,
+            t: res.t.toFixed(1), rpm1: res.beys[0].launchRpm, rpm2: res.beys[1].launchRpm
+          });
+        }
+        battleState.simStats = {
+          mode: '1v1', N, w1, w2, fin,
+          avgT: (totT / N).toFixed(1),
+          avgHits: (totHits / N).toFixed(1),
+          log
+        };
       }
-      battleState.simStats = { N, w1, w2, fin, avgT: (totT / N).toFixed(1), avgHits: (totHits / N).toFixed(1), avgDash: (totDash / N).toFixed(1), log };
       battleSim = null;
       render();
     }
@@ -2510,7 +2634,6 @@
         steps++;
       }
 
-      // Record smooth visual trails and decay FX
       for (const b of battleSim.beys) {
         b.trail.push({ x: b.x, y: b.y, dash: b.onRail || b.dashBoostTime > 0 });
         if (b.trail.length > 22) b.trail.shift();
@@ -2526,8 +2649,18 @@
       if (battleSim.done) {
         battleRunning = false;
         battleRaf = null;
-        if (battleState.rule === 'first4' && battleSim.winner >= 0) {
+        if (battleState.rule === '3on3' && battleSim.winner >= 0) {
           battleState.score[battleSim.winner] += battleSim.points;
+          battleState.roundLog.push({
+            round: battleSim.roundNum,
+            slot: battleSim.slot + 1,
+            winner: battleSim.winner,
+            kind: battleSim.finishKind,
+            pts: battleSim.points,
+            b1: battleSim.evs[0].fullCode,
+            b2: battleSim.evs[1].fullCode,
+            score: [...battleState.score]
+          });
         }
         render();
         return;
@@ -2538,7 +2671,7 @@
     function updateBattleHud() {
       if (!battleSim) return;
       const tEl = document.getElementById('btTimer');
-      if (tEl) tEl.textContent = `${battleSim.t.toFixed(1)} 秒 · 撞擊 ${battleSim.hits} 次`;
+      if (tEl) tEl.textContent = `第 ${battleSim.roundNum} 場（#${battleSim.slot + 1}）· ${battleSim.t.toFixed(1)} 秒 · 撞擊 ${battleSim.hits} 次`;
       battleSim.beys.forEach((b, i) => {
         const rpm = Math.round(b.omega * PHYS.RAD_TO_RPM);
         const rpmPct = Math.max(0, Math.min(100, (rpm / b.launchRpm) * 100));
@@ -2565,12 +2698,11 @@
       const H = cvs.height;
       const cx = W / 2;
       const cy = H / 2;
-      const scale = (W * 0.445) / PHYS.R_BOWL; // maps 0.180m -> ~44.5% of canvas width
+      const scale = (W * 0.445) / PHYS.R_BOWL;
       const toPx = (m) => m * scale;
 
       ctx.clearRect(0, 0, W, H);
 
-      // 1. Stadium outer shroud
       const outerR = toPx(PHYS.R_BOWL) + 18;
       ctx.save();
       ctx.beginPath();
@@ -2581,7 +2713,6 @@
       ctx.strokeStyle = '#334155';
       ctx.stroke();
 
-      // 2. 360mm curved battle bowl radial shading
       const bowlR = toPx(PHYS.R_BOWL);
       const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, bowlR);
       grad.addColorStop(0, '#f8fafc');
@@ -2593,7 +2724,6 @@
       ctx.fillStyle = grad;
       ctx.fill();
 
-      // Subtle dish contour rings (center tornado zone & mid slope)
       ctx.strokeStyle = 'rgba(15, 23, 42, 0.11)';
       ctx.lineWidth = 1.5;
       for (const rm of [0.050, 0.105, 0.145]) {
@@ -2601,7 +2731,6 @@
         ctx.arc(cx, cy, toPx(rm), 0, Math.PI * 2);
         ctx.stroke();
       }
-      // Center X mark
       ctx.strokeStyle = 'rgba(37, 99, 235, 0.18)';
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -2609,7 +2738,6 @@
       ctx.moveTo(cx + 12, cy - 12); ctx.lineTo(cx - 12, cy + 12);
       ctx.stroke();
 
-      // 3. Official Xtreme Line (極限齒輪軌道) along upper/rear curved rim
       const anyOnRail = battleSim && battleSim.beys.some(b => b.onRail);
       const railR = toPx(PHYS.R_RAIL);
       ctx.beginPath();
@@ -2619,25 +2747,21 @@
       ctx.lineCap = 'round';
       ctx.stroke();
 
-      // Draw gear teeth along the Xtreme Line
       const teeth = 36;
       ctx.strokeStyle = anyOnRail ? '#fef08a' : '#e0f2fe';
       ctx.lineWidth = 2;
       for (let i = 0; i <= teeth; i++) {
         const a = PHYS.RAIL_MIN_A + (PHYS.RAIL_MAX_A - PHYS.RAIL_MIN_A) * (i / teeth);
-        const x1 = cx + Math.cos(a) * (railR - 4);
-        const y1 = cy + Math.sin(a) * (railR - 4);
-        const x2 = cx + Math.cos(a) * (railR + 4);
-        const y2 = cy + Math.sin(a) * (railR + 4);
-        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * (railR - 4), cy + Math.sin(a) * (railR - 4));
+        ctx.lineTo(cx + Math.cos(a) * (railR + 4), cy + Math.sin(a) * (railR + 4));
+        ctx.stroke();
       }
-      // Label XTREME LINE at top
       ctx.fillStyle = anyOnRail ? '#d97706' : '#0369a1';
       ctx.font = 'bold 12px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('⚡ XTREME LINE 極限軌道', cx, cy - railR + 22);
 
-      // 4. 3 Official Pockets along bottom wall (Left OVER +2, Center XTREME +3, Right OVER +2)
       for (const pk of PHYS.POCKETS) {
         const isX = pk.kind === 'XTREME';
         ctx.beginPath();
@@ -2659,13 +2783,11 @@
         ctx.fillText(isX ? '極限+3' : '出界+2', lx, ly + 4);
       }
 
-      // Scale legend
       ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
       ctx.font = 'bold 11px monospace';
       ctx.textAlign = 'center';
       ctx.fillText('BX-10 官方戰鬥盤比例 · Ø 360mm', cx, H - 6);
 
-      // 5. Draw Beyblades (either live simulation or idle preview positioned on opposite launch zones)
       const drawOneBey = (x, y, radiusM, angle, teamIdx, ev, opts) => {
         const px = cx + toPx(x);
         const py = cy + toPx(y);
@@ -2673,7 +2795,6 @@
         const teamColor = teamIdx === 0 ? '#2563eb' : '#e11d48';
         const glowColor = opts.dash ? '#f59e0b' : (teamIdx === 0 ? '#38bdf8' : '#fb7185');
 
-        // Trail
         if (opts.trail && opts.trail.length > 1) {
           for (let i = 1; i < opts.trail.length; i++) {
             const p0 = opts.trail[i - 1], p1 = opts.trail[i];
@@ -2688,25 +2809,20 @@
           }
         }
 
-        // Shadow & spinning halo
         ctx.save();
         ctx.translate(px, py);
-        if (opts.ko && opts.koKind === 'BURST') {
-          ctx.globalAlpha = 0.55;
-        }
+        if (opts.ko && opts.koKind === 'BURST') ctx.globalAlpha = 0.55;
         ctx.beginPath();
         ctx.arc(0, 3, rPx + 2, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(0,0,0,0.20)';
         ctx.fill();
 
-        // Team ring
         ctx.beginPath();
         ctx.arc(0, 0, rPx + 4, 0, Math.PI * 2);
         ctx.strokeStyle = glowColor;
         ctx.lineWidth = opts.dash ? 5 : 3;
         ctx.stroke();
 
-        // Rotate Beyblade sprite
         ctx.rotate(angle);
         ctx.beginPath();
         ctx.arc(0, 0, rPx, 0, Math.PI * 2);
@@ -2733,7 +2849,6 @@
         }
         ctx.restore();
 
-        // Team badge dot (P1 / P2)
         ctx.save();
         ctx.beginPath();
         ctx.arc(px, py - rPx - 8, 9, 0, Math.PI * 2);
@@ -2755,7 +2870,6 @@
           });
         });
 
-        // 6. Visual FX (Sparks, shockwaves, floating battle text)
         for (const f of battleSim.fx) {
           const fx = cx + toPx(f.x);
           const fy = cy + toPx(f.y);
@@ -2795,7 +2909,6 @@
           ctx.restore();
         }
       } else {
-        // Idle standby preview
         const ev1 = evalCombo(getBattleCombo(0));
         const ev2 = evalCombo(getBattleCombo(1));
         drawOneBey(-0.082, 0, 0.025, 0, 0, ev1, {});
@@ -2804,8 +2917,12 @@
       ctx.restore();
     }
 
-    function openOppPicker(targetIdx) {
-      battleState.oppTarget = targetIdx;
+    // FULL PART-BY-PART CUSTOMIZER MODAL FOR ANY OF THE 6 BATTLE BEYS
+    function openOppPicker(teamIdx, slotIdx) {
+      stopBattleLoop();
+      battleState.editTeam = teamIdx;
+      battleState.editSlot = slotIdx;
+      battleState.oppPresetTab = '';
       battleState.oppSearch = '';
       renderOppModal();
       const m = document.getElementById('oppModal');
@@ -2814,134 +2931,264 @@
     }
 
     function closeOppModal() {
-      battleState.oppTarget = null;
+      battleState.editTeam = null;
       const m = document.getElementById('oppModal');
       if (m) m.style.display = 'none';
       if (typeof syncBodyScrollLock === 'function') syncBodyScrollLock();
     }
 
-    function selectBattleFighter(c) {
-      if (battleState.oppTarget === 0) battleState.p1Custom = c ? cloneCombo(c) : null;
-      else if (battleState.oppTarget === 1 && c) battleState.p2 = cloneCombo(c);
-      battleState.score = [0, 0];
-      battleState.simStats = null;
-      stopBattleLoop();
-      battleSim = null;
-      closeOppModal();
+    function applyPresetToBattleSlot(c) {
+      if (battleState.editTeam === null || !c) return;
+      battleState.decks[battleState.editTeam][battleState.editSlot] = cloneCombo(c);
+      resetBattleSeries();
+      battleState.oppPresetTab = '';
+      renderOppModal();
       render();
-      toast(battleState.oppTarget === 0 ? '🔵 藍方換好了！' : '🔴 紅方對手換好了！');
+      toast('✅ 已套用！還可以繼續微調每個零件');
     }
 
     function renderOppModal() {
       const box = document.getElementById('oppModalBox');
-      if (!box) return;
-      const tIdx = battleState.oppTarget;
-      const tab = battleState.oppTab || 'meta';
+      if (!box || battleState.editTeam === null) return;
+      const tIdx = battleState.editTeam;
+      const sIdx = battleState.editSlot;
+      const combo = battleState.decks[tIdx][sIdx];
+      const ev = evalCombo(combo);
+      const sp = getPhysicsSpec(combo, ev);
+      const topTier = ev.cx ? getTier(ev.cx.main) : getTier(ev.blade);
+      const pTab = battleState.oppPresetTab;
       const q = (battleState.oppSearch || '').trim().toLowerCase();
-      const tabs = [['meta', '🔥 熱門配法'], ['deck', '⚔️ 我的3隻'], ['stock', '📦 原裝盒']];
 
-      let listHtml = '';
-      if (tab === 'deck') {
-        const items = [
-          { label: '🔧 目前「配陀螺」那顆', c: state.combo, key: 'cur' },
-          ...state.deck.map((d, i) => d ? { label: `⚔️ 第 ${i + 1} 隻`, c: d, key: 'deck:' + i } : null).filter(Boolean),
-          ...state.savedCombos.map((sc, i) => ({ label: `💾 ${sc.customName}`, c: sc, key: 'saved:' + i }))
-        ];
-        listHtml = items.map(it => {
-          const ev = evalCombo(it.c);
-          const sp = getPhysicsSpec(it.c, ev);
-          return `
-            <button type="button" data-action="pickBattleOpp" data-val="${it.key}"
-              class="tap-card w-full p-3 rounded-2xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] flex items-center gap-3 text-left">
-              <div class="pointer-events-none">${renderBeyImg(ev, 54, false)}</div>
-              <div class="flex-1 min-w-0 pointer-events-none">
-                <div class="text-xs font-bold text-[var(--muted-foreground)]">${esc(it.label)}</div>
-                <div class="text-sm font-black truncate">${esc(ev.fullCode)}</div>
-                <div class="text-xs font-mono font-bold text-[var(--muted-foreground)]">${esc(ev.bladeCode)} · ${sp.massG}g · 高${sp.heightMm}mm · 防爆${sp.burstLabel}</div>
-              </div>
-              <span class="px-3 py-1.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-black shrink-0 pointer-events-none">選這顆</span>
-            </button>
-          `;
-        }).join('');
-      } else if (tab === 'meta') {
+      let presetListHtml = '';
+      if (pTab === 'meta') {
         const items = META_COMBOS.filter(m => {
           if (!q) return true;
-          const ev = evalCombo(m);
-          return `${ev.fullCode} ${ev.bladeCode}`.toLowerCase().includes(q);
-        }).slice(0, 40);
-        listHtml = items.map(m => {
-          const ev = evalCombo(m);
-          const sp = getPhysicsSpec(m, ev);
+          const mev = evalCombo(m);
+          return `${mev.fullCode} ${mev.bladeCode}`.toLowerCase().includes(q);
+        }).slice(0, 30);
+        presetListHtml = items.map(m => {
+          const mev = evalCombo(m);
           return `
             <button type="button" data-action="pickBattleOpp" data-val="meta:${m.id}"
-              class="tap-card w-full p-2.5 rounded-2xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] flex items-center gap-3 text-left">
-              <div class="pointer-events-none">${renderBeyImg(ev, 50, false)}</div>
+              class="tap-card w-full p-2 rounded-2xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] flex items-center gap-2.5 text-left">
+              <div class="pointer-events-none">${renderBeyImg(mev, 44, false)}</div>
               <div class="flex-1 min-w-0 pointer-events-none">
-                <div class="flex items-center gap-1.5">
-                  <span class="px-1.5 py-0.5 rounded-md text-[11px] font-black tier-${m.tier}">${m.tier}</span>
-                  <span class="px-1.5 py-0.5 rounded-md text-[11px] font-mono font-black bg-[var(--card)] border border-[var(--border)]">${esc(ev.bladeCode)}</span>
-                  <span class="text-xs font-black">${TYPE_ICON[m.role]}</span>
-                </div>
-                <div class="text-sm font-black truncate mt-0.5">${esc(ev.fullCode)}</div>
-                <div class="text-xs font-mono text-[var(--muted-foreground)]">${sp.massG}g · 高${sp.heightMm}mm · 防爆${sp.burstLabel}</div>
+                <div class="flex items-center gap-1"><span class="px-1.5 py-0.5 rounded-md text-[10px] font-black tier-${m.tier}">${m.tier}</span><span class="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-black bg-[var(--card)] border border-[var(--border)]">${esc(mev.bladeCode)}</span></div>
+                <div class="text-xs font-black truncate mt-0.5">${esc(mev.fullCode)}</div>
               </div>
-              <span class="px-3 py-1.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-black shrink-0 pointer-events-none">選這顆</span>
+              <span class="px-2.5 py-1 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-black shrink-0 pointer-events-none">套用</span>
             </button>
           `;
         }).join('');
-      } else {
-        const items = STOCK_COMBOS.filter(st => !q || `${st.code} ${st.name}`.toLowerCase().includes(q));
-        listHtml = items.map(st => {
-          const ev = evalCombo(st);
-          const sp = getPhysicsSpec(st, ev);
+      } else if (pTab === 'deck') {
+        const items = [
+          { label: '🔧 配陀螺頁那顆', c: state.combo, key: 'cur' },
+          ...state.deck.map((d, i) => d ? { label: `⚔️ 我的第 ${i + 1} 隻`, c: d, key: 'deck:' + i } : null).filter(Boolean),
+          ...state.savedCombos.map((sc, i) => ({ label: `💾 ${sc.customName}`, c: sc, key: 'saved:' + i }))
+        ];
+        presetListHtml = items.map(it => {
+          const mev = evalCombo(it.c);
+          return `
+            <button type="button" data-action="pickBattleOpp" data-val="${it.key}"
+              class="tap-card w-full p-2 rounded-2xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] flex items-center gap-2.5 text-left">
+              <div class="pointer-events-none">${renderBeyImg(mev, 44, false)}</div>
+              <div class="flex-1 min-w-0 pointer-events-none">
+                <div class="text-[11px] font-bold text-[var(--muted-foreground)]">${esc(it.label)}</div>
+                <div class="text-xs font-black truncate">${esc(mev.fullCode)}</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-black shrink-0 pointer-events-none">套用</span>
+            </button>
+          `;
+        }).join('');
+      } else if (pTab === 'stock') {
+        const items = STOCK_COMBOS.filter(st => !q || `${st.code} ${st.name}`.toLowerCase().includes(q)).slice(0, 30);
+        presetListHtml = items.map(st => {
+          const mev = evalCombo(st);
           return `
             <button type="button" data-action="pickBattleOpp" data-val="stock:${st.id}"
-              class="tap-card w-full p-2.5 rounded-2xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] flex items-center gap-3 text-left">
-              <div class="pointer-events-none">${renderBeyImg(ev, 50, false)}</div>
+              class="tap-card w-full p-2 rounded-2xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] flex items-center gap-2.5 text-left">
+              <div class="pointer-events-none">${renderBeyImg(mev, 44, false)}</div>
               <div class="flex-1 min-w-0 pointer-events-none">
-                <div class="flex items-center gap-1.5">
-                  <span class="px-1.5 py-0.5 rounded-md text-[11px] font-mono font-black bg-[var(--card)] border border-[var(--border)]">${esc(st.code)}</span>
-                  <span class="px-1.5 py-0.5 rounded-md text-[11px] font-black tier-${ev.tier}">${ev.tier}</span>
-                </div>
-                <div class="text-sm font-black truncate mt-0.5">${esc(ev.fullCode)}</div>
-                <div class="text-xs font-mono text-[var(--muted-foreground)]">${sp.massG}g · 高${sp.heightMm}mm · 防爆${sp.burstLabel}</div>
+                <div class="flex items-center gap-1"><span class="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-black bg-[var(--card)] border border-[var(--border)]">${esc(st.code)}</span><span class="px-1.5 py-0.5 rounded-md text-[10px] font-black tier-${mev.tier}">${mev.tier}</span></div>
+                <div class="text-xs font-black truncate mt-0.5">${esc(mev.fullCode)}</div>
               </div>
-              <span class="px-3 py-1.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-black shrink-0 pointer-events-none">選這顆</span>
+              <span class="px-2.5 py-1 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-black shrink-0 pointer-events-none">套用</span>
             </button>
           `;
         }).join('');
       }
 
       box.innerHTML = `
-        <div class="px-4 py-3.5 border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0">
-          <h2 class="text-base sm:text-lg font-black">${tIdx === 0 ? '🔵 選擇藍方（我的陀螺）' : '🔴 選擇紅方（對手陀螺）'}</h2>
-          <button type="button" data-action="closeOppModal" class="w-10 h-10 rounded-2xl bg-[var(--background)] border border-[var(--border)] font-black">✕</button>
+        <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0">
+          <h2 class="text-base sm:text-lg font-black">🔧 配陀螺 — ${tIdx === 0 ? '🔵 藍方' : '🔴 紅方'} 第 ${sIdx + 1} 隻</h2>
+          <button type="button" data-action="closeOppModal" class="px-3.5 min-h-[38px] rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-black">✅ 配好了</button>
         </div>
-        <div class="px-4 py-2.5 border-b border-[var(--border)] space-y-2 shrink-0 bg-[var(--card)]">
-          <div class="flex items-center gap-1.5 flex-wrap">
-            ${tabs.map(([k, lb]) => `
-              <button type="button" data-action="setOppTab" data-val="${k}"
-                class="min-h-[38px] px-3 rounded-xl text-xs font-black ${tab === k ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--background)] border border-[var(--border)]'}">${lb}</button>
-            `).join('')}
-            <button type="button" data-action="pickBattleOpp" data-val="rand"
-              class="ml-auto min-h-[38px] px-3 rounded-xl text-xs font-black bg-amber-400/20 border border-amber-400 text-amber-600">🎲 隨機熱門</button>
+
+        <div class="p-3.5 sm:p-4 overflow-y-auto flex-1 space-y-3">
+          <!-- Live Combo Summary -->
+          <div class="p-3 rounded-2xl bg-[var(--background)] border border-[var(--border)] flex items-center gap-3">
+            ${renderBeyImg(ev, 68, false)}
+            <div class="flex-1 min-w-0 space-y-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-lg text-xs font-black tier-${ev.tier}">${ev.tier} ${TIER_INFO[ev.tier].word}</span>
+                <span class="px-2 py-0.5 rounded-lg text-xs font-mono font-black bg-[var(--card)] border border-[var(--border)]">${esc(ev.bladeCode)}</span>
+                ${ev.meta ? `<span class="text-xs font-black text-amber-500">🏆 熱門</span>` : ''}
+              </div>
+              <div class="text-base font-black truncate">${esc(ev.fullCode)}</div>
+              <div class="text-xs font-mono font-bold text-[var(--muted-foreground)]">⚖️ ${sp.massG}g · 📏 高${sp.heightMm}mm · ${sp.spin < 0 ? '↺左轉' : '↻右轉'} · 🛡️ 防爆${sp.burstLabel}</div>
+              ${ev.mismatch ? `<div class="text-[11px] font-black text-amber-500">⚠️ 上蓋與軸心類型不太搭（會降級）</div>` : ''}
+            </div>
           </div>
-          ${tab !== 'deck' ? `<input data-input="oppSearch" type="search" value="${esc(battleState.oppSearch)}" placeholder="🔍 找名字或編號（如 UX-15）..." class="w-full min-h-[40px] px-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-bold focus:outline-none focus:border-[var(--primary)]" />` : ''}
+
+          <!-- Full 3-Layer Customizer (Tap ANY part to open Big Part Picker!) -->
+          <div class="space-y-2">
+            <!-- 1. 上蓋 -->
+            <div class="rounded-2xl bg-[var(--background)] border-2 border-[var(--border)] overflow-hidden">
+              <button type="button" data-action="openPicker" data-val="top" class="tap-card w-full p-3 flex items-center gap-3 text-left">
+                <div class="w-7 h-7 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-black text-xs shrink-0 pointer-events-none">1</div>
+                <div class="pointer-events-none">${renderBeyImg(ev, 56, false)}</div>
+                <div class="flex-1 min-w-0 pointer-events-none">
+                  <div class="text-[11px] font-bold text-[var(--muted-foreground)]">上蓋 ${ev.cx ? '(CX 多層)' : ''}</div>
+                  <div class="text-sm font-black truncate">${esc(ev.bladeName)}</div>
+                  <div class="flex items-center gap-1 mt-0.5">
+                    <span class="px-1.5 py-0.2 rounded-md text-[11px] font-black tier-${topTier}">${topTier}</span>
+                    <span class="px-1.5 py-0.2 rounded-md text-[11px] font-mono font-black bg-[var(--card)] border border-[var(--border)]">${esc(ev.bladeCode)}</span>
+                  </div>
+                </div>
+                <span class="px-3 py-1.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-black shrink-0 pointer-events-none">換上蓋 ▾</span>
+              </button>
+              ${ev.cx ? `
+                <div class="px-3 pb-3 pt-2 border-t border-[var(--border)] grid grid-cols-3 gap-1.5">
+                  <button type="button" data-action="openPicker" data-val="cxChip" class="tap-card p-1.5 rounded-xl bg-[var(--card)] border border-[var(--border)] flex flex-col items-center gap-0.5">
+                    <img src="${getImg(ev.cx.chip.id)}" alt="" class="w-8 h-8 object-contain pointer-events-none" />
+                    <span class="text-[11px] font-black truncate w-full text-center pointer-events-none">${esc(ev.cx.chip.name.replace(' (金屬)',''))}</span>
+                    <span class="text-[10px] font-bold text-[var(--primary)] pointer-events-none">換紋章 ▾</span>
+                  </button>
+                  <button type="button" data-action="openPicker" data-val="cxAssist" class="tap-card p-1.5 rounded-xl bg-[var(--card)] border border-[var(--border)] flex flex-col items-center gap-0.5">
+                    <img src="${getImg(ev.cx.assist.id)}" alt="" class="w-8 h-8 object-contain pointer-events-none" />
+                    <span class="text-[11px] font-black truncate w-full text-center pointer-events-none">${esc(ev.cx.assist.name)}</span>
+                    <span class="text-[10px] font-bold text-[var(--primary)] pointer-events-none">換輔助 ▾</span>
+                  </button>
+                  <button type="button" data-action="openPicker" data-val="cxOver" class="tap-card p-1.5 rounded-xl bg-[var(--card)] border border-[var(--border)] flex flex-col items-center gap-0.5">
+                    ${ev.cx.over.id !== 'co_none' ? `<img src="${getImg(ev.cx.over.id)}" alt="" class="w-8 h-8 object-contain pointer-events-none" />` : `<span class="w-8 h-8 flex items-center justify-center text-sm pointer-events-none">✖️</span>`}
+                    <span class="text-[11px] font-black truncate w-full text-center pointer-events-none">${esc(ev.cx.over.code === '-' ? '無超越刃' : ev.cx.over.name)}</span>
+                    <span class="text-[10px] font-bold text-[var(--primary)] pointer-events-none">換超越 ▾</span>
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- 2. 固鎖 -->
+            <button type="button" data-action="openPicker" data-val="ratchet"
+              class="tap-card w-full p-3 rounded-2xl bg-[var(--background)] border-2 border-[var(--border)] flex items-center gap-3 text-left ${ev.fused ? 'opacity-65' : ''}">
+              <div class="w-7 h-7 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-black text-xs shrink-0 pointer-events-none">2</div>
+              <div class="w-[56px] h-[48px] shrink-0 flex items-center justify-center pointer-events-none">
+                ${ev.fused ? `<span class="text-xs font-black text-[var(--muted-foreground)]">免裝</span>` : `<img src="${getImg(ev.ratchet.id)}" alt="" class="bey-photo w-full h-full" />`}
+              </div>
+              <div class="flex-1 min-w-0 pointer-events-none">
+                <div class="text-[11px] font-bold text-[var(--muted-foreground)]">固鎖</div>
+                <div class="text-sm font-black truncate">${ev.fused ? (ev.integ ? '上蓋自帶固鎖' : '一體軸不用裝') : esc(ev.ratchet.name)}</div>
+                ${!ev.fused ? `<span class="inline-block mt-0.5 px-1.5 py-0.2 rounded-md text-[11px] font-black tier-${getTier(ev.ratchet)}">${getTier(ev.ratchet)}</span>` : ''}
+              </div>
+              <span class="px-3 py-1.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-black shrink-0 pointer-events-none">${ev.fused ? '免換' : '換固鎖 ▾'}</span>
+            </button>
+
+            <!-- 3. 軸心 -->
+            <button type="button" data-action="openPicker" data-val="bit"
+              class="tap-card w-full p-3 rounded-2xl bg-[var(--background)] border-2 border-[var(--border)] flex items-center gap-3 text-left">
+              <div class="w-7 h-7 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-black text-xs shrink-0 pointer-events-none">3</div>
+              <div class="w-[56px] h-[48px] shrink-0 flex items-center justify-center pointer-events-none">
+                <img src="${getImg(ev.bit.id)}" alt="" class="bey-photo w-full h-full" />
+              </div>
+              <div class="flex-1 min-w-0 pointer-events-none">
+                <div class="text-[11px] font-bold text-[var(--muted-foreground)]">軸心</div>
+                <div class="text-sm font-black truncate">${esc(ev.bit.name)}</div>
+                <span class="inline-block mt-0.5 px-1.5 py-0.2 rounded-md text-[11px] font-black tier-${getTier(ev.bit)}">${getTier(ev.bit)}</span>
+              </div>
+              <span class="px-3 py-1.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-black shrink-0 pointer-events-none">換軸心 ▾</span>
+            </button>
+          </div>
+
+          <!-- Quick Preset Fillers -->
+          <div class="pt-2 border-t border-[var(--border)] space-y-2">
+            <div class="text-xs font-black text-[var(--muted-foreground)]">⚡ 或是一鍵快選配法（選完還能改零件）：</div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" data-action="setOppTab" data-val="meta" class="min-h-[36px] px-3 rounded-xl text-xs font-black ${pTab === 'meta' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--background)] border border-[var(--border)]'}">🔥 熱門配法</button>
+              <button type="button" data-action="setOppTab" data-val="deck" class="min-h-[36px] px-3 rounded-xl text-xs font-black ${pTab === 'deck' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--background)] border border-[var(--border)]'}">⚔️ 我的3隻/存檔</button>
+              <button type="button" data-action="setOppTab" data-val="stock" class="min-h-[36px] px-3 rounded-xl text-xs font-black ${pTab === 'stock' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--background)] border border-[var(--border)]'}">📦 原裝盒</button>
+              <button type="button" data-action="pickBattleOpp" data-val="rand" class="min-h-[36px] px-3 rounded-xl text-xs font-black bg-amber-400/20 border border-amber-400 text-amber-600">🎲 隨機強配</button>
+            </div>
+            ${pTab ? `
+              ${pTab !== 'deck' ? `<input data-input="oppSearch" type="search" value="${esc(battleState.oppSearch)}" placeholder="🔍 找名字或編號（如 UX-15）..." class="w-full min-h-[38px] px-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-bold focus:outline-none focus:border-[var(--primary)]" />` : ''}
+              <div class="space-y-1.5 max-h-56 overflow-y-auto">${presetListHtml || '<div class="py-4 text-center text-xs font-bold text-[var(--muted-foreground)]">找不到符合的陀螺</div>'}</div>
+            ` : ''}
+          </div>
         </div>
-        <div class="p-3 overflow-y-auto flex-1 space-y-2">${listHtml || '<div class="py-8 text-center text-sm font-bold text-[var(--muted-foreground)]">找不到符合的陀螺</div>'}</div>
       `;
     }
 
     function renderBattle() {
-      const c1 = getBattleCombo(0);
-      const c2 = getBattleCombo(1);
+      const slot = getActiveSlotIdx();
+      const c1 = battleState.decks[0][slot];
+      const c2 = battleState.decks[1][slot];
       const ev1 = evalCombo(c1);
       const ev2 = evalCombo(c2);
       const sp1 = getPhysicsSpec(c1, ev1);
       const sp2 = getPhysicsSpec(c2, ev2);
       const finLabel = { SPIN: '⏱️ 持久勝', OVER: '🚀 擊飛出界', XTREME: '⚡ 極限擊飛', BURST: '💥 爆裂勝' };
+      const is3on3 = battleState.rule === '3on3';
+      const isSeriesOver = is3on3 && (battleState.score[0] >= 4 || battleState.score[1] >= 4);
+      const dups0 = is3on3 ? getDeckDuplicates(battleState.decks[0]) : [];
+      const dups1 = is3on3 ? getDeckDuplicates(battleState.decks[1]) : [];
 
-      const renderFighterCard = (idx, ev, sp) => {
+      const renderDeckRow = (teamIdx) => {
+        const isBlue = teamIdx === 0;
+        const dups = isBlue ? dups0 : dups1;
+        const deckArr = battleState.decks[teamIdx];
+        return `
+          <div class="bg-[var(--card)] border-2 ${isBlue ? 'border-blue-500/40' : 'border-rose-500/40'} rounded-3xl p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-1.5">
+                <span class="px-2.5 py-0.5 rounded-xl text-xs font-black text-white ${isBlue ? 'bg-blue-600' : 'bg-rose-600'}">${isBlue ? '🔵 藍方 3 隻' : '🔴 紅方 3 隻'}</span>
+                ${dups.length ? `<span class="text-[11px] font-black text-amber-500">⚠️ 重複：${esc(dups.slice(0, 2).join('、'))}</span>` : `<span class="text-[11px] font-bold text-[var(--muted-foreground)]">點任一顆可自由配零件</span>`}
+              </div>
+              <div class="flex items-center gap-1.5">
+                ${isBlue ? `<button type="button" data-action="syncBlueDeck" class="px-2.5 py-1 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[11px] font-black">📥 帶入我的3隻</button>` : ''}
+                <button type="button" data-action="randBattleDeck" data-val="${teamIdx}" class="px-2.5 py-1 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[11px] font-black">🎲 隨機3隻</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              ${deckArr.map((c, idx) => {
+                const ev = evalCombo(c);
+                const active = idx === slot;
+                return `
+                  <div class="rounded-2xl p-2 bg-[var(--background)] border-2 ${active ? (isBlue ? 'border-blue-500 ring-2 ring-blue-500/30' : 'border-rose-500 ring-2 ring-rose-500/30') : 'border-[var(--border)]'} flex flex-col items-center gap-1 text-center">
+                    <div class="w-full flex items-center justify-between text-[10px] font-black">
+                      <span class="px-1.5 py-0.5 rounded-md ${active ? (isBlue ? 'bg-blue-600 text-white' : 'bg-rose-600 text-white') : 'bg-[var(--card)] border border-[var(--border)]'}">#${idx + 1}${active ? ' 上場' : ''}</span>
+                      <div class="flex items-center gap-0.5">
+                        ${idx > 0 ? `<button type="button" data-action="swapBattleSlot" data-team="${teamIdx}" data-a="${idx}" data-b="${idx - 1}" class="w-5 h-5 rounded-md bg-[var(--card)] border border-[var(--border)] leading-none">←</button>` : ''}
+                        ${idx < 2 ? `<button type="button" data-action="swapBattleSlot" data-team="${teamIdx}" data-a="${idx}" data-b="${idx + 1}" class="w-5 h-5 rounded-md bg-[var(--card)] border border-[var(--border)] leading-none">→</button>` : ''}
+                      </div>
+                    </div>
+                    <button type="button" data-action="openOppPicker" data-team="${teamIdx}" data-slot="${idx}" class="tap-card w-full flex flex-col items-center gap-1 pt-0.5">
+                      <div class="pointer-events-none">${renderBeyImg(ev, 52, false)}</div>
+                      <div class="flex items-center gap-1 pointer-events-none">
+                        <span class="px-1.5 rounded text-[10px] font-black tier-${ev.tier}">${ev.tier}</span>
+                        <span class="text-[10px] font-mono font-bold text-[var(--muted-foreground)]">${esc(ev.bladeCode)}</span>
+                      </div>
+                      <div class="text-[11px] font-black truncate w-full pointer-events-none">${esc(ev.fullCode)}</div>
+                      <span class="text-[10px] font-black text-[var(--primary)] pointer-events-none">🔧 配這顆</span>
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      };
+
+      const renderActiveTelemetry = (idx, ev, sp) => {
         const isBlue = idx === 0;
         const b = battleSim ? battleSim.beys[idx] : null;
         const rpm = b ? Math.round(b.omega * PHYS.RAD_TO_RPM) : 0;
@@ -2952,37 +3199,31 @@
         return `
           <div class="rounded-3xl p-3 bg-[var(--card)] border-2 ${isWinner ? 'border-amber-400 ring-2 ring-amber-400/40' : (isBlue ? 'border-blue-500/50' : 'border-rose-500/50')} space-y-2">
             <div class="flex items-center justify-between gap-1">
-              <span class="px-2 py-0.5 rounded-lg text-xs font-black text-white ${isBlue ? 'bg-blue-600' : 'bg-rose-600'}">${isBlue ? '🔵 藍方' : '🔴 紅方'}${isWinner ? ' 👑勝' : ''}</span>
-              <button type="button" data-action="openOppPicker" data-val="${idx}" class="px-2.5 py-1 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-black">換陀螺 ▾</button>
+              <span class="px-2 py-0.5 rounded-lg text-xs font-black text-white ${isBlue ? 'bg-blue-600' : 'bg-rose-600'}">${isBlue ? '🔵 藍' : '🔴 紅'}${is3on3 ? ` #${slot + 1}` : ''}${isWinner ? ' 👑勝' : ''}</span>
+              <button type="button" data-action="openOppPicker" data-team="${idx}" data-slot="${slot}" class="px-2.5 py-1 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-black">🔧 配零件</button>
             </div>
-            <div class="flex items-center gap-2.5">
-              <div class="shrink-0">${renderBeyImg(ev, 56, false)}</div>
+            <div class="flex items-center gap-2">
+              <div class="shrink-0">${renderBeyImg(ev, 50, false)}</div>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1 flex-wrap">
-                  <span class="px-1.5 py-0.5 rounded-md text-[11px] font-black tier-${ev.tier}">${ev.tier}</span>
-                  <span class="px-1.5 py-0.5 rounded-md text-[11px] font-mono font-black bg-[var(--background)] border border-[var(--border)]">${esc(ev.bladeCode)}</span>
+                  <span class="px-1.5 py-0.5 rounded-md text-[10px] font-black tier-${ev.tier}">${ev.tier}</span>
+                  <span class="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-black bg-[var(--background)] border border-[var(--border)]">${esc(ev.bladeCode)}</span>
                 </div>
-                <div class="text-sm font-black truncate mt-0.5">${esc(ev.fullCode)}</div>
-                <div class="text-[11px] font-bold text-[var(--muted-foreground)] truncate">${esc(sp.bitTag)}</div>
+                <div class="text-xs sm:text-sm font-black truncate mt-0.5">${esc(ev.fullCode)}</div>
+                <div class="text-[10px] font-mono font-bold text-[var(--muted-foreground)]">${sp.massG}g · 高${sp.heightMm}mm · ${sp.spin < 0 ? '↺左' : '↻右'} · 防爆${sp.burstLabel}</div>
               </div>
             </div>
-            <div class="grid grid-cols-2 gap-1 text-[11px] font-mono font-bold text-[var(--muted-foreground)]">
-              <span class="px-2 py-0.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-center">⚖️ ${sp.massG}g</span>
-              <span class="px-2 py-0.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-center">📏 高${sp.heightMm}mm</span>
-              <span class="px-2 py-0.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-center">${sp.spin < 0 ? '↺ 左轉' : '↻ 右轉'}</span>
-              <span class="px-2 py-0.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-center">🛡️ 防爆${sp.burstLabel}</span>
-            </div>
-            <div class="space-y-1 pt-0.5">
+            <div class="space-y-1">
               <div class="flex items-center justify-between text-[11px] font-black">
-                <span class="text-[var(--muted-foreground)]">${b ? `🎲 發射 ${b.launchRpm.toLocaleString()}` : '🎲 轉速隨機'}</span>
-                <span id="btRpm${idx}" class="font-mono">${b ? `${rpm.toLocaleString()} RPM` : '待機中'}</span>
+                <span class="text-[var(--muted-foreground)]">${b ? `🎲 ${b.launchRpm.toLocaleString()}` : '🎲 轉速隨機'}</span>
+                <span id="btRpm${idx}" class="font-mono">${b ? `${rpm.toLocaleString()} RPM` : '待機'}</span>
               </div>
               <div class="w-full h-2 rounded-full bg-[var(--background)] overflow-hidden border border-[var(--border)]">
                 <div id="btRpmBar${idx}" class="h-full ${isBlue ? 'bg-blue-500' : 'bg-rose-500'} transition-none" style="width:${rpmPct.toFixed(1)}%"></div>
               </div>
               <div class="flex items-center justify-between text-[10px] font-bold text-[var(--muted-foreground)]">
                 <span>防爆耐久</span>
-                <span>${b ? `極限衝 ${b.dashCount} 次` : ''}</span>
+                <span>${b ? `極限衝 ${b.dashCount} 次` : esc(sp.bitTag)}</span>
               </div>
               <div class="w-full h-1.5 rounded-full bg-[var(--background)] overflow-hidden">
                 <div id="btBurstBar${idx}" class="h-full transition-none" style="width:${burstHp.toFixed(1)}%; background-color:${burstHp > 55 ? '#10b981' : burstHp > 28 ? '#f59e0b' : '#ef4444'}"></div>
@@ -2992,25 +3233,29 @@
         `;
       };
 
-      const isFirst4Done = battleState.rule === 'first4' && (battleState.score[0] >= 4 || battleState.score[1] >= 4);
+      const nextRoundLabel = isSeriesOver
+        ? '🏆 再開一局 3對3 正式賽'
+        : (is3on3
+          ? (battleSim && battleSim.done ? `▶️ 下一場！（藍#${((battleState.round + 1) % 3) + 1} vs 紅#${((battleState.round + 1) % 3) + 1}）` : `▶️ 第 ${battleState.round + 1} 場開戰！（#${slot + 1}）`)
+          : (battleSim ? '🔥 再戰一場！' : '▶️ 開始 PK！'));
 
       return `
         <div class="max-w-2xl mx-auto space-y-3">
-          <!-- Score / Mode Bar -->
+          <!-- Mode & Official Scoreboard Bar -->
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-3 flex flex-wrap items-center justify-between gap-2">
             <div class="inline-flex bg-[var(--background)] p-1 rounded-2xl border border-[var(--border)] gap-1 text-xs">
-              <button type="button" data-action="setBattleRule" data-val="single" class="min-h-[34px] px-3 rounded-xl font-black ${battleState.rule === 'single' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">單場 PK</button>
-              <button type="button" data-action="setBattleRule" data-val="first4" class="min-h-[34px] px-3 rounded-xl font-black ${battleState.rule === 'first4' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">官方 4 分賽</button>
+              <button type="button" data-action="setBattleRule" data-val="3on3" class="min-h-[34px] px-3 rounded-xl font-black ${is3on3 ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">🏆 官方 3對3（4分）</button>
+              <button type="button" data-action="setBattleRule" data-val="1v1" class="min-h-[34px] px-3 rounded-xl font-black ${!is3on3 ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">⚔️ 單場 1v1</button>
             </div>
 
-            ${battleState.rule === 'first4' ? `
+            ${is3on3 ? `
               <div class="flex items-center gap-2 px-3 py-1 rounded-2xl bg-[var(--background)] border border-[var(--border)] font-black text-sm">
                 <span class="text-blue-500">🔵 ${battleState.score[0]}</span>
                 <span class="text-[var(--muted-foreground)]">:</span>
                 <span class="text-rose-500">${battleState.score[1]} 🔴</span>
-                ${(battleState.score[0] || battleState.score[1]) ? `<button type="button" data-action="resetBattleScore" class="ml-1 text-xs text-[var(--muted-foreground)]">歸零</button>` : ''}
+                ${(battleState.score[0] || battleState.score[1] || battleState.round > 0) ? `<button type="button" data-action="resetBattleScore" class="ml-1 text-xs text-[var(--muted-foreground)]">重來</button>` : ''}
               </div>
-            ` : `<span id="btTimer" class="text-xs font-mono font-bold text-[var(--muted-foreground)]">${battleSim ? `${battleSim.t.toFixed(1)} 秒 · 撞擊 ${battleSim.hits} 次` : '官方極限盤 360mm · 240Hz 物理'}</span>`}
+            ` : ''}
 
             <div class="inline-flex bg-[var(--background)] p-1 rounded-2xl border border-[var(--border)] gap-1 text-xs">
               <button type="button" data-action="setBattleSpeed" data-val="1" class="min-h-[34px] px-2.5 rounded-xl font-black ${battleState.speed === 1 ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">1×</button>
@@ -3018,15 +3263,25 @@
             </div>
           </div>
 
-          <!-- Fighter Matchup Cards -->
+          <!-- Official 3on3 Lineups (Both Sides Pick & Customize 3 Beys!) -->
+          ${is3on3 ? `
+            <div class="space-y-2.5">
+              ${renderDeckRow(0)}
+              ${renderDeckRow(1)}
+            </div>
+          ` : ''}
+
+          <!-- Current Round Matchup Telemetry -->
           <div class="grid grid-cols-2 gap-2.5">
-            ${renderFighterCard(0, ev1, sp1)}
-            ${renderFighterCard(1, ev2, sp2)}
+            ${renderActiveTelemetry(0, ev1, sp1)}
+            ${renderActiveTelemetry(1, ev2, sp2)}
           </div>
 
           <!-- Live 360mm Xtreme Stadium Canvas -->
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-3 sm:p-4 space-y-3">
-            ${battleState.rule === 'first4' ? `<div id="btTimer" class="text-center text-xs font-mono font-bold text-[var(--muted-foreground)]">${battleSim ? `${battleSim.t.toFixed(1)} 秒 · 撞擊 ${battleSim.hits} 次` : '官方 4 分賽（持久+1 / 擊飛+2 / 爆裂+2 / 極限+3）'}</div>` : ''}
+            <div id="btTimer" class="text-center text-xs font-mono font-bold text-[var(--muted-foreground)]">
+              ${battleSim ? `第 ${battleSim.roundNum} 場（#${battleSim.slot + 1}）· ${battleSim.t.toFixed(1)} 秒 · 撞擊 ${battleSim.hits} 次` : (is3on3 ? `官方 3對3 正式賽（第 ${battleState.round + 1} 場：藍#${slot + 1} vs 紅#${slot + 1}）· 先拿 4 分勝` : '官方極限盤 360mm · 240Hz 物理')}
+            </div>
 
             <div class="relative max-w-[440px] mx-auto w-full">
               <canvas id="battleCanvas" width="520" height="520" class="w-full aspect-square block rounded-3xl"></canvas>
@@ -3035,8 +3290,8 @@
             ${battleSim && battleSim.done ? `
               <div class="p-3.5 rounded-2xl border-2 ${battleSim.winner === 0 ? 'bg-blue-500/10 border-blue-500/50' : 'bg-rose-500/10 border-rose-500/50'} text-center space-y-1">
                 <div class="text-lg font-black">
-                  ${isFirst4Done
-                    ? `🏆 ${battleState.score[0] >= 4 ? '🔵 藍方' : '🔴 紅方'} 拿下 4 分總冠軍！`
+                  ${isSeriesOver
+                    ? `🏆 ${battleState.score[0] >= 4 ? '🔵 藍方' : '🔴 紅方'} 拿下 ${battleState.score[0]}:${battleState.score[1]} 正式賽總冠軍！`
                     : `${battleSim.winner === 0 ? '🔵 藍方勝！' : '🔴 紅方勝！'} ${finLabel[battleSim.finishKind] || ''} +${battleSim.points} 分`}
                 </div>
                 <div class="text-xs font-bold text-[var(--muted-foreground)]">
@@ -3049,14 +3304,26 @@
             <div class="grid grid-cols-2 gap-2.5">
               ${battleRunning ? `
                 <button id="btPauseBtn" type="button" data-action="toggleBattlePause" class="tap-card min-h-[54px] rounded-2xl bg-amber-500 text-white text-base font-black">${battlePaused ? '▶️ 繼續' : '⏸ 暫停'}</button>
-                <button type="button" data-action="startBattle" class="tap-card min-h-[54px] rounded-2xl bg-[var(--secondary)] text-[var(--secondary-foreground)] text-base font-black">🔄 重新發射</button>
+                <button type="button" data-action="rematchBattle" class="tap-card min-h-[54px] rounded-2xl bg-[var(--secondary)] text-[var(--secondary-foreground)] text-base font-black">🔄 重新發射</button>
               ` : `
-                <button type="button" data-action="startBattle" class="tap-card min-h-[54px] rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-base font-black shadow">
-                  ${isFirst4Done ? '🏆 再開一局 4 分賽' : (battleSim ? '🔥 再戰一場！' : '▶️ 開始 PK！')}
+                <button type="button" data-action="startBattle" class="tap-card min-h-[54px] rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm sm:text-base font-black shadow">
+                  ${nextRoundLabel}
                 </button>
-                <button type="button" data-action="runBatch10" class="tap-card min-h-[54px] rounded-2xl bg-[var(--background)] border-2 border-[var(--border)] text-sm sm:text-base font-black">📊 模擬 10 場勝率</button>
+                <button type="button" data-action="runBatch10" class="tap-card min-h-[54px] rounded-2xl bg-[var(--background)] border-2 border-[var(--border)] text-sm sm:text-base font-black">📊 模擬 10 ${is3on3 ? '局3on3' : '場'}勝率</button>
               `}
             </div>
+
+            ${is3on3 && battleState.roundLog.length ? `
+              <div class="space-y-1 pt-1">
+                <div class="text-xs font-black text-[var(--muted-foreground)]">📋 本局戰況紀錄</div>
+                ${battleState.roundLog.map(r => `
+                  <div class="flex items-center justify-between text-xs font-bold px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+                    <span>第 ${r.round} 場 (#${r.slot})：${r.winner === 0 ? '🔵 藍勝' : '🔴 紅勝'} ${finLabel[r.kind]} +${r.pts}</span>
+                    <span class="font-mono font-black">${r.score[0]} : ${r.score[1]}</span>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
           </div>
 
           ${battleState.simStats ? (() => {
@@ -3066,8 +3333,8 @@
             return `
               <section class="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-4 space-y-3">
                 <div class="flex items-center justify-between">
-                  <h3 class="text-base font-black">📊 10 場隨機轉速實測結果</h3>
-                  <span class="text-xs font-bold text-[var(--muted-foreground)]">平均 ${st.avgT} 秒 · 撞擊 ${st.avgHits} 次</span>
+                  <h3 class="text-base font-black">📊 10 ${st.mode === '3on3' ? '局官方 3on3 實測' : '場隨機轉速實測'}</h3>
+                  <span class="text-xs font-bold text-[var(--muted-foreground)]">平均單場 ${st.avgT} 秒 · 撞擊 ${st.avgHits} 次</span>
                 </div>
                 <div class="space-y-1.5">
                   <div class="flex justify-between text-sm font-black">
@@ -3086,7 +3353,12 @@
                   <div class="p-2 rounded-2xl bg-[var(--background)] border border-[var(--border)]">💥 爆裂<div class="text-base mt-0.5">${st.fin.BURST}</div></div>
                 </div>
                 <div class="space-y-1 max-h-48 overflow-y-auto">
-                  ${st.log.map(r => `
+                  ${st.log.map(r => st.mode === '3on3' ? `
+                    <div class="flex items-center justify-between text-xs font-bold px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+                      <span>第 ${r.n} 局：${r.winner === 0 ? '🔵 藍方奪冠' : '🔴 紅方奪冠'}</span>
+                      <span class="font-mono text-[11px] text-[var(--muted-foreground)]">比數 ${r.sc0}:${r.sc1}（共 ${r.rounds} 場）</span>
+                    </div>
+                  ` : `
                     <div class="flex items-center justify-between text-xs font-bold px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
                       <span>第 ${r.n} 場：${r.winner === 0 ? '🔵 藍勝' : '🔴 紅勝'} (${finLabel[r.kind]} +${r.pts})</span>
                       <span class="font-mono text-[11px] text-[var(--muted-foreground)]">${r.t}s · ${r.rpm1}/${r.rpm2}</span>
@@ -3098,7 +3370,7 @@
           })() : ''}
 
           <div class="text-center text-xs text-[var(--muted-foreground)] pb-4 px-2">
-            物理模型依據 BX-10 官方戰鬥盤（直徑 360mm、極限加速軌道、2 超頻口＋1 極限口）與零件真實克重、高度、旋向、軸心磨耗／LAD 與耐爆度計算；每場發射轉速隨機（6,800–10,200 RPM），供配裝實驗參考。
+            官方 3on3 規則：雙方各排 3 隻依序上場（持久 +1 / 擊飛 +2 / 爆裂 +2 / 極限 +3），先達 4 分勝。物理模型依 BX-10 戰鬥盤（360mm）與零件真實克重、高度、旋向、軸心與防爆計算，每場發射轉速隨機（6,800–10,200 RPM）。
           </div>
         </div>
       `;
@@ -3147,7 +3419,7 @@
         case 'setPickerTier': state.pickerTier = val; renderPickerDialog(); break;
         case 'togglePickerOwned': state.pickerOwnedOnly = !state.pickerOwnedOnly; renderPickerDialog(); break;
         case 'clearPickerOwned': state.pickerOwnedOnly = false; renderPickerDialog(); break;
-        case 'goMarkOwned': closePickerDialog(); setTab('tiers'); break;
+        case 'goMarkOwned': closePickerDialog(); closeOppModal(); setTab('tiers'); break;
         case 'toggleSpin': state.spinning = !state.spinning; render(); break;
         case 'openSaveModal': openSaveModal(); break;
         case 'closeSaveModal': closeSaveModal(); break;
@@ -3181,49 +3453,54 @@
         }
         case 'deleteSaved': deleteSaved(val); break;
         case 'goBattleWithCurrent':
-          battleState.p1Custom = null;
-          battleState.score = [0, 0];
-          battleState.simStats = null;
-          stopBattleLoop();
-          battleSim = null;
+          battleState.decks[0][0] = cloneCombo(state.combo);
+          resetBattleSeries();
           setTab('battle');
           break;
         case 'startBattle': startBattleMatch(true); break;
+        case 'rematchBattle': startBattleMatch(false); break;
         case 'toggleBattlePause': toggleBattlePause(); break;
         case 'runBatch10': runBatchSim10(); break;
         case 'setBattleRule':
           battleState.rule = val;
-          battleState.score = [0, 0];
+          resetBattleSeries();
           render();
           break;
         case 'resetBattleScore':
-          battleState.score = [0, 0];
+          resetBattleSeries();
           render();
           break;
         case 'setBattleSpeed':
           battleState.speed = Number(val) || 1;
           render();
           break;
-        case 'openOppPicker': openOppPicker(Number(val)); break;
+        case 'syncBlueDeck': syncBlueFromMyDeck(); break;
+        case 'randBattleDeck': randomizeBattleDeck(Number(val)); break;
+        case 'swapBattleSlot': swapBattleSlot(Number(btn.dataset.team), Number(btn.dataset.a), Number(btn.dataset.b)); break;
+        case 'openOppPicker': openOppPicker(Number(btn.dataset.team), Number(btn.dataset.slot)); break;
         case 'closeOppModal': closeOppModal(); break;
-        case 'setOppTab': battleState.oppTab = val; renderOppModal(); break;
+        case 'setOppTab':
+          battleState.oppPresetTab = battleState.oppPresetTab === val ? '' : val;
+          battleState.oppSearch = '';
+          renderOppModal();
+          break;
         case 'pickBattleOpp': {
-          if (val === 'cur') selectBattleFighter(battleState.oppTarget === 0 ? null : state.combo);
+          if (val === 'cur') applyPresetToBattleSlot(state.combo);
           else if (val === 'rand') {
             const m = META_COMBOS[Math.floor(Math.random() * META_COMBOS.length)];
-            selectBattleFighter(m);
+            applyPresetToBattleSlot(m);
           } else if (val.startsWith('deck:')) {
             const c = state.deck[Number(val.slice(5))];
-            if (c) selectBattleFighter(c);
+            if (c) applyPresetToBattleSlot(c);
           } else if (val.startsWith('saved:')) {
             const c = state.savedCombos[Number(val.slice(6))];
-            if (c) selectBattleFighter(c);
+            if (c) applyPresetToBattleSlot(c);
           } else if (val.startsWith('meta:')) {
             const m = META_COMBOS.find(x => x.id === val.slice(5));
-            if (m) selectBattleFighter(m);
+            if (m) applyPresetToBattleSlot(m);
           } else if (val.startsWith('stock:')) {
             const st = STOCK_COMBOS.find(x => x.id === val.slice(6));
-            if (st) selectBattleFighter(st);
+            if (st) applyPresetToBattleSlot(st);
           }
           break;
         }
@@ -3241,7 +3518,7 @@
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { closePickerDialog(); closeSaveModal(); closeOppModal(); }
+      if (e.key === 'Escape') { if (state.pickerOpenLayer) closePickerDialog(); else { closeSaveModal(); closeOppModal(); } }
     });
 
     try { render(); } catch (err) { window.__showErr('畫面錯誤: ' + err.message); }
