@@ -1,0 +1,1881 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Beyblade X 陀螺配裝盒</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="陀螺配裝盒" />
+  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <script src="vendor/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #f1f5f9;
+      --foreground: #0f172a;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #e2e8f0;
+      --secondary-foreground: #1e293b;
+      --muted-foreground: #64748b;
+      --sidebar: #ffffff;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0f172a;
+        --foreground: #f8fafc;
+        --card: #1e293b;
+        --border: #334155;
+        --primary: #3b82f6;
+        --primary-foreground: #ffffff;
+        --secondary: #334155;
+        --secondary-foreground: #e2e8f0;
+        --muted-foreground: #94a3b8;
+        --sidebar: #1e293b;
+      }
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    input { user-select: text; }
+
+    body {
+      background-color: var(--background);
+      color: var(--foreground);
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    header {
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    /* Bold Tier badges */
+    .tier-T0 {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #ffffff;
+      border: 2px solid #fbbf24;
+    }
+    .tier-T1 {
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
+      color: #ffffff;
+      border: 2px solid #fb7185;
+    }
+    .tier-T2 {
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      color: #ffffff;
+      border: 2px solid #38bdf8;
+    }
+    .tier-T3 {
+      background: var(--secondary);
+      color: var(--muted-foreground);
+      border: 2px solid var(--border);
+    }
+
+    .band-T0 { background: rgba(245, 158, 11, 0.11); border-color: rgba(245, 158, 11, 0.42); }
+    .band-T1 { background: rgba(244, 63, 94, 0.10); border-color: rgba(244, 63, 94, 0.38); }
+    .band-T2 { background: rgba(14, 165, 233, 0.10); border-color: rgba(14, 165, 233, 0.38); }
+    .band-T3 { background: var(--card); border-color: var(--border); }
+
+    .bey-photo {
+      object-fit: contain;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.22));
+      transition: transform 0.14s ease;
+    }
+    .tap-card {
+      transition: transform 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
+      cursor: pointer;
+    }
+    .tap-card:active {
+      transform: scale(0.97);
+    }
+
+    @keyframes spinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spinCCW { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
+    .spin-R { animation: spinCW 0.55s linear infinite; }
+    .spin-L { animation: spinCCW 0.55s linear infinite; }
+
+    @keyframes dialogIn {
+      from { opacity: 0; transform: translateY(16px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .dialog-anim { animation: dialogIn 0.18s ease-out; }
+
+    @keyframes toastPop {
+      from { opacity: 0; transform: translate(-50%, 10px) scale(0.95); }
+      to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+    .toast-pop { animation: toastPop 0.18s ease-out; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      background: rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    [data-action] { cursor: pointer; touch-action: manipulation; }
+    #errBox { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 9999; background: #dc2626; color: #fff; padding: 10px 14px; border-radius: 12px; font-size: 14px; display: none; white-space: pre-wrap; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
+
+  <!-- Clean Top Bar -->
+  <header class="sticky top-0 z-30 bg-[var(--sidebar)] border-b border-[var(--border)]">
+    <div class="max-w-[1200px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-black text-base">X</div>
+        <h1 class="text-base sm:text-lg font-black tracking-tight">陀螺配裝盒</h1>
+      </div>
+
+      <nav aria-label="主選單" class="flex items-center gap-1.5 bg-[var(--background)] p-1.5 rounded-2xl border border-[var(--border)] overflow-x-auto no-scrollbar max-w-full">
+        <button type="button" data-action="setTab" data-val="builder" data-tab="builder" class="nav-btn min-h-[42px] px-4 rounded-xl text-sm font-black whitespace-nowrap">🔧 配陀螺</button>
+        <button type="button" data-action="setTab" data-val="meta" data-tab="meta" class="nav-btn min-h-[42px] px-4 rounded-xl text-sm font-black whitespace-nowrap">🔥 熱門配法</button>
+        <button type="button" data-action="setTab" data-val="stock" data-tab="stock" class="nav-btn min-h-[42px] px-4 rounded-xl text-sm font-black whitespace-nowrap">📦 原裝盒</button>
+        <button type="button" data-action="setTab" data-val="tiers" data-tab="tiers" class="nav-btn min-h-[42px] px-4 rounded-xl text-sm font-black whitespace-nowrap">🏆 T級表</button>
+        <button type="button" data-action="setTab" data-val="decks" data-tab="decks" class="nav-btn min-h-[42px] px-4 rounded-xl text-sm font-black whitespace-nowrap flex items-center gap-1.5">
+          <span>⚔️ 我的3隻</span>
+          <span id="navDeckBadge" class="px-1.5 py-0.5 rounded-lg text-xs font-black bg-[var(--secondary)] text-[var(--secondary-foreground)]">3/3</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="appRoot" class="max-w-[1200px] mx-auto px-3 sm:px-5 py-4 pb-16"><div style="text-align:center;padding:60px 0;font-size:28px;">⏳ 載入中…</div></main>
+  <div id="errBox"></div>
+
+  <!-- BIG PART PICKER DIALOG -->
+  <div id="pickerDialog" class="modal-backdrop items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="pickerDialogBox" class="dialog-anim w-full max-w-3xl max-h-[88vh] bg-[var(--card)] border border-[var(--border)] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden"></div>
+  </div>
+
+  <!-- Save Combo Dialog -->
+  <div id="saveModal" class="modal-backdrop items-center justify-center p-4">
+    <div class="dialog-anim w-full max-w-sm bg-[var(--card)] border border-[var(--border)] rounded-3xl shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black">💾 存下這顆陀螺</h3>
+        <button type="button" data-action="closeSaveModal" class="w-9 h-9 rounded-xl bg-[var(--background)] border border-[var(--border)] font-bold">✕</button>
+      </div>
+      <div id="saveModalPreview" class="flex items-center gap-3 p-3 rounded-2xl bg-[var(--background)] border border-[var(--border)]"></div>
+      <input id="saveNameInput" type="text" placeholder="幫它取個名字（不填也可以）"
+        class="w-full min-h-[46px] px-4 rounded-2xl bg-[var(--background)] border border-[var(--border)] text-sm font-bold focus:outline-none focus:border-[var(--primary)]" />
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" data-action="closeSaveModal" class="min-h-[46px] rounded-2xl bg-[var(--secondary)] text-[var(--secondary-foreground)] text-sm font-black">取消</button>
+        <button type="button" data-action="confirmSave" class="min-h-[46px] rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-black">存起來！</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" style="display:none; position:fixed; bottom:24px; left:50%; transform:translateX(-50%); z-index:60;"></div>
+
+  <script>
+    window.__showErr = function (m) { var b = document.getElementById("errBox"); if (b) { b.style.display = "block"; b.textContent = "⚠️ " + m; } };
+    window.addEventListener("error", function (e) { window.__showErr((e.message || "error") + " @" + (e.lineno || "?")); });
+  </script>
+  <script>
+    // =========================================================================
+    // 1. REAL OFFICIAL PART PHOTOS (239/239 Local Crisp 256px WebP)
+    // =========================================================================
+    const IMG_VERSION = 'v12';
+
+    // =========================================================================
+    // 2. DATA (UNIFIED BX / UX / CX + ALL 38 RATCHETS + ALL 56 BITS)
+    // =========================================================================
+    const TIERS = ['T0', 'T1', 'T2', 'T3'];
+    const TIER_INFO = {
+      T0: { word: '超強', emoji: '👑', score: 96 },
+      T1: { word: '很強', emoji: '🔥', score: 84 },
+      T2: { word: '不錯', emoji: '⚡', score: 70 },
+      T3: { word: '好玩', emoji: '🎈', score: 54 }
+    };
+
+    const TYPE_ICON = { ATK: '⚔️', DEF: '🛡️', STA: '⏱️', BAL: '⚖️' };
+    const TYPE_NAME = { ATK: '攻擊', DEF: '防守', STA: '持久', BAL: '均衡' };
+
+    const STD_BLADES = [
+      { id: 'bl_wizard_rod', name: '魔導神杖', code: 'UX-03', line: 'UX', type: 'STA', spin: 'R', weight: 35.4, tier: 'T0' },
+      { id: 'bl_shark_scale', name: '鮫鯊狂鱗', code: 'UX-15', line: 'UX', type: 'ATK', spin: 'R', weight: 37.6, tier: 'T0' },
+      { id: 'bl_aero_pegasus', name: '空力天馬', code: 'UX-00', line: 'UX', type: 'ATK', spin: 'R', weight: 38.2, tier: 'T0' },
+      { id: 'bl_silver_wolf', name: '霜輝銀狼', code: 'UX-08', line: 'UX', type: 'STA', spin: 'R', weight: 36.8, tier: 'T0' },
+      { id: 'bl_meteor_dragoon', name: '隕星龍騎士', code: 'UX-17', line: 'UX', type: 'ATK', spin: 'L', weight: 39.1, tier: 'T0' },
+      { id: 'bl_glory_valkyrie', name: '榮耀武神', code: 'UX-20', line: 'UX', type: 'ATK', spin: 'R', weight: 38.8, tier: 'T0', integrated: true },
+      { id: 'bl_phoenix_wing', name: '鳳凰飛翼', code: 'BX-23', line: 'BX', type: 'ATK', spin: 'R', weight: 38.5, tier: 'T1' },
+      { id: 'bl_cobalt_dragoon', name: '蒼穹龍騎士', code: 'BX-34', line: 'BX', type: 'ATK', spin: 'L', weight: 37.8, tier: 'T1' },
+      { id: 'bl_scorpio_spear', name: '天蠍長矛', code: 'UX-14', line: 'UX', type: 'BAL', spin: 'R', weight: 39.6, tier: 'T1' },
+      { id: 'bl_impact_drake', name: '衝擊龍神', code: 'UX-11', line: 'UX', type: 'ATK', spin: 'R', weight: 39.0, tier: 'T1' },
+      { id: 'bl_knight_mail', name: '騎士圓甲', code: 'UX-10', line: 'UX', type: 'DEF', spin: 'R', weight: 36.7, tier: 'T1' },
+      { id: 'bl_clock_mirage', name: '時鐘幻象', code: 'UX-16', line: 'UX', type: 'STA', spin: 'R', weight: 37.7, tier: 'T1' },
+      { id: 'bl_bullet_griffon', name: '子彈獅鷲', code: 'UX-19', line: 'UX', type: 'BAL', spin: 'R', weight: 37.9, tier: 'T1' },
+      { id: 'bl_tyranno_beat', name: '暴龍霸擊', code: 'BX-31', line: 'BX', type: 'ATK', spin: 'R', weight: 37.0, tier: 'T1' },
+      { id: 'bl_dran_strike', name: '蒼龍突擊', code: 'BX-49', line: 'BX', type: 'ATK', spin: 'R', weight: 41.3, tier: 'T1' },
+      { id: 'bl_luster_dragoon', name: '輝耀龍騎士', code: 'BX-52', line: 'BX', type: 'ATK', spin: 'L', weight: 43.0, tier: 'T1' },
+      { id: 'bl_sieg_superion', name: '凱旋極神', code: 'BX-54', line: 'BX', type: 'BAL', spin: 'R', weight: 40.0, tier: 'T1' },
+      { id: 'bl_dran_buster', name: '蒼龍爆刃', code: 'UX-01', line: 'UX', type: 'ATK', spin: 'R', weight: 36.5, tier: 'T1' },
+      { id: 'bl_hover_wyvern', name: '飛龍懸浮', code: 'UX-00', line: 'UX', type: 'DEF', spin: 'R', weight: 35.1, tier: 'T1' },
+      { id: 'bl_whale_wave', name: '巨鯨怒濤', code: 'BX-36', line: 'BX', type: 'BAL', spin: 'R', weight: 38.0, tier: 'T1' },
+      { id: 'bl_samurai_saber', name: '武士星劍', code: 'UX-09', line: 'UX', type: 'ATK', spin: 'R', weight: 36.5, tier: 'T1' },
+      { id: 'bl_mummy_curse', name: '古屍詛咒', code: 'UX-18', line: 'UX', type: 'DEF', spin: 'R', weight: 37.5, tier: 'T1' },
+      { id: 'bl_cobalt_drake', name: '蒼穹龍神', code: 'BX-00', line: 'BX', type: 'ATK', spin: 'R', weight: 37.7, tier: 'T1' },
+      { id: 'bl_dran_sword_v2', name: '蒼龍神劍2.0', code: 'BX-00', line: 'BX', type: 'ATK', spin: 'R', weight: 37.4, tier: 'T1' },
+      { id: 'bl_hells_nether', name: '惡魔幽冥', code: 'UX-21', line: 'UX', type: 'BAL', spin: 'R', weight: 37.8, tier: 'T0', integrated: true },
+      { id: 'bl_vanish_lucifer', name: '消逝路西法', code: 'UX-22', line: 'UX', type: 'DEF', spin: 'R', weight: 38.2, tier: 'T1' },
+      { id: 'bl_heavens_ring', name: '天國日輪', code: 'BX-50', line: 'BX', type: 'DEF', spin: 'R', weight: 37.4, tier: 'T2' },
+      { id: 'bl_tricera_press', name: '三角強襲', code: 'BX-44', line: 'BX', type: 'DEF', spin: 'R', weight: 36.6, tier: 'T2' },
+      { id: 'bl_samurai_calibur', name: '武士魂斬', code: 'BX-45', line: 'BX', type: 'BAL', spin: 'R', weight: 35.9, tier: 'T2' },
+      { id: 'bl_shark_edge', name: '鮫鯊鋒鰭', code: 'BX-14', line: 'BX', type: 'ATK', spin: 'R', weight: 34.6, tier: 'T2' },
+      { id: 'bl_dran_sword', name: '蒼龍神劍', code: 'BX-01', line: 'BX', type: 'ATK', spin: 'R', weight: 34.8, tier: 'T2' },
+      { id: 'bl_dran_dagger', name: '蒼龍利刃', code: 'BX-20', line: 'BX', type: 'ATK', spin: 'R', weight: 35.2, tier: 'T2' },
+      { id: 'bl_crimson_garuda', name: '赫燃天鳳', code: 'BX-38', line: 'BX', type: 'BAL', spin: 'R', weight: 35.2, tier: 'T2' },
+      { id: 'bl_golem_rock', name: '魔像奇岩', code: 'UX-13', line: 'UX', type: 'DEF', spin: 'R', weight: 34.0, tier: 'T2' },
+      { id: 'bl_leon_crest', name: '雄獅巔峰', code: 'UX-06', line: 'UX', type: 'DEF', spin: 'R', weight: 35.0, tier: 'T2' },
+      { id: 'bl_phoenix_rudder', name: '鳳凰尾翼', code: 'UX-07', line: 'UX', type: 'STA', spin: 'R', weight: 34.5, tier: 'T2' },
+      { id: 'bl_unicorn_sting', name: '獨角刺心', code: 'BX-26', line: 'BX', type: 'BAL', spin: 'R', weight: 33.5, tier: 'T2' },
+      { id: 'bl_weiss_tiger', name: '皓戰猛虎', code: 'BX-33', line: 'BX', type: 'BAL', spin: 'R', weight: 34.7, tier: 'T2' },
+      { id: 'bl_hells_chain', name: '惡魔鎖鏈', code: 'BX-21', line: 'BX', type: 'BAL', spin: 'R', weight: 33.2, tier: 'T2' },
+      { id: 'bl_hells_scythe', name: '惡魔紅鐮', code: 'BX-02', line: 'BX', type: 'BAL', spin: 'R', weight: 33.1, tier: 'T2' },
+      { id: 'bl_hells_scythe_v2', name: '惡魔紅鐮2.0', code: 'CX-20', line: 'BX', type: 'BAL', spin: 'R', weight: 35.5, tier: 'T2' },
+      { id: 'bl_hells_hammer', name: '惡魔戰鎚', code: 'UX-02', line: 'UX', type: 'BAL', spin: 'R', weight: 33.2, tier: 'T2' },
+      { id: 'bl_horus_shatter', name: '荷魯斯碎擊', code: 'BX-55', line: 'BX', type: 'STA', spin: 'R', weight: 32.9, tier: 'T2' },
+      { id: 'bl_cyclops_eye', name: '獨眼巨瞳', code: 'BX-00', line: 'BX', type: 'STA', spin: 'R', weight: 34.4, tier: 'T2' },
+      { id: 'bl_orochi_cluster', name: '大蛇星叢', code: 'UX-00', line: 'UX', type: 'ATK', spin: 'R', weight: 36.6, tier: 'T2' },
+      { id: 'bl_tyranno_roar', name: '暴龍咆哮', code: 'BX-00', line: 'BX', type: 'ATK', spin: 'R', weight: 36.1, tier: 'T2' },
+      { id: 'bl_croco_crunch', name: '巨鱷碾碎', code: 'BX-00', line: 'BX', type: 'ATK', spin: 'R', weight: 33.8, tier: 'T2' },
+      { id: 'bl_ptera_swing', name: '翼龍神翼', code: 'BX-00', line: 'BX', type: 'STA', spin: 'R', weight: 34.5, tier: 'T2' },
+      { id: 'bl_knight_shield_v2', name: '騎士重盾2.0', code: 'BX-53', line: 'BX', type: 'DEF', spin: 'R', weight: 34.8, tier: 'T1' },
+      { id: 'bl_wizard_arrow_v2', name: '魔導幻箭2.0', code: 'BX-53', line: 'BX', type: 'STA', spin: 'R', weight: 34.5, tier: 'T2' },
+      { id: 'bl_lightning_ldrago', name: '雷霆天龍', code: 'BX-00', line: 'X-Over', type: 'ATK', spin: 'L', weight: 34.0, tier: 'T2' },
+      { id: 'bl_wizard_arrow', name: '魔導幻箭', code: 'BX-03', line: 'BX', type: 'STA', spin: 'R', weight: 32.0, tier: 'T3' },
+      { id: 'bl_knight_shield', name: '騎士重盾', code: 'BX-04', line: 'BX', type: 'DEF', spin: 'R', weight: 32.3, tier: 'T3' },
+      { id: 'bl_knight_lance', name: '騎士長槍', code: 'BX-13', line: 'BX', type: 'DEF', spin: 'R', weight: 32.9, tier: 'T3' },
+      { id: 'bl_leon_claw', name: '雄獅獵爪', code: 'BX-15', line: 'BX', type: 'BAL', spin: 'R', weight: 31.4, tier: 'T3' },
+      { id: 'bl_viper_tail', name: '王蛇鞭尾', code: 'BX-16', line: 'BX', type: 'STA', spin: 'R', weight: 34.4, tier: 'T3' },
+      { id: 'bl_rhino_horn', name: '戰犀號角', code: 'BX-19', line: 'BX', type: 'DEF', spin: 'R', weight: 32.9, tier: 'T3' },
+      { id: 'bl_wyvern_gale', name: '飛龍旋翼', code: 'BX-24', line: 'BX', type: 'STA', spin: 'R', weight: 32.0, tier: 'T3' },
+      { id: 'bl_sphinx_cowl', name: '幻神護甲', code: 'BX-27', line: 'BX', type: 'DEF', spin: 'R', weight: 32.6, tier: 'T3' },
+      { id: 'bl_black_shell', name: '玄冥戰甲', code: 'BX-35', line: 'BX', type: 'DEF', spin: 'R', weight: 32.6, tier: 'T3' },
+      { id: 'bl_bear_scratch', name: '悍熊猛爪', code: 'BX-37', line: 'BX', type: 'DEF', spin: 'R', weight: 29.9, tier: 'T3' },
+      { id: 'bl_shelter_drake', name: '護城龍神', code: 'BX-39', line: 'BX', type: 'BAL', spin: 'R', weight: 32.5, tier: 'T3' },
+      { id: 'bl_goat_tackle', name: '戰羊阻截', code: 'BX-46', line: 'BX', type: 'BAL', spin: 'R', weight: 31.6, tier: 'T3' },
+      { id: 'bl_shinobi_shadow', name: '忍者闇影', code: 'UX-05', line: 'UX', type: 'DEF', spin: 'R', weight: 28.4, tier: 'T3' },
+      { id: 'bl_ghost_circle', name: '幽靈元魂', code: 'UX-12', line: 'UX', type: 'STA', spin: 'R', weight: 26.7, tier: 'T3' },
+      { id: 'bl_phoenix_feather', name: '鳳凰翔羽', code: 'BX-00', line: 'BX', type: 'ATK', spin: 'R', weight: 33.5, tier: 'T3' },
+      { id: 'bl_shinobi_knife', name: '忍者刺刀', code: 'BX-00', line: 'BX', type: 'DEF', spin: 'R', weight: 31.0, tier: 'T3' },
+      { id: 'bl_samurai_steel', name: '武士鋼刃', code: 'BX-00', line: 'BX', type: 'BAL', spin: 'R', weight: 31.5, tier: 'T3' },
+      { id: 'bl_mammoth_tusk', name: '猛獁獠牙', code: 'BX-00', line: 'BX', type: 'BAL', spin: 'R', weight: 32.6, tier: 'T3' },
+      { id: 'bl_shark_gill', name: '鮫鯊撕裂', code: 'CX-11', line: 'BX', type: 'STA', spin: 'R', weight: 30.0, tier: 'T3' },
+      { id: 'bl_victory_valkyrie', name: '勝利武神', code: 'BX-00', line: 'X-Over', type: 'ATK', spin: 'R', weight: 33.2, tier: 'T3' },
+      { id: 'bl_storm_pegasis', name: '暴風天馬', code: 'BX-00', line: 'X-Over', type: 'ATK', spin: 'R', weight: 31.0, tier: 'T3' },
+      { id: 'bl_xeno_xcalibur', name: '神力聖劍', code: 'BX-00', line: 'X-Over', type: 'ATK', spin: 'R', weight: 31.0, tier: 'T3' },
+      { id: 'bl_storm_spriggan', name: '暴風巨神', code: 'BX-00', line: 'X-Over', type: 'BAL', spin: 'R', weight: 31.0, tier: 'T3' },
+      { id: 'bl_rock_leone', name: '巨岩雄獅', code: 'BX-00', line: 'X-Over', type: 'DEF', spin: 'R', weight: 29.8, tier: 'T3' },
+      { id: 'bl_dranzer_spiral', name: '朱雀螺旋', code: 'BX-00', line: 'X-Over', type: 'BAL', spin: 'R', weight: 27.7, tier: 'T3' },
+      { id: 'bl_driger_slash', name: '白虎利爪', code: 'BX-00', line: 'X-Over', type: 'BAL', spin: 'R', weight: 28.6, tier: 'T3' },
+      { id: 'bl_draciel_shield', name: '玄武重盾', code: 'BX-00', line: 'X-Over', type: 'DEF', spin: 'R', weight: 28.0, tier: 'T3' },
+      { id: 'bl_dragoon_storm', name: '青龍風暴', code: 'BX-00', line: 'X-Over', type: 'ATK', spin: 'L', weight: 25.1, tier: 'T3' }
+    ];
+
+    const CX_CHIPS = [
+      { id: 'lc_valkyrie', name: '戰神 (金屬)', code: 'CX-00', weight: 5.6, tier: 'T0', metal: true },
+      { id: 'lc_emperor', name: '帝王 (金屬)', code: 'CX-11', weight: 4.7, tier: 'T0', metal: true },
+      { id: 'lc_pegasus', name: '天馬', code: 'CX-07', weight: 1.7, tier: 'T2' },
+      { id: 'lc_dran', name: '蒼龍', code: 'CX-01', weight: 1.7, tier: 'T2' },
+      { id: 'lc_wizard', name: '魔導', code: 'CX-02', weight: 1.7, tier: 'T2' },
+      { id: 'lc_perseus', name: '英仙', code: 'CX-03', weight: 1.7, tier: 'T2' },
+      { id: 'lc_hells', name: '惡魔', code: 'CX-05', weight: 1.7, tier: 'T2' },
+      { id: 'lc_fox', name: '極狐', code: 'CX-06', weight: 1.7, tier: 'T2' },
+      { id: 'lc_cerberus', name: '魔犬', code: 'CX-08', weight: 1.7, tier: 'T2' },
+      { id: 'lc_sol', name: '焰神', code: 'CX-09', weight: 1.7, tier: 'T2' },
+      { id: 'lc_wolf', name: '銀狼', code: 'CX-10', weight: 1.7, tier: 'T2' },
+      { id: 'lc_phoenix', name: '鳳凰', code: 'CX-12', weight: 1.7, tier: 'T2' },
+      { id: 'lc_bahamut', name: '龍王', code: 'CX-13', weight: 1.7, tier: 'T2' },
+      { id: 'lc_knight', name: '騎士', code: 'CX-14', weight: 1.7, tier: 'T2' },
+      { id: 'lc_ragna', name: '邪神', code: 'CX-15', weight: 1.7, tier: 'T2' },
+      { id: 'lc_unicorn', name: '獨角', code: 'CX-17', weight: 1.7, tier: 'T2' },
+      { id: 'lc_brachio', name: '腕龍', code: 'CX-18', weight: 1.7, tier: 'T2' },
+      { id: 'lc_croco', name: '鱷魚', code: 'CX-19', weight: 1.7, tier: 'T2' },
+      { id: 'lc_rhino', name: '戰犀', code: 'CX-05', weight: 1.7, tier: 'T2' },
+      { id: 'lc_whale', name: '巨鯨', code: 'CX-08', weight: 1.7, tier: 'T2' }
+    ];
+
+    const CX_MAINS = [
+      { id: 'cm_blast', name: '天馬爆擊', short: '爆擊', defChip: 'lc_pegasus', defAssist: 'ca_A', defOver: 'co_none', code: 'CX-07', type: 'ATK', spin: 'R', weight: 32.8, tier: 'T0' },
+      { id: 'cm_might', name: '帝王威能', short: '威能', defChip: 'lc_emperor', defAssist: 'ca_H', defOver: 'co_none', code: 'CX-11', type: 'BAL', spin: 'R', weight: 33.1, tier: 'T0' },
+      { id: 'cm_delta', name: '獨角極變', short: '極變', defChip: 'lc_unicorn', defAssist: 'ca_O', defOver: 'co_P', code: 'CX-17', type: 'ATK', spin: 'R', weight: 32.6, tier: 'T0' },
+      { id: 'cm_eclipse', name: '焰神滅世', short: '滅世', defChip: 'lc_sol', defAssist: 'ca_D', defOver: 'co_none', code: 'CX-09', type: 'BAL', spin: 'R', weight: 32.3, tier: 'T1' },
+      { id: 'cm_hunt', name: '銀狼狩獵', short: '狩獵', defChip: 'lc_wolf', defAssist: 'ca_F', defOver: 'co_none', code: 'CX-10', type: 'STA', spin: 'R', weight: 31.6, tier: 'T1' },
+      { id: 'cm_force', name: '鳳凰原力', short: '原力', defChip: 'lc_phoenix', defAssist: 'ca_H', defOver: 'co_W', code: 'CX-20', type: 'BAL', spin: 'R', weight: 32.4, tier: 'T1' },
+      { id: 'cm_blitz', name: '龍王閃擊', short: '閃擊', defChip: 'lc_bahamut', defAssist: 'ca_K', defOver: 'co_B', code: 'CX-13', type: 'ATK', spin: 'R', weight: 32.0, tier: 'T1' },
+      { id: 'cm_volt', name: '戰神伏特', short: '伏特', defChip: 'lc_valkyrie', defAssist: 'ca_S', defOver: 'co_none', code: 'CX-00', type: 'ATK', spin: 'R', weight: 31.0, tier: 'T1' },
+      { id: 'cm_brave', name: '蒼龍勇氣', short: '勇氣', defChip: 'lc_dran', defAssist: 'ca_S', defOver: 'co_none', code: 'CX-01', type: 'ATK', spin: 'R', weight: 31.2, tier: 'T1' },
+      { id: 'cm_flare', name: '鳳凰熾焰', short: '熾焰', defChip: 'lc_phoenix', defAssist: 'ca_Z', defOver: 'co_none', code: 'CX-12', type: 'DEF', spin: 'R', weight: 31.1, tier: 'T1' },
+      { id: 'cm_fortress', name: '騎士堡壘', short: '堡壘', defChip: 'lc_knight', defAssist: 'ca_V', defOver: 'co_G', code: 'CX-14', type: 'DEF', spin: 'R', weight: 31.4, tier: 'T2' },
+      { id: 'cm_rage', name: '邪神狂怒', short: '狂怒', defChip: 'lc_ragna', defAssist: 'ca_E', defOver: 'co_F', code: 'CX-15', type: 'STA', spin: 'R', weight: 31.2, tier: 'T2' },
+      { id: 'cm_arc', name: '魔導至尊', short: '至尊', defChip: 'lc_wizard', defAssist: 'ca_R', defOver: 'co_none', code: 'CX-02', type: 'STA', spin: 'R', weight: 29.2, tier: 'T2' },
+      { id: 'cm_reaper', name: '惡魔獵魂', short: '獵魂', defChip: 'lc_hells', defAssist: 'ca_T', defOver: 'co_none', code: 'CX-05', type: 'BAL', spin: 'R', weight: 29.0, tier: 'T2' },
+      { id: 'cm_brush', name: '極狐九尾', short: '九尾', defChip: 'lc_fox', defAssist: 'ca_J', defOver: 'co_none', code: 'CX-06', type: 'ATK', spin: 'R', weight: 30.3, tier: 'T2' },
+      { id: 'cm_dark', name: '英仙闇黑', short: '闇黑', defChip: 'lc_perseus', defAssist: 'ca_B', defOver: 'co_none', code: 'CX-03', type: 'DEF', spin: 'R', weight: 30.3, tier: 'T2' },
+      { id: 'cm_flame', name: '魔犬烈焰', short: '烈焰', defChip: 'lc_cerberus', defAssist: 'ca_W', defOver: 'co_none', code: 'CX-08', type: 'STA', spin: 'R', weight: 28.5, tier: 'T2' },
+      { id: 'cm_whip', name: '腕龍鞭打', short: '鞭打', defChip: 'lc_brachio', defAssist: 'ca_W', defOver: 'co_O', code: 'CX-18', type: 'STA', spin: 'R', weight: 30.2, tier: 'T2' },
+      { id: 'cm_tread', name: '鱷魚裂甲', short: '裂甲', defChip: 'lc_croco', defAssist: 'ca_Q', defOver: 'co_T', code: 'CX-19', type: 'DEF', spin: 'R', weight: 30.8, tier: 'T2' },
+      { id: 'cm_fang', name: '雄獅尖牙', short: '尖牙', defChip: 'lc_dran', defAssist: 'ca_S', defOver: 'co_none', code: 'CX-00', type: 'ATK', spin: 'R', weight: 30.4, tier: 'T2' }
+    ];
+
+    const CX_ASSISTS = [
+      { id: 'ca_W', code: 'W', name: 'W 重輪', type: 'STA', weight: 7.2, tier: 'T0' },
+      { id: 'ca_H', code: 'H', name: 'H 重裝', type: 'BAL', weight: 7.8, tier: 'T0' },
+      { id: 'ca_G', code: 'G', name: 'G 重力', type: 'ATK', weight: 11.6, tier: 'T0' },
+      { id: 'ca_J', code: 'J', name: 'J 鋸齒', type: 'ATK', weight: 4.9, tier: 'T1' },
+      { id: 'ca_A', code: 'A', name: 'A 突擊', type: 'ATK', weight: 5.0, tier: 'T1' },
+      { id: 'ca_D', code: 'D', name: 'D 雙刃', type: 'BAL', weight: 5.9, tier: 'T1' },
+      { id: 'ca_F', code: 'F', name: 'F 自由', type: 'STA', weight: 5.8, tier: 'T1' },
+      { id: 'ca_Z', code: 'Z', name: 'Z 兆盾', type: 'DEF', weight: 6.6, tier: 'T1' },
+      { id: 'ca_E', code: 'E', name: 'E 抹除', type: 'STA', weight: 6.0, tier: 'T1' },
+      { id: 'ca_S', code: 'S', name: 'S 斬擊', type: 'ATK', weight: 4.7, tier: 'T2' },
+      { id: 'ca_R', code: 'R', name: 'R 圓環', type: 'STA', weight: 4.7, tier: 'T2' },
+      { id: 'ca_B', code: 'B', name: 'B 緩衝', type: 'DEF', weight: 5.3, tier: 'T2' },
+      { id: 'ca_T', code: 'T', name: 'T 雙面', type: 'BAL', weight: 5.8, tier: 'T2' },
+      { id: 'ca_C', code: 'C', name: 'C 衝鋒', type: 'DEF', weight: 5.0, tier: 'T2' },
+      { id: 'ca_M', code: 'M', name: 'M 巨量', type: 'BAL', weight: 5.3, tier: 'T2' },
+      { id: 'ca_K', code: 'K', name: 'K 鐵拳', type: 'ATK', weight: 4.9, tier: 'T2' },
+      { id: 'ca_V', code: 'V', name: 'V 垂直', type: 'DEF', weight: 5.3, tier: 'T2' },
+      { id: 'ca_O', code: 'O', name: 'O 異形', type: 'BAL', weight: 4.5, tier: 'T2' },
+      { id: 'ca_Q', code: 'Q', name: 'Q 鎮壓', type: 'DEF', weight: 5.2, tier: 'T2' }
+    ];
+
+    const CX_OVERS = [
+      { id: 'co_none', code: '-', name: '不裝超越刃', type: 'BAL', weight: 0, tier: 'T2' },
+      { id: 'co_W', code: 'W', name: 'W 加重', type: 'BAL', weight: 8.7, tier: 'T0' },
+      { id: 'co_B', code: 'B', name: 'B 破甲', type: 'ATK', weight: 3.8, tier: 'T1' },
+      { id: 'co_P', code: 'P', name: 'P 巔峰', type: 'BAL', weight: 3.5, tier: 'T1' },
+      { id: 'co_F', code: 'F', name: 'F 疾流', type: 'STA', weight: 3.7, tier: 'T1' },
+      { id: 'co_T', code: 'T', name: 'T 堅韌', type: 'DEF', weight: 4.3, tier: 'T1' },
+      { id: 'co_G', code: 'G', name: 'G 守護', type: 'DEF', weight: 3.3, tier: 'T2' },
+      { id: 'co_O', code: 'O', name: 'O 外環', type: 'STA', weight: 3.4, tier: 'T2' }
+    ];
+
+    const ALL_TOP_BLADES = [
+      ...STD_BLADES.map(b => ({ ...b, isCX: false })),
+      ...CX_MAINS.map(m => ({ ...m, line: 'CX', isCX: true }))
+    ];
+
+    const RATCHETS = [
+      { id: 'r_9_60', name: '9-60', height: 60, type: 'ATK', weight: 6.2, tier: 'T0' },
+      { id: 'r_1_60', name: '1-60', height: 60, type: 'ATK', weight: 6.0, tier: 'T0' },
+      { id: 'r_3_60', name: '3-60', height: 60, type: 'ATK', weight: 6.4, tier: 'T0' },
+      { id: 'r_4_50', name: '4-50', height: 50, type: 'DEF', weight: 5.9, tier: 'T0' },
+      { id: 'r_5_60', name: '5-60', height: 60, type: 'DEF', weight: 6.6, tier: 'T0' },
+      { id: 'r_7_60', name: '7-60', height: 60, type: 'DEF', weight: 7.1, tier: 'T0' },
+      { id: 'r_M_65', name: 'M-65', height: 65, type: 'STA', weight: 10.6, tier: 'T0', metal: true },
+      { id: 'r_1_50', name: '1-50', height: 50, type: 'ATK', weight: 5.7, tier: 'T1' },
+      { id: 'r_5_50', name: '5-50', height: 50, type: 'DEF', weight: 6.1, tier: 'T1' },
+      { id: 'r_6_60', name: '6-60', height: 60, type: 'ATK', weight: 6.1, tier: 'T1' },
+      { id: 'r_0_60', name: '0-60', height: 60, type: 'DEF', weight: 6.8, tier: 'T1' },
+      { id: 'r_0_70', name: '0-70', height: 70, type: 'DEF', weight: 7.0, tier: 'T1' },
+      { id: 'r_9_70', name: '9-70', height: 70, type: 'ATK', weight: 6.3, tier: 'T1' },
+      { id: 'r_7_70', name: '7-70', height: 70, type: 'DEF', weight: 7.3, tier: 'T1' },
+      { id: 'r_5_70', name: '5-70', height: 70, type: 'DEF', weight: 6.7, tier: 'T1' },
+      { id: 'r_3_70', name: '3-70', height: 70, type: 'ATK', weight: 6.4, tier: 'T1' },
+      { id: 'r_1_70', name: '1-70', height: 70, type: 'ATK', weight: 6.1, tier: 'T1' },
+      { id: 'r_8_70', name: '8-70', height: 70, type: 'BAL', weight: 7.7, tier: 'T1' },
+      { id: 'r_0_80', name: '0-80', height: 80, type: 'DEF', weight: 7.6, tier: 'T1' },
+      { id: 'r_M_85', name: 'M-85', height: 85, type: 'STA', weight: 10.6, tier: 'T2', metal: true },
+      { id: 'r_7_80', name: '7-80', height: 80, type: 'DEF', weight: 7.8, tier: 'T2' },
+      { id: 'r_8_80', name: '8-80', height: 80, type: 'BAL', weight: 7.8, tier: 'T2' },
+      { id: 'r_9_80', name: '9-80', height: 80, type: 'ATK', weight: 6.9, tier: 'T2' },
+      { id: 'r_5_80', name: '5-80', height: 80, type: 'DEF', weight: 7.3, tier: 'T2' },
+      { id: 'r_6_70', name: '6-70', height: 70, type: 'ATK', weight: 6.3, tier: 'T2' },
+      { id: 'r_6_80', name: '6-80', height: 80, type: 'ATK', weight: 6.9, tier: 'T2' },
+      { id: 'r_4_60', name: '4-60', height: 60, type: 'DEF', weight: 6.3, tier: 'T2' },
+      { id: 'r_4_70', name: '4-70', height: 70, type: 'DEF', weight: 6.4, tier: 'T2' },
+      { id: 'r_3_80', name: '3-80', height: 80, type: 'ATK', weight: 7.1, tier: 'T2' },
+      { id: 'r_1_80', name: '1-80', height: 80, type: 'ATK', weight: 6.7, tier: 'T2' },
+      { id: 'r_7_55', name: '7-55', height: 55, type: 'DEF', weight: 5.2, tier: 'T2' },
+      { id: 'r_9_65', name: '9-65', height: 65, type: 'ATK', weight: 4.5, tier: 'T2' },
+      { id: 'r_2_60', name: '2-60', height: 60, type: 'BAL', weight: 6.2, tier: 'T3' },
+      { id: 'r_2_70', name: '2-70', height: 70, type: 'BAL', weight: 6.3, tier: 'T3' },
+      { id: 'r_2_80', name: '2-80', height: 80, type: 'BAL', weight: 6.9, tier: 'T3' },
+      { id: 'r_4_80', name: '4-80', height: 80, type: 'DEF', weight: 7.0, tier: 'T3' },
+      { id: 'r_4_55', name: '4-55', height: 55, type: 'DEF', weight: 4.8, tier: 'T3' },
+      { id: 'r_3_85', name: '3-85', height: 85, type: 'ATK', weight: 4.7, tier: 'T3' }
+    ];
+
+    const BITS = [
+      { id: 'b_B', code: 'B', name: 'B 球形', type: 'STA', weight: 2.1, tier: 'T0' },
+      { id: 'b_FB', code: 'FB', name: 'FB 自由球', type: 'STA', weight: 1.9, tier: 'T0' },
+      { id: 'b_LR', code: 'LR', name: 'LR 低衝刺', type: 'ATK', weight: 1.9, tier: 'T0' },
+      { id: 'b_R', code: 'R', name: 'R 衝刺', type: 'ATK', weight: 2.1, tier: 'T0' },
+      { id: 'b_H', code: 'H', name: 'H 六角', type: 'BAL', weight: 2.6, tier: 'T0' },
+      { id: 'b_E', code: 'E', name: 'E 升騰', type: 'BAL', weight: 3.2, tier: 'T0' },
+      { id: 'b_L', code: 'L', name: 'L 階層', type: 'ATK', weight: 2.7, tier: 'T0' },
+      { id: 'b_K', code: 'K', name: 'K 踢擊', type: 'BAL', weight: 2.2, tier: 'T0' },
+      { id: 'b_LO', code: 'LO', name: 'LO 低圓球', type: 'STA', weight: 1.9, tier: 'T0' },
+      { id: 'b_UF', code: 'UF', name: 'UF 超低平', type: 'ATK', weight: 2.0, tier: 'T1' },
+      { id: 'b_UN', code: 'UN', name: 'UN 超低針', type: 'DEF', weight: 1.9, tier: 'T1' },
+      { id: 'b_P', code: 'P', name: 'P 尖點', type: 'BAL', weight: 2.2, tier: 'T1' },
+      { id: 'b_LP', code: 'LP', name: 'LP 低尖點', type: 'BAL', weight: 2.2, tier: 'T1' },
+      { id: 'b_J', code: 'J', name: 'J 震擊', type: 'ATK', weight: 2.6, tier: 'T1' },
+      { id: 'b_LF', code: 'LF', name: 'LF 低平', type: 'ATK', weight: 2.1, tier: 'T1' },
+      { id: 'b_T', code: 'T', name: 'T 錐形', type: 'BAL', weight: 2.2, tier: 'T1' },
+      { id: 'b_MT', code: 'MT', name: 'MT 金屬錐', type: 'BAL', weight: 3.3, tier: 'T1' },
+      { id: 'b_O', code: 'O', name: 'O 圓球', type: 'STA', weight: 2.0, tier: 'T1' },
+      { id: 'b_MO', code: 'MO', name: 'MO 金屬球', type: 'STA', weight: 3.0, tier: 'T1' },
+      { id: 'b_W', code: 'W', name: 'W 楔形', type: 'DEF', weight: 1.8, tier: 'T1' },
+      { id: 'b_WW', code: 'WW', name: 'WW 高牆楔', type: 'DEF', weight: 2.4, tier: 'T1' },
+      { id: 'b_WB', code: 'WB', name: 'WB 高牆球', type: 'STA', weight: 2.2, tier: 'T1' },
+      { id: 'b_I', code: 'I', name: 'I 點火', type: 'ATK', weight: 2.4, tier: 'T1' },
+      { id: 'b_LC', code: 'LC', name: 'LC 低旋風', type: 'ATK', weight: 2.1, tier: 'T1' },
+      { id: 'b_FF', code: 'FF', name: 'FF 自由平', type: 'ATK', weight: 2.2, tier: 'T1' },
+      { id: 'b_Y', code: 'Y', name: 'Y 退讓', type: 'STA', weight: 4.2, tier: 'T1' },
+      { id: 'b_Z', code: 'Z', name: 'Z 電擊', type: 'BAL', weight: 2.5, tier: 'T1' },
+      { id: 'b_M', code: 'M', name: 'M 融合', type: 'BAL', weight: 3.4, tier: 'T1' },
+      { id: 'b_F', code: 'F', name: 'F 平坦', type: 'ATK', weight: 2.2, tier: 'T2' },
+      { id: 'b_GF', code: 'GF', name: 'GF 齒輪平', type: 'ATK', weight: 2.3, tier: 'T2' },
+      { id: 'b_GR', code: 'GR', name: 'GR 齒輪衝', type: 'ATK', weight: 2.1, tier: 'T2' },
+      { id: 'b_A', code: 'A', name: 'A 加速', type: 'ATK', weight: 2.6, tier: 'T2' },
+      { id: 'b_C', code: 'C', name: 'C 旋風', type: 'ATK', weight: 2.1, tier: 'T2' },
+      { id: 'b_V', code: 'V', name: 'V 漩渦', type: 'ATK', weight: 2.2, tier: 'T2' },
+      { id: 'b_RA', code: 'RA', name: 'RA 橡膠速', type: 'ATK', weight: 3.1, tier: 'T2' },
+      { id: 'b_GP', code: 'GP', name: 'GP 齒尖點', type: 'BAL', weight: 2.3, tier: 'T2' },
+      { id: 'b_GU', code: 'GU', name: 'GU 齒聚合', type: 'BAL', weight: 2.3, tier: 'T2' },
+      { id: 'b_U', code: 'U', name: 'U 聚合', type: 'BAL', weight: 2.1, tier: 'T2' },
+      { id: 'b_HT', code: 'HT', name: 'HT 高錐形', type: 'BAL', weight: 2.2, tier: 'T2' },
+      { id: 'b_TP', code: 'TP', name: 'TP 變換點', type: 'BAL', weight: 2.2, tier: 'T2' },
+      { id: 'b_TK', code: 'TK', name: 'TK 變換踢', type: 'BAL', weight: 2.3, tier: 'T2' },
+      { id: 'b_D', code: 'D', name: 'D 圓點', type: 'DEF', weight: 2.0, tier: 'T2' },
+      { id: 'b_G', code: 'G', name: 'G 滑翔', type: 'STA', weight: 2.5, tier: 'T2' },
+      { id: 'b_DB', code: 'DB', name: 'DB 圓盤球', type: 'STA', weight: 3.2, tier: 'T2' },
+      { id: 'b_Nr', code: 'Nr', name: 'Nr 窄球', type: 'STA', weight: 1.9, tier: 'T0' },
+      { id: 'b_Op', code: 'Op', name: 'Op 操作軸', type: 'BAL', weight: 14.2, tier: 'T2', fused: true },
+      { id: 'b_Tr', code: 'Tr', name: 'Tr 渦輪軸', type: 'ATK', weight: 13.8, tier: 'T2', fused: true },
+      { id: 'b_N', code: 'N', name: 'N 針形', type: 'DEF', weight: 2.0, tier: 'T3' },
+      { id: 'b_HN', code: 'HN', name: 'HN 高針', type: 'DEF', weight: 2.2, tier: 'T3' },
+      { id: 'b_GN', code: 'GN', name: 'GN 齒輪針', type: 'DEF', weight: 2.0, tier: 'T3' },
+      { id: 'b_GB', code: 'GB', name: 'GB 齒輪球', type: 'STA', weight: 2.0, tier: 'T3' },
+      { id: 'b_S', code: 'S', name: 'S 釘刺', type: 'DEF', weight: 2.0, tier: 'T3' },
+      { id: 'b_BS', code: 'BS', name: 'BS 彈跳釘', type: 'DEF', weight: 2.0, tier: 'T3' },
+      { id: 'b_DS', code: 'DS', name: 'DS 圓盤釘', type: 'DEF', weight: 3.1, tier: 'T3' },
+      { id: 'b_Q', code: 'Q', name: 'Q 震盪', type: 'ATK', weight: 2.2, tier: 'T3' },
+      { id: 'b_MN', code: 'MN', name: 'MN 金屬針', type: 'DEF', weight: 2.8, tier: 'T3', banned: true }
+    ];
+
+    const STOCK_COMBOS = [
+      { id: 'st_ux03', code: 'UX-03', name: '魔導神杖', line: 'UX', mode: 'std', blade: 'bl_wizard_rod', ratchet: 'r_5_70', bit: 'b_DB' },
+      { id: 'st_ux15', code: 'UX-15', name: '鮫鯊狂鱗', line: 'UX', mode: 'std', blade: 'bl_shark_scale', ratchet: 'r_4_50', bit: 'b_UF' },
+      { id: 'st_ux00_aero', code: 'UX-00', name: '空力天馬', line: 'UX', mode: 'std', blade: 'bl_aero_pegasus', ratchet: 'r_3_70', bit: 'b_A' },
+      { id: 'st_ux08', code: 'UX-08', name: '霜輝銀狼', line: 'UX', mode: 'std', blade: 'bl_silver_wolf', ratchet: 'r_3_80', bit: 'b_FB' },
+      { id: 'st_ux17', code: 'UX-17', name: '隕星龍騎士', line: 'UX', mode: 'std', blade: 'bl_meteor_dragoon', ratchet: 'r_3_70', bit: 'b_J' },
+      { id: 'st_ux20', code: 'UX-20', name: '榮耀武神', line: 'UX', mode: 'std', blade: 'bl_glory_valkyrie', ratchet: 'r_3_60', bit: 'b_LF' },
+      { id: 'st_bx23', code: 'BX-23', name: '鳳凰飛翼', line: 'BX', mode: 'std', blade: 'bl_phoenix_wing', ratchet: 'r_9_60', bit: 'b_GF' },
+      { id: 'st_bx34', code: 'BX-34', name: '蒼穹龍騎士', line: 'BX', mode: 'std', blade: 'bl_cobalt_dragoon', ratchet: 'r_2_60', bit: 'b_C' },
+      { id: 'st_ux11', code: 'UX-11', name: '衝擊龍神', line: 'UX', mode: 'std', blade: 'bl_impact_drake', ratchet: 'r_9_60', bit: 'b_LR' },
+      { id: 'st_ux14', code: 'UX-14', name: '天蠍長矛', line: 'UX', mode: 'std', blade: 'bl_scorpio_spear', ratchet: 'r_0_70', bit: 'b_Z' },
+      { id: 'st_ux10', code: 'UX-10', name: '騎士圓甲', line: 'UX', mode: 'std', blade: 'bl_knight_mail', ratchet: 'r_3_85', bit: 'b_BS' },
+      { id: 'st_ux16', code: 'UX-16', name: '時鐘幻象', line: 'UX', mode: 'std', blade: 'bl_clock_mirage', ratchet: 'r_9_65', bit: 'b_B' },
+      { id: 'st_ux19', code: 'UX-19', name: '子彈獅鷲', line: 'UX', mode: 'std', blade: 'bl_bullet_griffon', ratchet: 'r_1_60', bit: 'b_H' },
+      { id: 'st_cx07', code: 'CX-07', name: '天馬爆擊', line: 'CX', mode: 'cx', chip: 'lc_pegasus', main: 'cm_blast', assist: 'ca_A', over: 'co_none', ratchet: 'r_3_60', bit: 'b_Tr' },
+      { id: 'st_cx11', code: 'CX-11', name: '帝王威能', line: 'CX', mode: 'cx', chip: 'lc_emperor', main: 'cm_might', assist: 'ca_H', over: 'co_none', ratchet: 'r_5_60', bit: 'b_Op' },
+      { id: 'st_cx17', code: 'CX-17', name: '獨角極變', line: 'CX', mode: 'cx', chip: 'lc_unicorn', main: 'cm_delta', assist: 'ca_O', over: 'co_P', ratchet: 'r_3_60', bit: 'b_GU' },
+      { id: 'st_cx20', code: 'CX-20', name: '鳳凰原力', line: 'CX', mode: 'cx', chip: 'lc_phoenix', main: 'cm_force', assist: 'ca_H', over: 'co_W', ratchet: 'r_M_65', bit: 'b_MT' },
+      { id: 'st_cx01', code: 'CX-01', name: '蒼龍勇氣', line: 'CX', mode: 'cx', chip: 'lc_dran', main: 'cm_brave', assist: 'ca_S', over: 'co_none', ratchet: 'r_6_60', bit: 'b_V' },
+      { id: 'st_cx02', code: 'CX-02', name: '魔導至尊', line: 'CX', mode: 'cx', chip: 'lc_wizard', main: 'cm_arc', assist: 'ca_R', over: 'co_none', ratchet: 'r_4_55', bit: 'b_LO' },
+      { id: 'st_cx03', code: 'CX-03', name: '英仙闇黑', line: 'CX', mode: 'cx', chip: 'lc_perseus', main: 'cm_dark', assist: 'ca_B', over: 'co_none', ratchet: 'r_6_80', bit: 'b_W' },
+      { id: 'st_cx05', code: 'CX-05', name: '惡魔獵魂', line: 'CX', mode: 'cx', chip: 'lc_hells', main: 'cm_reaper', assist: 'ca_T', over: 'co_none', ratchet: 'r_4_70', bit: 'b_K' },
+      { id: 'st_cx06', code: 'CX-06', name: '極狐九尾', line: 'CX', mode: 'cx', chip: 'lc_fox', main: 'cm_brush', assist: 'ca_J', over: 'co_none', ratchet: 'r_9_70', bit: 'b_GR' },
+      { id: 'st_cx08', code: 'CX-08', name: '魔犬烈焰', line: 'CX', mode: 'cx', chip: 'lc_cerberus', main: 'cm_flame', assist: 'ca_W', over: 'co_none', ratchet: 'r_5_80', bit: 'b_WB' },
+      { id: 'st_cx09', code: 'CX-09', name: '焰神滅世', line: 'CX', mode: 'cx', chip: 'lc_sol', main: 'cm_eclipse', assist: 'ca_D', over: 'co_none', ratchet: 'r_5_70', bit: 'b_TK' },
+      { id: 'st_cx10', code: 'CX-10', name: '銀狼狩獵', line: 'CX', mode: 'cx', chip: 'lc_wolf', main: 'cm_hunt', assist: 'ca_F', over: 'co_none', ratchet: 'r_0_60', bit: 'b_DB' },
+      { id: 'st_cx12', code: 'CX-12', name: '鳳凰熾焰', line: 'CX', mode: 'cx', chip: 'lc_phoenix', main: 'cm_flare', assist: 'ca_Z', over: 'co_none', ratchet: 'r_9_80', bit: 'b_WW' },
+      { id: 'st_cx13', code: 'CX-13', name: '龍王閃擊', line: 'CX', mode: 'cx', chip: 'lc_bahamut', main: 'cm_blitz', assist: 'ca_K', over: 'co_B', ratchet: 'r_1_50', bit: 'b_I' },
+      { id: 'st_cx14', code: 'CX-14', name: '騎士堡壘', line: 'CX', mode: 'cx', chip: 'lc_knight', main: 'cm_fortress', assist: 'ca_V', over: 'co_G', ratchet: 'r_8_70', bit: 'b_UN' },
+      { id: 'st_cx15', code: 'CX-15', name: '邪神狂怒', line: 'CX', mode: 'cx', chip: 'lc_ragna', main: 'cm_rage', assist: 'ca_E', over: 'co_F', ratchet: 'r_4_55', bit: 'b_Y' },
+      { id: 'st_cx18', code: 'CX-18', name: '腕龍鞭打', line: 'CX', mode: 'cx', chip: 'lc_brachio', main: 'cm_whip', assist: 'ca_W', over: 'co_O', ratchet: 'r_5_70', bit: 'b_Nr' },
+      { id: 'st_cx19', code: 'CX-19', name: '鱷魚裂甲', line: 'CX', mode: 'cx', chip: 'lc_croco', main: 'cm_tread', assist: 'ca_Q', over: 'co_T', ratchet: 'r_5_50', bit: 'b_GN' },
+      { id: 'st_cx00_volt', code: 'CX-00', name: '戰神伏特', line: 'CX', mode: 'cx', chip: 'lc_valkyrie', main: 'cm_volt', assist: 'ca_S', over: 'co_none', ratchet: 'r_4_70', bit: 'b_V' },
+      { id: 'st_bx49', code: 'BX-49', name: '蒼龍突擊', line: 'BX', mode: 'std', blade: 'bl_dran_strike', ratchet: 'r_4_50', bit: 'b_FF' },
+      { id: 'st_bx52', code: 'BX-52', name: '輝耀龍騎士', line: 'BX', mode: 'std', blade: 'bl_luster_dragoon', ratchet: 'r_6_60', bit: 'b_LC' },
+      { id: 'st_bx54', code: 'BX-54', name: '凱旋極神', line: 'BX', mode: 'std', blade: 'bl_sieg_superion', ratchet: 'r_0_70', bit: 'b_LP' },
+      { id: 'st_bx55', code: 'BX-55', name: '荷魯斯碎擊', line: 'BX', mode: 'std', blade: 'bl_horus_shatter', ratchet: 'r_3_85', bit: 'b_MO' },
+      { id: 'st_ux01', code: 'UX-01', name: '蒼龍爆刃', line: 'UX', mode: 'std', blade: 'bl_dran_buster', ratchet: 'r_1_60', bit: 'b_A' },
+      { id: 'st_ux02', code: 'UX-02', name: '惡魔戰鎚', line: 'UX', mode: 'std', blade: 'bl_hells_hammer', ratchet: 'r_3_70', bit: 'b_H' },
+      { id: 'st_ux09', code: 'UX-09', name: '武士星劍', line: 'UX', mode: 'std', blade: 'bl_samurai_saber', ratchet: 'r_2_70', bit: 'b_L' },
+      { id: 'st_ux18', code: 'UX-18', name: '古屍詛咒', line: 'UX', mode: 'std', blade: 'bl_mummy_curse', ratchet: 'r_7_55', bit: 'b_W' },
+      { id: 'st_ux21', code: 'UX-21', name: '惡魔幽冥', line: 'UX', mode: 'std', blade: 'bl_hells_nether', ratchet: 'r_8_80', bit: 'b_Z' },
+      { id: 'st_ux22', code: 'UX-22', name: '消逝路西法', line: 'UX', mode: 'std', blade: 'bl_vanish_lucifer', ratchet: 'r_0_70', bit: 'b_WW' },
+      { id: 'st_ux00_hover', code: 'UX-00', name: '飛龍懸浮', line: 'UX', mode: 'std', blade: 'bl_hover_wyvern', ratchet: 'r_3_85', bit: 'b_N' },
+      { id: 'st_bx31', code: 'BX-31', name: '暴龍霸擊', line: 'BX', mode: 'std', blade: 'bl_tyranno_beat', ratchet: 'r_4_70', bit: 'b_Q' },
+      { id: 'st_bx36', code: 'BX-36', name: '巨鯨怒濤', line: 'BX', mode: 'std', blade: 'bl_whale_wave', ratchet: 'r_5_80', bit: 'b_E' },
+      { id: 'st_bx00_drake', code: 'BX-00', name: '蒼穹龍神', line: 'BX', mode: 'std', blade: 'bl_cobalt_drake', ratchet: 'r_4_60', bit: 'b_F' },
+      { id: 'st_bx00_ds2', code: 'BX-00', name: '蒼龍神劍2.0', line: 'BX', mode: 'std', blade: 'bl_dran_sword_v2', ratchet: 'r_3_60', bit: 'b_F' },
+      { id: 'st_bx50', code: 'BX-50', name: '天國日輪', line: 'BX', mode: 'std', blade: 'bl_heavens_ring', ratchet: 'r_0_80', bit: 'b_DS' },
+      { id: 'st_bx44', code: 'BX-44', name: '三角強襲', line: 'BX', mode: 'std', blade: 'bl_tricera_press', ratchet: 'r_M_85', bit: 'b_BS' },
+      { id: 'st_bx45', code: 'BX-45', name: '武士魂斬', line: 'BX', mode: 'std', blade: 'bl_samurai_calibur', ratchet: 'r_6_70', bit: 'b_M' },
+      { id: 'st_bx01', code: 'BX-01', name: '蒼龍神劍', line: 'BX', mode: 'std', blade: 'bl_dran_sword', ratchet: 'r_3_60', bit: 'b_F' },
+      { id: 'st_bx02', code: 'BX-02', name: '惡魔紅鐮', line: 'BX', mode: 'std', blade: 'bl_hells_scythe', ratchet: 'r_4_60', bit: 'b_T' },
+      { id: 'st_bx03', code: 'BX-03', name: '魔導幻箭', line: 'BX', mode: 'std', blade: 'bl_wizard_arrow', ratchet: 'r_4_80', bit: 'b_B' },
+      { id: 'st_bx04', code: 'BX-04', name: '騎士重盾', line: 'BX', mode: 'std', blade: 'bl_knight_shield', ratchet: 'r_3_80', bit: 'b_N' },
+      { id: 'st_bx13', code: 'BX-13', name: '騎士長槍', line: 'BX', mode: 'std', blade: 'bl_knight_lance', ratchet: 'r_4_80', bit: 'b_HN' },
+      { id: 'st_bx14', code: 'BX-14', name: '鮫鯊鋒鰭', line: 'BX', mode: 'std', blade: 'bl_shark_edge', ratchet: 'r_3_60', bit: 'b_LF' },
+      { id: 'st_bx15', code: 'BX-15', name: '雄獅獵爪', line: 'BX', mode: 'std', blade: 'bl_leon_claw', ratchet: 'r_5_60', bit: 'b_P' },
+      { id: 'st_bx16', code: 'BX-16', name: '王蛇鞭尾', line: 'BX', mode: 'std', blade: 'bl_viper_tail', ratchet: 'r_5_80', bit: 'b_O' },
+      { id: 'st_bx19', code: 'BX-19', name: '戰犀號角', line: 'BX', mode: 'std', blade: 'bl_rhino_horn', ratchet: 'r_3_80', bit: 'b_S' },
+      { id: 'st_bx20', code: 'BX-20', name: '蒼龍利刃', line: 'BX', mode: 'std', blade: 'bl_dran_dagger', ratchet: 'r_4_60', bit: 'b_R' },
+      { id: 'st_bx21', code: 'BX-21', name: '惡魔鎖鏈', line: 'BX', mode: 'std', blade: 'bl_hells_chain', ratchet: 'r_5_60', bit: 'b_HT' },
+      { id: 'st_bx24', code: 'BX-24', name: '飛龍旋翼', line: 'BX', mode: 'std', blade: 'bl_wyvern_gale', ratchet: 'r_5_80', bit: 'b_GB' },
+      { id: 'st_bx26', code: 'BX-26', name: '獨角刺心', line: 'BX', mode: 'std', blade: 'bl_unicorn_sting', ratchet: 'r_5_60', bit: 'b_GP' },
+      { id: 'st_bx27', code: 'BX-27', name: '幻神護甲', line: 'BX', mode: 'std', blade: 'bl_sphinx_cowl', ratchet: 'r_9_80', bit: 'b_GN' },
+      { id: 'st_bx33', code: 'BX-33', name: '皓戰猛虎', line: 'BX', mode: 'std', blade: 'bl_weiss_tiger', ratchet: 'r_3_60', bit: 'b_U' },
+      { id: 'st_bx35', code: 'BX-35', name: '玄冥戰甲', line: 'BX', mode: 'std', blade: 'bl_black_shell', ratchet: 'r_4_60', bit: 'b_D' },
+      { id: 'st_bx38', code: 'BX-38', name: '赫燃天鳳', line: 'BX', mode: 'std', blade: 'bl_crimson_garuda', ratchet: 'r_4_70', bit: 'b_TP' },
+      { id: 'st_bx39', code: 'BX-39', name: '護城龍神', line: 'BX', mode: 'std', blade: 'bl_shelter_drake', ratchet: 'r_7_80', bit: 'b_GP' },
+      { id: 'st_ux05', code: 'UX-05', name: '忍者闇影', line: 'UX', mode: 'std', blade: 'bl_shinobi_shadow', ratchet: 'r_1_80', bit: 'b_MN' },
+      { id: 'st_ux06', code: 'UX-06', name: '雄獅巔峰', line: 'UX', mode: 'std', blade: 'bl_leon_crest', ratchet: 'r_7_60', bit: 'b_GN' },
+      { id: 'st_ux07', code: 'UX-07', name: '鳳凰尾翼', line: 'UX', mode: 'std', blade: 'bl_phoenix_rudder', ratchet: 'r_9_70', bit: 'b_G' },
+      { id: 'st_ux12', code: 'UX-12', name: '幽靈元魂', line: 'UX', mode: 'std', blade: 'bl_ghost_circle', ratchet: 'r_0_80', bit: 'b_GB' },
+      { id: 'st_ux13', code: 'UX-13', name: '魔像奇岩', line: 'UX', mode: 'std', blade: 'bl_golem_rock', ratchet: 'r_1_60', bit: 'b_UN' },
+      { id: 'st_bx00_cyclops', code: 'BX-00', name: '獨眼巨瞳', line: 'BX', mode: 'std', blade: 'bl_cyclops_eye', ratchet: 'r_7_55', bit: 'b_FB' },
+      { id: 'st_xo_ldrago', code: 'BX-00', name: '雷霆天龍', line: 'X-Over', mode: 'std', blade: 'bl_lightning_ldrago', ratchet: 'r_1_60', bit: 'b_F' },
+      { id: 'st_xo_pegasis', code: 'BX-00', name: '暴風天馬', line: 'X-Over', mode: 'std', blade: 'bl_storm_pegasis', ratchet: 'r_3_70', bit: 'b_RA' },
+      { id: 'st_xo_valkyrie', code: 'BX-00', name: '勝利武神', line: 'X-Over', mode: 'std', blade: 'bl_victory_valkyrie', ratchet: 'r_2_60', bit: 'b_RA' },
+      { id: 'st_xo_xcalibur', code: 'BX-00', name: '神力聖劍', line: 'X-Over', mode: 'std', blade: 'bl_xeno_xcalibur', ratchet: 'r_3_60', bit: 'b_GF' },
+      { id: 'st_xo_dranzer', code: 'BX-00', name: '朱雀螺旋', line: 'X-Over', mode: 'std', blade: 'bl_dranzer_spiral', ratchet: 'r_3_80', bit: 'b_T' }
+    ];
+
+
+    // =========================================================================
+    // POPULAR TOURNAMENT COMBOS (sources: BeyBase "Best Combos" 2026-12-05,
+    // Go Next Hobbies / MetaBeys 2026-11-07 top-cut report, Monkee Mods 2026-08)
+    // =========================================================================
+    const META_SOURCE = '資料來源：MetaBeys 281 場大會前幾名統計（2025/1–2026/12，多為北美店家賽）＋ BeyBase 日本大會推薦 2026/12';
+    const META_COMBOS = [
+      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_1_60", "bit": "b_H", "id": "m000", "tier": "T0", "hot": 3, "role": "STA", "n": 795, "n26": 283, "note": "🏟️ 大會出現 795 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_70", "bit": "b_LR", "id": "m001", "tier": "T0", "hot": 3, "role": "ATK", "n": 180, "n26": 70, "note": "🏟️ 大會出現 180 次"},
+      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_9_60", "bit": "b_K", "id": "m002", "tier": "T0", "hot": 3, "role": "BAL", "n": 122, "n26": 33, "note": "🏟️ 大會出現 122 次"},
+      {"mode": "std", "blade": "bl_phoenix_wing", "ratchet": "r_9_60", "bit": "b_R", "id": "m003", "tier": "T0", "hot": 3, "role": "ATK", "n": 134, "n26": 15, "note": "🏟️ 大會出現 134 次"},
+      {"mode": "std", "blade": "bl_cobalt_dragoon", "ratchet": "r_5_60", "bit": "b_E", "id": "m004", "tier": "T0", "hot": 3, "role": "BAL", "n": 131, "n26": 18, "note": "🏟️ 大會出現 131 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_3_60", "bit": "b_LR", "id": "m005", "tier": "T0", "hot": 3, "role": "ATK", "n": 84, "n26": 56, "note": "🏟️ 大會出現 84 次"},
+      {"mode": "std", "blade": "bl_cobalt_dragoon", "ratchet": "r_9_60", "bit": "b_E", "id": "m006", "tier": "T0", "hot": 3, "role": "BAL", "n": 102, "n26": 34, "note": "🏟️ 大會出現 102 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_3_60", "bit": "b_R", "id": "m007", "tier": "T0", "hot": 3, "role": "ATK", "n": 71, "n26": 43, "note": "🏟️ 大會出現 71 次"},
+      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_9_60", "bit": "b_B", "id": "m008", "tier": "T0", "hot": 3, "role": "STA", "n": 92, "n26": 8, "note": "🏟️ 大會出現 92 次"},
+      {"mode": "std", "blade": "bl_silver_wolf", "ratchet": "r_9_60", "bit": "b_LO", "id": "m009", "tier": "T0", "hot": 3, "role": "STA", "n": 84, "n26": 9, "note": "🏟️ 大會出現 84 次"},
+      {"mode": "std", "blade": "bl_phoenix_wing", "ratchet": "r_3_60", "bit": "b_R", "id": "m010", "tier": "T0", "hot": 3, "role": "ATK", "n": 70, "n26": 6, "note": "🏟️ 大會出現 70 次"},
+      {"mode": "std", "blade": "bl_silver_wolf", "ratchet": "r_9_60", "bit": "b_FB", "id": "m011", "tier": "T0", "hot": 3, "role": "STA", "n": 43, "n26": 33, "note": "🏟️ 大會出現 43 次"},
+      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_1_60", "bit": "b_LR", "id": "m012", "tier": "T1", "hot": 3, "role": "ATK", "n": 67, "n26": 3, "note": "🏟️ 大會出現 67 次"},
+      {"mode": "std", "blade": "bl_phoenix_wing", "ratchet": "r_3_60", "bit": "b_LR", "id": "m013", "tier": "T1", "hot": 3, "role": "ATK", "n": 58, "n26": 3, "note": "🏟️ 大會出現 58 次"},
+      {"mode": "std", "blade": "bl_phoenix_wing", "ratchet": "r_1_60", "bit": "b_R", "id": "m014", "tier": "T1", "hot": 3, "role": "ATK", "n": 57, "n26": 3, "note": "🏟️ 大會出現 57 次"},
+      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_7_60", "bit": "b_H", "id": "m015", "tier": "T1", "hot": 2, "role": "STA", "n": 54, "n26": 4, "note": "🏟️ 大會出現 54 次"},
+      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_9_60", "bit": "b_LR", "id": "m016", "tier": "T1", "hot": 2, "role": "ATK", "n": 50, "n26": 8, "note": "🏟️ 大會出現 50 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_7_60", "bit": "b_R", "id": "m017", "tier": "T1", "hot": 2, "role": "ATK", "n": 35, "n26": 23, "note": "🏟️ 大會出現 35 次"},
+      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_9_60", "bit": "b_R", "id": "m018", "tier": "T1", "hot": 2, "role": "ATK", "n": 43, "n26": 9, "note": "🏟️ 大會出現 43 次"},
+      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_1_60", "bit": "b_FB", "id": "m019", "tier": "T1", "hot": 2, "role": "STA", "n": 30, "n26": 21, "note": "🏟️ 大會出現 30 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_3_60", "bit": "b_K", "id": "m020", "tier": "T1", "hot": 2, "role": "BAL", "n": 43, "n26": 6, "note": "🏟️ 大會出現 43 次"},
+      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_1_60", "bit": "b_LR", "id": "m021", "tier": "T1", "hot": 2, "role": "ATK", "n": 37, "n26": 10, "note": "🏟️ 大會出現 37 次"},
+      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_9_60", "bit": "b_H", "id": "m022", "tier": "T1", "hot": 2, "role": "STA", "n": 41, "n26": 5, "note": "🏟️ 大會出現 41 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_3_60", "bit": "b_Nr", "id": "m023", "tier": "T1", "hot": 2, "role": "STA", "n": 23, "n26": 23, "note": "🏟️ 大會出現 23 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_1_60", "bit": "b_R", "id": "m024", "tier": "T1", "hot": 2, "role": "ATK", "n": 31, "n26": 14, "note": "🏟️ 大會出現 31 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_70", "bit": "b_R", "id": "m025", "tier": "T1", "hot": 2, "role": "ATK", "n": 30, "n26": 11, "note": "🏟️ 大會出現 30 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_7_60", "bit": "b_L", "id": "m026", "tier": "T1", "hot": 2, "role": "ATK", "n": 36, "n26": 4, "note": "🏟️ 大會出現 36 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_7_60", "bit": "b_R", "id": "m027", "tier": "T1", "hot": 2, "role": "ATK", "n": 28, "n26": 12, "note": "🏟️ 大會出現 28 次"},
+      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_1_60", "bit": "b_LO", "id": "m028", "tier": "T1", "hot": 2, "role": "STA", "n": 26, "n26": 14, "note": "🏟️ 大會出現 26 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_3_60", "bit": "b_L", "id": "m029", "tier": "T1", "hot": 2, "role": "ATK", "n": 29, "n26": 7, "note": "🏟️ 大會出現 29 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_60", "bit": "b_LR", "id": "m030", "tier": "T1", "hot": 2, "role": "ATK", "n": 30, "n26": 5, "note": "🏟️ 大會出現 30 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_3_60", "bit": "b_R", "id": "m031", "tier": "T1", "hot": 2, "role": "ATK", "n": 26, "n26": 8, "note": "🏟️ 大會出現 26 次"},
+      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_9_60", "bit": "b_FB", "id": "m032", "tier": "T1", "hot": 2, "role": "STA", "n": 22, "n26": 10, "note": "🏟️ 大會出現 22 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_60", "bit": "b_R", "id": "m033", "tier": "T1", "hot": 2, "role": "ATK", "n": 24, "n26": 7, "note": "🏟️ 大會出現 24 次"},
+      {"mode": "std", "blade": "bl_meteor_dragoon", "ratchet": "r_7_60", "bit": "b_L", "id": "m034", "tier": "T1", "hot": 2, "role": "ATK", "n": 15, "n26": 15, "note": "🏟️ 大會出現 15 次"},
+      {"mode": "std", "blade": "bl_phoenix_wing", "ratchet": "r_1_60", "bit": "b_LR", "id": "m035", "tier": "T1", "hot": 2, "role": "ATK", "n": 28, "n26": 1, "note": "🏟️ 大會出現 28 次"},
+      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_1_60", "bit": "b_R", "id": "m036", "tier": "T1", "hot": 2, "role": "ATK", "n": 22, "n26": 7, "note": "🏟️ 大會出現 22 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_7_60", "bit": "b_LR", "id": "m037", "tier": "T1", "hot": 2, "role": "ATK", "n": 22, "n26": 6, "note": "🏟️ 大會出現 22 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_3_60", "bit": "b_FB", "id": "m038", "tier": "T1", "hot": 2, "role": "STA", "n": 16, "n26": 12, "note": "🏟️ 大會出現 16 次"},
+      {"mode": "std", "blade": "bl_meteor_dragoon", "ratchet": "r_9_60", "bit": "b_E", "id": "m039", "tier": "T1", "hot": 2, "role": "BAL", "n": 14, "n26": 14, "note": "🏟️ 大會出現 14 次"},
+      {"mode": "std", "blade": "bl_glory_valkyrie", "ratchet": null, "bit": "b_K", "id": "m040", "tier": "T1", "hot": 2, "role": "BAL", "n": 14, "n26": 14, "note": "🏟️ 大會出現 14 次"},
+      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_3_60", "bit": "b_H", "id": "m041", "tier": "T1", "hot": 2, "role": "STA", "n": 25, "n26": 2, "note": "🏟️ 大會出現 25 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_70", "bit": "b_K", "id": "m042", "tier": "T1", "hot": 2, "role": "BAL", "n": 19, "n26": 8, "note": "🏟️ 大會出現 19 次"},
+      {"mode": "std", "blade": "bl_tyranno_beat", "ratchet": "r_1_70", "bit": "b_R", "id": "m043", "tier": "T1", "hot": 2, "role": "ATK", "n": 23, "n26": 1, "note": "🏟️ 大會出現 23 次"},
+      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_7_60", "bit": "b_L", "id": "m044", "tier": "T1", "hot": 2, "role": "ATK", "n": 22, "n26": 2, "note": "🏟️ 大會出現 22 次"},
+      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_3_60", "bit": "b_LR", "id": "m045", "tier": "T2", "hot": 2, "role": "ATK", "n": 21, "n26": 3, "note": "🏟️ 大會出現 21 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_9_60", "bit": "b_LR", "id": "m046", "tier": "T2", "hot": 2, "role": "ATK", "n": 20, "n26": 4, "note": "🏟️ 大會出現 20 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_1_70", "bit": "b_K", "id": "m047", "tier": "T2", "hot": 2, "role": "BAL", "n": 14, "n26": 9, "note": "🏟️ 大會出現 14 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_7_60", "bit": "b_LR", "id": "m048", "tier": "T2", "hot": 2, "role": "ATK", "n": 13, "n26": 10, "note": "🏟️ 大會出現 13 次"},
+      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_1_70", "bit": "b_LR", "id": "m049", "tier": "T2", "hot": 2, "role": "ATK", "n": 22, "n26": 0, "note": "🏟️ 大會出現 22 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_1_60", "bit": "b_K", "id": "m050", "tier": "T2", "hot": 2, "role": "BAL", "n": 17, "n26": 5, "note": "🏟️ 大會出現 17 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_9_60", "bit": "b_LO", "id": "m051", "tier": "T2", "hot": 2, "role": "STA", "n": 17, "n26": 5, "note": "🏟️ 大會出現 17 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_1_70", "bit": "b_LR", "id": "m052", "tier": "T2", "hot": 2, "role": "ATK", "n": 11, "n26": 11, "note": "🏟️ 大會出現 11 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_1_60", "bit": "b_L", "id": "m053", "tier": "T2", "hot": 2, "role": "ATK", "n": 20, "n26": 1, "note": "🏟️ 大會出現 20 次"},
+      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_9_60", "bit": "b_LO", "id": "m054", "tier": "T2", "hot": 2, "role": "STA", "n": 18, "n26": 3, "note": "🏟️ 大會出現 18 次"},
+      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_7_60", "bit": "b_K", "id": "m055", "tier": "T2", "hot": 2, "role": "BAL", "n": 18, "n26": 2, "note": "🏟️ 大會出現 18 次"},
+      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_1_60", "bit": "b_R", "id": "m056", "tier": "T2", "hot": 2, "role": "ATK", "n": 16, "n26": 4, "note": "🏟️ 大會出現 16 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_70", "bit": "b_L", "id": "m057", "tier": "T2", "hot": 2, "role": "ATK", "n": 13, "n26": 7, "note": "🏟️ 大會出現 13 次"},
+      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_9_60", "bit": "b_J", "id": "m058", "tier": "T2", "hot": 2, "role": "ATK", "n": 10, "n26": 10, "note": "🏟️ 大會出現 10 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_50", "bit": "b_LR", "id": "m059", "tier": "T2", "hot": 2, "role": "ATK", "n": 10, "n26": 10, "note": "🏟️ 大會出現 10 次"},
+      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_9_60", "bit": "b_Nr", "id": "m060", "tier": "T2", "hot": 2, "role": "STA", "n": 10, "n26": 10, "note": "🏟️ 大會出現 10 次"},
+      {"mode": "std", "blade": "bl_glory_valkyrie", "ratchet": null, "bit": "b_R", "id": "m061", "tier": "T2", "hot": 2, "role": "ATK", "n": 10, "n26": 10, "note": "🏟️ 大會出現 10 次"},
+      {"mode": "std", "blade": "bl_scorpio_spear", "ratchet": "r_9_60", "bit": "b_K", "id": "m062", "tier": "T2", "hot": 2, "role": "BAL", "n": 19, "n26": 0, "note": "🏟️ 大會出現 19 次"},
+      {"mode": "std", "blade": "bl_phoenix_wing", "ratchet": "r_3_60", "bit": "b_P", "id": "m063", "tier": "T2", "hot": 2, "role": "BAL", "n": 19, "n26": 0, "note": "🏟️ 大會出現 19 次"},
+      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_1_60", "bit": "b_K", "id": "m064", "tier": "T2", "hot": 2, "role": "BAL", "n": 18, "n26": 1, "note": "🏟️ 大會出現 18 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_9_60", "bit": "b_R", "id": "m065", "tier": "T2", "hot": 2, "role": "ATK", "n": 15, "n26": 4, "note": "🏟️ 大會出現 15 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_60", "bit": "b_K", "id": "m066", "tier": "T2", "hot": 2, "role": "BAL", "n": 15, "n26": 3, "note": "🏟️ 大會出現 15 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_1_50", "bit": "b_R", "id": "m067", "tier": "T2", "hot": 2, "role": "ATK", "n": 9, "n26": 9, "note": "🏟️ 大會出現 9 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_9_60", "bit": "b_Nr", "id": "m068", "tier": "T2", "hot": 2, "role": "STA", "n": 9, "n26": 9, "note": "🏟️ 大會出現 9 次"},
+      {"mode": "std", "blade": "bl_phoenix_wing", "ratchet": "r_9_60", "bit": "b_LR", "id": "m069", "tier": "T2", "hot": 2, "role": "ATK", "n": 17, "n26": 0, "note": "🏟️ 大會出現 17 次"},
+      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_1_60", "bit": "b_L", "id": "m070", "tier": "T2", "hot": 2, "role": "ATK", "n": 17, "n26": 0, "note": "🏟️ 大會出現 17 次"},
+      {"mode": "std", "blade": "bl_silver_wolf", "ratchet": "r_9_60", "bit": "b_B", "id": "m071", "tier": "T2", "hot": 2, "role": "STA", "n": 12, "n26": 5, "note": "🏟️ 大會出現 12 次"},
+      {"mode": "std", "blade": "bl_meteor_dragoon", "ratchet": "r_7_70", "bit": "b_L", "id": "m072", "tier": "T2", "hot": 2, "role": "ATK", "n": 9, "n26": 8, "note": "🏟️ 大會出現 9 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_60", "bit": "b_H", "id": "m073", "tier": "T2", "hot": 2, "role": "DEF", "n": 13, "n26": 3, "note": "🏟️ 大會出現 13 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_3_60", "bit": "b_LO", "id": "m074", "tier": "T2", "hot": 2, "role": "STA", "n": 11, "n26": 5, "note": "🏟️ 大會出現 11 次"},
+      {"mode": "std", "blade": "bl_tyranno_beat", "ratchet": "r_3_60", "bit": "b_R", "id": "m075", "tier": "T2", "hot": 2, "role": "ATK", "n": 15, "n26": 0, "note": "🏟️ 大會出現 15 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_80", "bit": "b_K", "id": "m076", "tier": "T2", "hot": 2, "role": "BAL", "n": 15, "n26": 0, "note": "🏟️ 大會出現 15 次"},
+      {"mode": "std", "blade": "bl_knight_mail", "ratchet": "r_1_60", "bit": "b_R", "id": "m077", "tier": "T2", "hot": 2, "role": "ATK", "n": 14, "n26": 1, "note": "🏟️ 大會出現 14 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_3_60", "bit": "b_L", "id": "m078", "tier": "T2", "hot": 2, "role": "ATK", "n": 13, "n26": 2, "note": "🏟️ 大會出現 13 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_9_60", "bit": "b_FB", "id": "m079", "tier": "T2", "hot": 2, "role": "STA", "n": 9, "n26": 6, "note": "🏟️ 大會出現 9 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_7_60", "bit": "b_RA", "id": "m080", "tier": "T2", "hot": 2, "role": "ATK", "n": 8, "n26": 7, "note": "🏟️ 大會出現 8 次"},
+      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_1_60", "bit": "b_L", "id": "m081", "tier": "T2", "hot": 1, "role": "ATK", "n": 14, "n26": 0, "note": "🏟️ 大會出現 14 次"},
+      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_3_60", "bit": "b_R", "id": "m082", "tier": "T2", "hot": 1, "role": "ATK", "n": 11, "n26": 3, "note": "🏟️ 大會出現 11 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_7_70", "bit": "b_LR", "id": "m083", "tier": "T2", "hot": 1, "role": "ATK", "n": 11, "n26": 3, "note": "🏟️ 大會出現 11 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_3_60", "bit": "b_K", "id": "m084", "tier": "T2", "hot": 1, "role": "BAL", "n": 10, "n26": 4, "note": "🏟️ 大會出現 10 次"},
+      {"mode": "std", "blade": "bl_cobalt_dragoon", "ratchet": "r_7_60", "bit": "b_L", "id": "m085", "tier": "T2", "hot": 1, "role": "ATK", "n": 10, "n26": 4, "note": "🏟️ 大會出現 10 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_3_60", "bit": "b_J", "id": "m086", "tier": "T2", "hot": 1, "role": "ATK", "n": 7, "n26": 7, "note": "🏟️ 大會出現 7 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_1_80", "bit": "b_R", "id": "m087", "tier": "T2", "hot": 1, "role": "ATK", "n": 7, "n26": 7, "note": "🏟️ 大會出現 7 次"},
+      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_1_60", "bit": "b_Nr", "id": "m088", "tier": "T0", "hot": 1, "role": "STA", "n": 7, "n26": 7, "note": "🏟️ 大會出現 7 次 · 🇯🇵 日本推薦", "jp": true},
+      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_9_60", "bit": "b_L", "id": "m089", "tier": "T2", "hot": 1, "role": "ATK", "n": 12, "n26": 1, "note": "🏟️ 大會出現 12 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_4_50", "bit": "b_LR", "id": "m090", "tier": "T2", "hot": 1, "role": "ATK", "n": 12, "n26": 1, "note": "🏟️ 大會出現 12 次"},
+      {"mode": "std", "blade": "bl_tyranno_beat", "ratchet": "r_1_60", "bit": "b_R", "id": "m091", "tier": "T2", "hot": 1, "role": "ATK", "n": 11, "n26": 2, "note": "🏟️ 大會出現 11 次"},
+      {"mode": "std", "blade": "bl_phoenix_wing", "ratchet": "r_9_60", "bit": "b_K", "id": "m092", "tier": "T2", "hot": 1, "role": "BAL", "n": 11, "n26": 2, "note": "🏟️ 大會出現 11 次"},
+      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_9_60", "bit": "b_W", "id": "m093", "tier": "T2", "hot": 1, "role": "DEF", "n": 11, "n26": 2, "note": "🏟️ 大會出現 11 次"},
+      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_7_60", "bit": "b_LR", "id": "m094", "tier": "T2", "hot": 1, "role": "ATK", "n": 12, "n26": 0, "note": "🏟️ 大會出現 12 次"},
+      {"mode": "std", "blade": "bl_tyranno_beat", "ratchet": "r_7_70", "bit": "b_K", "id": "m095", "tier": "T2", "hot": 1, "role": "BAL", "n": 11, "n26": 1, "note": "🏟️ 大會出現 11 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_7_60", "bit": "b_K", "id": "m096", "tier": "T2", "hot": 1, "role": "BAL", "n": 9, "n26": 3, "note": "🏟️ 大會出現 9 次"},
+      {"mode": "std", "blade": "bl_phoenix_wing", "ratchet": "r_1_70", "bit": "b_LR", "id": "m097", "tier": "T2", "hot": 1, "role": "ATK", "n": 9, "n26": 3, "note": "🏟️ 大會出現 9 次"},
+      {"mode": "std", "blade": "bl_aero_pegasus", "ratchet": "r_9_60", "bit": "b_K", "id": "m098", "tier": "T2", "hot": 1, "role": "BAL", "n": 8, "n26": 4, "note": "🏟️ 大會出現 8 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_9_60", "bit": "b_W", "id": "m099", "tier": "T2", "hot": 1, "role": "DEF", "n": 8, "n26": 4, "note": "🏟️ 大會出現 8 次"},
+      {"mode": "std", "blade": "bl_phoenix_wing", "ratchet": "r_7_60", "bit": "b_LR", "id": "m100", "tier": "T2", "hot": 1, "role": "ATK", "n": 11, "n26": 0, "note": "🏟️ 大會出現 11 次"},
+      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_1_70", "bit": "b_H", "id": "m101", "tier": "T2", "hot": 1, "role": "STA", "n": 11, "n26": 0, "note": "🏟️ 大會出現 11 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_60", "bit": "b_L", "id": "m102", "tier": "T2", "hot": 1, "role": "ATK", "n": 11, "n26": 0, "note": "🏟️ 大會出現 11 次"},
+      {"mode": "std", "blade": "bl_hover_wyvern", "ratchet": "r_1_70", "bit": "b_K", "id": "m103", "tier": "T2", "hot": 1, "role": "BAL", "n": 10, "n26": 1, "note": "🏟️ 大會出現 10 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_9_60", "bit": "b_R", "id": "m104", "tier": "T2", "hot": 1, "role": "ATK", "n": 9, "n26": 2, "note": "🏟️ 大會出現 9 次"},
+      {"mode": "std", "blade": "bl_shark_scale", "ratchet": "r_1_70", "bit": "b_FB", "id": "m105", "tier": "T2", "hot": 1, "role": "STA", "n": 7, "n26": 4, "note": "🏟️ 大會出現 7 次"},
+      {"mode": "std", "blade": "bl_scorpio_spear", "ratchet": "r_1_60", "bit": "b_RA", "id": "m106", "tier": "T2", "hot": 1, "role": "ATK", "n": 10, "n26": 0, "note": "🏟️ 大會出現 10 次"},
+      {"mode": "std", "blade": "bl_phoenix_wing", "ratchet": "r_1_60", "bit": "b_P", "id": "m107", "tier": "T2", "hot": 1, "role": "BAL", "n": 10, "n26": 0, "note": "🏟️ 大會出現 10 次"},
+      {"mode": "std", "blade": "bl_wizard_rod", "ratchet": "r_9_60", "bit": "b_R", "id": "m108", "tier": "T2", "hot": 1, "role": "ATK", "n": 10, "n26": 0, "note": "🏟️ 大會出現 10 次"},
+      {"mode": "cx", "chip": "lc_pegasus", "main": "cm_blast", "assist": "ca_J", "over": "co_none", "ratchet": "r_3_60", "bit": "b_LR", "id": "m109", "tier": "T2", "hot": 1, "role": "ATK", "n": 10, "n26": 0, "note": "🏟️ 大會出現 10 次"},
+      {"mode": "std", "blade": "bl_glory_valkyrie", "ratchet": null, "bit": "b_E", "id": "j01", "tier": "T0", "hot": 2, "role": "BAL", "n": 0, "n26": 0, "jp": true, "note": "🇯🇵 日本大會推薦"},
+      {"mode": "std", "blade": "bl_hells_nether", "ratchet": null, "bit": "b_W", "id": "j02", "tier": "T0", "hot": 2, "role": "DEF", "n": 0, "n26": 0, "jp": true, "note": "🇯🇵 日本大會推薦"},
+      {"mode": "std", "blade": "bl_knight_shield_v2", "ratchet": "r_9_60", "bit": "b_FB", "id": "j03", "tier": "T0", "hot": 2, "role": "STA", "n": 0, "n26": 0, "jp": true, "note": "🇯🇵 日本大會推薦"},
+      {"mode": "std", "blade": "bl_hells_nether", "ratchet": null, "bit": "b_FB", "id": "j04", "tier": "T1", "hot": 1, "role": "STA", "n": 0, "n26": 0, "jp": true, "note": "🇯🇵 日本大會推薦"},
+      {"mode": "cx", "chip": "lc_emperor", "main": "cm_blast", "assist": "ca_H", "over": "co_none", "ratchet": "r_7_60", "bit": "b_R", "id": "j05", "tier": "T0", "hot": 2, "role": "ATK", "n": 0, "n26": 0, "jp": true, "note": "🇯🇵 日本大會推薦"},
+      {"mode": "std", "blade": "bl_clock_mirage", "ratchet": "r_4_55", "bit": "b_UN", "id": "j06", "tier": "T1", "hot": 1, "role": "DEF", "n": 0, "n26": 0, "jp": true, "note": "🇯🇵 日本大會推薦"},
+      {"mode": "std", "blade": "bl_glory_valkyrie", "ratchet": null, "bit": "b_LR", "id": "j07", "tier": "T1", "hot": 1, "role": "ATK", "n": 0, "n26": 0, "jp": true, "note": "🇯🇵 日本大會推薦"}
+    ];
+
+    // General (non-tournament) suggestions by type, used only when a blade has no tournament data
+    const GENERIC_RECO = {
+      ATK: [['r_3_60', 'b_LR', '快速攻擊'], ['r_1_60', 'b_R', '穩定攻擊']],
+      STA: [['r_9_60', 'b_FB', '轉很久'], ['r_1_60', 'b_H', '穩又耐打']],
+      DEF: [['r_9_60', 'b_H', '很會守'], ['r_1_60', 'b_Nr', '不容易倒']],
+      BAL: [['r_9_60', 'b_K', '攻守都行'], ['r_5_60', 'b_E', '穩穩打']],
+      L:   [['r_9_60', 'b_E', '左轉打右轉'], ['r_7_60', 'b_L', '左轉攻擊']]
+    };
+
+    const MAP_BLADES = Object.fromEntries(STD_BLADES.map(x => [x.id, x]));
+    const MAP_CHIPS = Object.fromEntries(CX_CHIPS.map(x => [x.id, x]));
+    const MAP_MAINS = Object.fromEntries(CX_MAINS.map(x => [x.id, x]));
+    const MAP_ASSISTS = Object.fromEntries(CX_ASSISTS.map(x => [x.id, x]));
+    const MAP_OVERS = Object.fromEntries(CX_OVERS.map(x => [x.id, x]));
+    const MAP_RATCHETS = Object.fromEntries(RATCHETS.map(x => [x.id, x]));
+    const MAP_BITS = Object.fromEntries(BITS.map(x => [x.id, x]));
+
+    const TIER_CATS = {
+      top: { label: '上蓋', list: ALL_TOP_BLADES },
+      ratchet: { label: '固鎖', list: RATCHETS },
+      bit: { label: '軸心', list: BITS },
+      cxChip: { label: 'CX 紋章', list: CX_CHIPS },
+      cxAssist: { label: 'CX 輔助刃', list: CX_ASSISTS },
+      cxOver: { label: 'CX 超越刃', list: CX_OVERS.filter(x => x.id !== 'co_none') }
+    };
+
+    // =========================================================================
+    // 3. STATE
+    // =========================================================================
+    const STORAGE_KEY = 'beyblade_x_kids_v6';
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (e) {}
+
+    const state = {
+      activeTab: 'builder',
+      spinning: false,
+      showDeckPick: false,
+
+      pickerOpenLayer: null,
+      pickerSearch: '',
+      pickerTier: 'ALL',
+      pickerOwnedOnly: false,
+
+      combo: {
+        mode: 'std',
+        blade: 'bl_wizard_rod',
+        chip: 'lc_pegasus',
+        main: 'cm_blast',
+        assist: 'ca_A',
+        over: 'co_none',
+        ratchet: 'r_9_60',
+        bit: 'b_B'
+      },
+
+      metaRole: 'ATK',
+      stockSearch: '',
+      stockLine: 'ALL',
+
+      tiersCat: 'top',
+      tiersSearch: '',
+
+      ownedParts: saved?.ownedParts || {},
+      savedCombos: saved?.savedCombos || [
+        { id: 'sc_1', customName: '超強神杖', mode: 'std', blade: 'bl_wizard_rod', ratchet: 'r_9_60', bit: 'b_B' },
+        { id: 'sc_2', customName: '低位狂鱗', mode: 'std', blade: 'bl_shark_scale', ratchet: 'r_4_50', bit: 'b_LR' },
+        { id: 'sc_3', customName: '超久銀狼', mode: 'std', blade: 'bl_silver_wolf', ratchet: 'r_3_60', bit: 'b_FB' }
+      ],
+      deck: saved?.deck || [
+        { mode: 'std', blade: 'bl_wizard_rod', ratchet: 'r_9_60', bit: 'b_B' },
+        { mode: 'std', blade: 'bl_shark_scale', ratchet: 'r_4_50', bit: 'b_LR' },
+        { mode: 'std', blade: 'bl_silver_wolf', ratchet: 'r_3_60', bit: 'b_FB' }
+      ]
+    };
+
+    function persist() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          ownedParts: state.ownedParts,
+          savedCombos: state.savedCombos,
+          deck: state.deck
+        }));
+      } catch (e) {}
+      updateHeader();
+    }
+
+    // =========================================================================
+    // 4. HELPERS & EVALUATION
+    // =========================================================================
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+    function getPart(id) {
+      return MAP_BLADES[id] || MAP_CHIPS[id] || MAP_MAINS[id] || MAP_ASSISTS[id] || MAP_OVERS[id] || MAP_RATCHETS[id] || MAP_BITS[id] || null;
+    }
+    function getImg(id) { return id ? `images/${id}.webp` : ''; }
+    function getTier(p) { return p ? (p.tier || 'T2') : 'T3'; }
+    function isOwned(id) { return Boolean(state.ownedParts[id]); }
+
+    function toggleOwned(id) {
+      if (state.ownedParts[id]) delete state.ownedParts[id];
+      else state.ownedParts[id] = true;
+      persist();
+      render();
+    }
+
+    function getComboPartIds(c) {
+      const ids = [];
+      if (c.mode === 'cx') {
+        ids.push(c.chip, c.main, c.assist);
+        if (c.over && c.over !== 'co_none') ids.push(c.over);
+      } else {
+        ids.push(c.blade);
+      }
+      const bit = MAP_BITS[c.bit];
+      const integ = c.mode !== 'cx' && Boolean((MAP_BLADES[c.blade] || {}).integrated);
+      if (!bit?.fused && !integ && c.ratchet) ids.push(c.ratchet);
+      ids.push(c.bit);
+      return ids.filter(Boolean);
+    }
+
+    function evalCombo(c) {
+      const bit = MAP_BITS[c.bit] || BITS[0];
+      const integ = c.mode !== 'cx' && Boolean((MAP_BLADES[c.blade] || {}).integrated);
+      const fused = Boolean(bit.fused) || integ;
+      const ratchet = fused ? null : (MAP_RATCHETS[c.ratchet] || RATCHETS[0]);
+
+      let bladeName = '', type = 'BAL', spin = 'R', bw = 0, bScore = 70;
+      let cx = null, blade = null;
+
+      if (c.mode === 'cx') {
+        const chip = MAP_CHIPS[c.chip] || CX_CHIPS[0];
+        const main = MAP_MAINS[c.main] || CX_MAINS[0];
+        const assist = MAP_ASSISTS[c.assist] || CX_ASSISTS[0];
+        const over = MAP_OVERS[c.over] || CX_OVERS[0];
+        cx = { chip, main, assist, over };
+        const chipShort = chip.name.replace(' (金屬)', '');
+        const ovCode = over.id !== 'co_none' ? over.code : '';
+        bladeName = `${chipShort}${main.short} ${ovCode}${assist.code}`;
+        type = main.type;
+        spin = main.spin || 'R';
+        bw = chip.weight + main.weight + assist.weight + (over.weight || 0);
+        bScore = Math.min(100, TIER_INFO[getTier(main)].score * 0.68 + TIER_INFO[getTier(assist)].score * 0.32 + (chip.metal ? 6 : 0) + (over.id !== 'co_none' ? 3 : 0));
+      } else {
+        blade = MAP_BLADES[c.blade] || STD_BLADES[0];
+        bladeName = blade.name;
+        type = blade.type;
+        spin = blade.spin || 'R';
+        bw = blade.weight;
+        bScore = TIER_INFO[getTier(blade)].score;
+      }
+
+      const rScore = fused ? 82 : TIER_INFO[getTier(ratchet)].score;
+      const btScore = TIER_INFO[getTier(bit)].score;
+      let bonus = 0;
+      if (type === bit.type) bonus += 4;
+      else if (type === 'STA' && bit.code === 'H') bonus += 4;
+      else if (spin === 'L' && bit.code === 'E') bonus += 7;
+      else if (type === 'ATK' && bit.type === 'STA') bonus -= 20;
+      else if (type === 'STA' && bit.type === 'ATK') bonus -= 20;
+
+      const score = Math.max(30, Math.min(99, Math.round(bScore * 0.50 + btScore * 0.30 + rScore * 0.20 + bonus)));
+      const meta = findMeta(c);
+      let tier = score >= 90 ? 'T0' : score >= 79 ? 'T1' : score >= 65 ? 'T2' : 'T3';
+      // Only proven tournament combos can be T0; everything else tops out at T1.
+      if (meta) tier = meta.tier;
+      else if (tier === 'T0') tier = 'T1';
+      const weight = +(bw + (ratchet ? ratchet.weight : 0) + bit.weight).toFixed(1);
+      const fullCode = fused ? `${bladeName} ${bit.code}` : `${bladeName} ${ratchet.name}${bit.code}`;
+
+      let role = type;
+      if (bit.type === 'STA' && type !== 'ATK') role = 'STA';
+      else if (bit.code === 'H' && (type === 'DEF' || type === 'STA')) role = 'DEF';
+
+      if (meta) role = meta.role;
+      return { fullCode, bladeName, tier, score, weight, spin, role, fused, integ, meta, ratchet, bit, cx, blade };
+    }
+
+    function findMeta(c) {
+      return META_COMBOS.find(m => {
+        if ((m.mode || 'std') !== (c.mode || 'std')) return false;
+        if (m.bit !== c.bit) return false;
+        if (m.mode === 'cx') {
+          return m.main === c.main && m.chip === c.chip && m.assist === c.assist && (m.over || 'co_none') === (c.over || 'co_none') && m.ratchet === c.ratchet;
+        }
+        if (m.blade !== c.blade) return false;
+        if (!m.ratchet) return true; // integrated-ratchet blade
+        return m.ratchet === c.ratchet;
+      }) || null;
+    }
+
+    function getRecosFor(c) {
+      const topId = c.mode === 'cx' ? c.main : c.blade;
+      const metas = META_COMBOS.filter(m => (m.mode === 'cx' ? m.main : m.blade) === topId);
+      if (metas.length) return { kind: 'meta', list: metas.slice(0, 5) };
+      const top = c.mode === 'cx' ? MAP_MAINS[c.main] : MAP_BLADES[c.blade];
+      if (!top) return { kind: 'none', list: [] };
+      const key = top.spin === 'L' ? 'L' : (top.type || 'BAL');
+      const list = (GENERIC_RECO[key] || GENERIC_RECO.BAL).map(([r, b, note], i) => {
+        const base = c.mode === 'cx'
+          ? { mode: 'cx', chip: c.chip, main: c.main, assist: c.assist, over: c.over }
+          : { mode: 'std', blade: c.blade };
+        return { id: 'g' + i, generic: true, note, ...base, ratchet: top.integrated ? null : r, bit: b };
+      });
+      return { kind: 'generic', list };
+    }
+
+    function applyReco(m) {
+      state.combo.mode = m.mode || 'std';
+      if (state.combo.mode === 'cx') {
+        state.combo.chip = m.chip; state.combo.main = m.main; state.combo.assist = m.assist; state.combo.over = m.over || 'co_none';
+      } else {
+        state.combo.blade = m.blade;
+      }
+      if (m.ratchet) state.combo.ratchet = m.ratchet;
+      state.combo.bit = m.bit;
+      state.activeTab = 'builder';
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      toast(m.generic ? '✅ 換好了！' : '🏆 換上大會熱門配法！');
+    }
+
+    function renderRecoCard(m) {
+      const ev = evalCombo(m);
+      const fire = m.hot ? '🔥'.repeat(m.hot) : '';
+      const val = m.generic ? 'gen:' + m.id : m.id;
+      return `
+        <button type="button" data-action="applyReco" data-val="${val}"
+          class="tap-card w-full p-3 rounded-3xl bg-[var(--background)] border-2 ${m.generic ? 'border-[var(--border)]' : 'border-amber-400/60'} hover:border-[var(--primary)] flex items-center gap-3 text-left">
+          <div class="pointer-events-none">${renderBeyImg(ev, 64, false)}</div>
+          <div class="flex items-start gap-1.5 shrink-0 pointer-events-none">
+            ${ev.fused ? '' : `<div class="flex flex-col items-center w-12"><img src="${getImg(ev.ratchet.id)}" alt="" class="w-11 h-11 object-contain" /><span class="mt-0.5 px-1.5 rounded-md bg-[var(--card)] border border-[var(--border)] text-xs font-black font-mono leading-5">${esc(ev.ratchet.name)}</span></div>`}
+            <div class="flex flex-col items-center w-12"><img src="${getImg(ev.bit.id)}" alt="" class="w-11 h-11 object-contain" /><span class="mt-0.5 px-1.5 rounded-md bg-[var(--card)] border border-[var(--border)] text-xs font-black font-mono leading-5">${esc(ev.bit.code)}</span></div>
+          </div>
+          <div class="flex-1 min-w-0 pointer-events-none">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="px-2 py-0.5 rounded-lg text-xs font-black tier-${m.generic ? ev.tier : m.tier}">${m.generic ? ev.tier : m.tier}</span>
+              <span class="text-xs font-black">${TYPE_ICON[m.role || ev.role]} ${TYPE_NAME[m.role || ev.role]}</span>
+              <span class="text-xs">${fire}</span>
+            </div>
+            <div class="text-base font-black truncate mt-0.5">${esc(ev.fullCode)}</div>
+            <div class="text-xs font-bold text-[var(--muted-foreground)] truncate">${esc(m.note || '')}</div>
+          </div>
+          <span class="px-3 py-2 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-black shrink-0 pointer-events-none">用這個</span>
+        </button>
+      `;
+    }
+
+    function renderRecoSection(ev) {
+      const r = getRecosFor(state.combo);
+      if (!r.list.length) return '';
+      return `
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-4 sm:p-5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-base font-black">${r.kind === 'meta' ? '🏆 大會熱門配法' : '💡 可以這樣配'}</h3>
+            <button type="button" data-action="setTab" data-val="meta" class="px-3 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-black">🔥 看全部</button>
+          </div>
+          ${r.kind === 'generic' ? `<div class="text-xs font-bold text-[var(--muted-foreground)]">這個上蓋比賽比較少人用，這是一般建議</div>` : ''}
+          <div class="space-y-2">${r.list.map(renderRecoCard).join('')}</div>
+        </section>
+      `;
+    }
+
+    function renderMeta() {
+      const roles = [['ATK', '⚔️', '攻擊'], ['DEF', '🛡️', '防守'], ['STA', '⏱️', '持久'], ['BAL', '⚖️', '平衡']];
+      const cur = state.metaRole || 'ATK';
+      const all = META_COMBOS.filter(m => m.role === cur);
+      const limit = state.metaMore ? all.length : 20;
+      const list = all.slice(0, limit);
+      return `
+        <div class="max-w-2xl mx-auto space-y-3">
+          <div class="text-center">
+            <h2 class="text-xl font-black">🔥 大會熱門配法</h2>
+            <div class="text-xs font-bold text-[var(--muted-foreground)]">照大會出現次數排！點一下就換上</div>
+          </div>
+          <div class="sticky top-[64px] z-20 grid grid-cols-4 gap-1.5 p-1.5 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-sm">
+            ${roles.map(([k, icon, label]) => {
+              const n = META_COMBOS.filter(m => m.role === k).length;
+              const on = k === cur;
+              return `<button type="button" data-action="setMetaRole" data-val="${k}"
+                class="min-h-[60px] rounded-xl flex flex-col items-center justify-center font-black ${on ? 'bg-[var(--primary)] text-[var(--primary-foreground)] shadow' : 'bg-[var(--background)] text-[var(--foreground)]'}">
+                <span class="text-2xl leading-none pointer-events-none">${icon}</span>
+                <span class="text-sm mt-1 pointer-events-none">${label} <span class="text-xs opacity-75">${n}</span></span>
+              </button>`;
+            }).join('')}
+          </div>
+          <div class="space-y-2">${list.map(renderRecoCard).join('')}</div>
+          ${all.length > list.length ? `<button type="button" data-action="metaMore" class="w-full min-h-[56px] rounded-2xl bg-[var(--card)] border-2 border-[var(--border)] font-black">⬇️ 看更多（還有 ${all.length - list.length} 個）</button>` : ''}
+          <div class="text-center text-xs text-[var(--muted-foreground)] pb-4">${META_SOURCE}</div>
+        </div>
+      `;
+    }
+
+    function renderBeyImg(ev, size = 112, spin = false) {
+      const spinCls = spin ? (ev.spin === 'L' ? 'spin-L' : 'spin-R') : '';
+      if (ev.cx) {
+        const aImg = getImg(ev.cx.assist.id);
+        const mImg = getImg(ev.cx.main.id);
+        const cImg = getImg(ev.cx.chip.id);
+        const oImg = ev.cx.over && ev.cx.over.id !== 'co_none' ? getImg(ev.cx.over.id) : '';
+        return `
+          <div class="relative shrink-0 flex items-center justify-center ${spinCls}" style="width:${size}px;height:${size}px;">
+            ${aImg ? `<img src="${aImg}" alt="" class="absolute inset-0 w-full h-full object-contain opacity-90" style="transform:scale(0.95);" />` : ''}
+            ${oImg ? `<img src="${oImg}" alt="" class="absolute inset-0 w-full h-full object-contain opacity-95" />` : ''}
+            ${mImg ? `<img src="${mImg}" alt="" class="bey-photo absolute inset-0 w-full h-full object-contain" />` : ''}
+            ${cImg ? `<img src="${cImg}" alt="" class="absolute object-contain" style="width:${Math.round(size*0.36)}px;height:${Math.round(size*0.36)}px;" />` : ''}
+          </div>
+        `;
+      }
+      return `
+        <div class="relative shrink-0 flex items-center justify-center ${spinCls}" style="width:${size}px;height:${size}px;">
+          <img src="${getImg(ev.blade?.id)}" alt="${esc(ev.bladeName)}" class="bey-photo w-full h-full" />
+        </div>
+      `;
+    }
+
+    function renderCardThumb(item) {
+      if (item.isCX) {
+        return `
+          <div class="relative w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center pointer-events-none">
+            <img src="${getImg(item.defAssist)}" alt="" class="absolute inset-0 w-full h-full object-contain opacity-85" style="transform:scale(0.94);" />
+            <img src="${getImg(item.id)}" alt="${esc(item.name)}" class="bey-photo absolute inset-0 w-full h-full object-contain" />
+            <img src="${getImg(item.defChip)}" alt="" class="absolute w-9 h-9 sm:w-10 sm:h-10 object-contain" />
+          </div>
+        `;
+      }
+      const img = getImg(item.id);
+      return `
+        <div class="w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center pointer-events-none">
+          ${img ? `<img src="${img}" alt="${esc(item.name)}" class="bey-photo w-full h-full" />` : '<span class="text-2xl">✖️</span>'}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 5. PICKER DIALOG (EXPLICIT style.display + CSP-SAFE DELEGATED EVENTS!)
+    // =========================================================================
+    function getDialogMeta(layer) {
+      if (layer === 'top') return { title: '選擇上蓋', pool: ALL_TOP_BLADES, curId: state.combo.mode === 'cx' ? state.combo.main : state.combo.blade };
+      if (layer === 'cxChip') return { title: '選擇 CX 紋章', pool: CX_CHIPS, curId: state.combo.chip };
+      if (layer === 'cxAssist') return { title: '選擇 CX 輔助刃', pool: CX_ASSISTS, curId: state.combo.assist };
+      if (layer === 'cxOver') return { title: '選擇 CX 超越刃', pool: CX_OVERS, curId: state.combo.over };
+      if (layer === 'ratchet') return { title: '選擇固鎖', pool: RATCHETS, curId: state.combo.ratchet };
+      return { title: '選擇軸心', pool: BITS, curId: state.combo.bit };
+    }
+
+    function openPickerDialog(layer) {
+      const ev = evalCombo(state.combo);
+      if (layer === 'ratchet' && ev.fused) {
+        toast(ev.integ ? '這個上蓋自己就有固鎖，不用裝喔！' : '現在是一體軸，不用裝固鎖喔！（先換軸心就能選固鎖）');
+        return;
+      }
+      state.pickerOpenLayer = layer;
+      state.pickerSearch = '';
+      state.pickerTier = 'ALL';
+      renderPickerDialog();
+      const dlg = document.getElementById('pickerDialog');
+      dlg.style.display = 'flex';
+      placeModal('pickerDialog');
+    }
+
+
+    // Place modal near the finger (works even when the page is embedded in a tall auto-height frame)
+    let lastTapY = 0;
+    document.addEventListener('pointerdown', (e) => { lastTapY = e.pageY; }, true);
+    document.addEventListener('click', (e) => { if (e.pageY) lastTapY = e.pageY; }, true);
+    function syncBodyScrollLock() {
+      const anyOpen = ['pickerDialog', 'saveModal'].some(id => {
+        const el = document.getElementById(id);
+        return el && el.style.display && el.style.display !== 'none';
+      });
+      document.body.style.overflow = anyOpen ? 'hidden' : '';
+    }
+
+    function placeModal(id) {
+      const bd = document.getElementById(id);
+      const panel = bd.firstElementChild;
+      const inIframe = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+      if (!inIframe) {
+        Object.assign(bd.style, { position: 'fixed', inset: '0', height: '100%', alignItems: 'center', justifyContent: 'center', padding: '12px' });
+        panel.style.maxHeight = '88dvh';
+        panel.style.marginTop = '0';
+        panel.style.borderRadius = '24px';
+        syncBodyScrollLock();
+        return;
+      }
+      const docH = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight, window.innerHeight);
+      const vh = Math.min(window.innerHeight || 800, (window.screen && window.screen.availHeight) || 800);
+      const panelMax = Math.round(vh * 0.82);
+      Object.assign(bd.style, { position: 'absolute', top: '0', left: '0', right: '0', bottom: 'auto', height: docH + 'px', alignItems: 'flex-start', justifyContent: 'center', padding: '0 8px' });
+      panel.style.maxHeight = panelMax + 'px';
+      panel.style.borderRadius = '24px';
+      const top = Math.max(8, Math.min(lastTapY - 140, docH - panelMax - 8));
+      panel.style.marginTop = top + 'px';
+      requestAnimationFrame(() => { if (!panel.scrollIntoView) return; try { panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { panel.scrollIntoView(); } });
+    }
+
+    function closePickerDialog() {
+      state.pickerOpenLayer = null;
+      const dlg = document.getElementById('pickerDialog');
+      dlg.style.display = 'none';
+      syncBodyScrollLock();
+    }
+
+    function getFilteredDialogItems() {
+      if (!state.pickerOpenLayer) return [];
+      const { pool } = getDialogMeta(state.pickerOpenLayer);
+      const q = state.pickerSearch.trim().toLowerCase();
+      const rank = { T0: 0, T1: 1, T2: 2, T3: 3 };
+      return pool.filter(p => {
+        if (state.pickerOwnedOnly && p.id !== 'co_none' && !isOwned(p.id)) return false;
+        if (state.pickerTier !== 'ALL' && p.id !== 'co_none' && getTier(p) !== state.pickerTier) return false;
+        if (q && !`${p.name} ${p.code || ''}`.toLowerCase().includes(q)) return false;
+        return true;
+      }).sort((a, b) => {
+        if (a.id === 'co_none') return -1;
+        if (b.id === 'co_none') return 1;
+        const d = rank[getTier(a)] - rank[getTier(b)];
+        return d !== 0 ? d : (b.weight || 0) - (a.weight || 0);
+      });
+    }
+
+    function renderDialogGridHTML(items, curId) {
+      if (!items.length) {
+        return `
+          <div class="py-12 px-4 text-center space-y-3 rounded-3xl bg-[var(--background)] border-2 border-dashed border-[var(--border)]">
+            <div class="text-3xl">⭐</div>
+            <div class="text-sm font-black">${state.pickerOwnedOnly ? '你還沒勾選這個分類「我有」的零件喔！' : '找不到這個零件'}</div>
+            ${state.pickerOwnedOnly ? `
+              <div class="flex justify-center gap-2">
+                <button type="button" data-action="goMarkOwned" class="min-h-[42px] px-4 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-black">去勾選我有的零件</button>
+                <button type="button" data-action="clearPickerOwned" class="min-h-[42px] px-4 rounded-2xl bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-black">顯示全部</button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+          ${items.map(p => {
+            const sel = p.id === curId;
+            const t = getTier(p);
+            const isNone = p.id === 'co_none';
+            const own = isOwned(p.id);
+            return `
+              <button type="button" data-action="selectFromDialog" data-val="${p.id}"
+                class="tap-card relative rounded-2xl p-3 border-2 flex flex-col items-center gap-1.5 text-center ${sel ? 'bg-[var(--background)] border-[var(--primary)] ring-2 ring-[var(--primary)]/30' : 'bg-[var(--background)] border-[var(--border)] hover:border-[var(--muted-foreground)]'}">
+                <div class="w-full flex items-center justify-between pointer-events-none">
+                  ${!isNone ? `<span class="px-2 py-0.5 rounded-lg text-xs font-black tier-${t}">${t}</span>` : '<span></span>'}
+                  <div class="flex items-center gap-1">
+                    ${sel ? `<span class="px-1.5 py-0.5 rounded-md text-[11px] font-black bg-[var(--primary)] text-[var(--primary-foreground)]">使用中</span>` : ''}
+                    ${p.isCX ? `<span class="px-1.5 py-0.5 rounded-md text-[11px] font-black bg-cyan-500/15 text-cyan-500">CX</span>` : ''}
+                    ${p.spin === 'L' ? `<span class="px-1.5 py-0.5 rounded-md text-[11px] font-black bg-sky-500/15 text-sky-500">左轉</span>` : ''}
+                    ${own ? `<span class="text-xs">⭐</span>` : ''}
+                  </div>
+                </div>
+
+                ${renderCardThumb(p)}
+
+                <div class="w-full pointer-events-none">
+                  <div class="text-sm font-black truncate">${esc(p.name)}</div>
+                  <div class="text-xs font-bold text-[var(--muted-foreground)]">
+                    ${p.type ? `${TYPE_ICON[p.type]} ${TYPE_NAME[p.type]}` : ''}
+                    ${p.fused ? ' · 一體軸' : ''}
+                  </div>
+                </div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderPickerDialog() {
+      if (!state.pickerOpenLayer) return;
+      const meta = getDialogMeta(state.pickerOpenLayer);
+      const items = getFilteredDialogItems();
+
+      document.getElementById('pickerDialogBox').innerHTML = `
+        <div class="px-4 sm:px-5 py-3.5 border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0">
+          <h2 class="text-lg font-black">${meta.title}</h2>
+          <button type="button" data-action="closePickerDialog" class="w-10 h-10 rounded-2xl bg-[var(--background)] border border-[var(--border)] font-black text-base">✕</button>
+        </div>
+
+        <div class="px-4 sm:px-5 py-3 border-b border-[var(--border)] flex flex-wrap items-center gap-2 shrink-0 bg-[var(--card)]">
+          <input data-input="pickerSearch" type="search" value="${esc(state.pickerSearch)}"
+            placeholder="🔍 找名字..."
+            class="flex-1 min-w-[140px] min-h-[42px] px-4 rounded-2xl bg-[var(--background)] border border-[var(--border)] text-sm font-bold focus:outline-none focus:border-[var(--primary)]" />
+
+          <div class="inline-flex bg-[var(--background)] p-1 rounded-2xl border border-[var(--border)] gap-1 text-xs">
+            ${['ALL', ...TIERS].map(t => `
+              <button type="button" data-action="setPickerTier" data-val="${t}"
+                class="min-h-[34px] px-3 rounded-xl font-black ${state.pickerTier === t ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">
+                ${t === 'ALL' ? '全部' : t}
+              </button>
+            `).join('')}
+          </div>
+
+          <button type="button" data-action="togglePickerOwned"
+            class="min-h-[42px] px-3.5 rounded-2xl text-xs sm:text-sm font-black border-2 ${state.pickerOwnedOnly ? 'bg-amber-400/20 border-amber-400 text-amber-500' : 'bg-[var(--background)] border-[var(--border)]'}">
+            ${state.pickerOwnedOnly ? '⭐ 只看我有的' : '☆ 只看我有的'}
+          </button>
+        </div>
+
+        <div id="dialogGridBody" class="p-3 sm:p-4 overflow-y-auto flex-1">
+          ${renderDialogGridHTML(items, meta.curId)}
+        </div>
+      `;
+    }
+
+    function updateDialogGridOnly() {
+      if (!state.pickerOpenLayer) return;
+      const meta = getDialogMeta(state.pickerOpenLayer);
+      const box = document.getElementById('dialogGridBody');
+      if (box) box.innerHTML = renderDialogGridHTML(getFilteredDialogItems(), meta.curId);
+    }
+
+    function selectFromDialog(id) {
+      const layer = state.pickerOpenLayer;
+      const p = getPart(id);
+      if (layer === 'top') {
+        const cxMain = MAP_MAINS[id];
+        if (cxMain) {
+          state.combo.mode = 'cx';
+          state.combo.main = cxMain.id;
+          state.combo.chip = cxMain.defChip;
+          state.combo.assist = cxMain.defAssist;
+          state.combo.over = cxMain.defOver || 'co_none';
+        } else {
+          state.combo.mode = 'std';
+          state.combo.blade = id;
+        }
+      } else if (layer === 'cxChip') {
+        state.combo.chip = id;
+      } else if (layer === 'cxAssist') {
+        state.combo.assist = id;
+      } else if (layer === 'cxOver') {
+        state.combo.over = id;
+      } else if (layer === 'ratchet') {
+        state.combo.ratchet = id;
+      } else if (layer === 'bit') {
+        state.combo.bit = id;
+      }
+      closePickerDialog();
+      render();
+      if (p) toast(`✅ 已換上：${p.name}`);
+    }
+
+    // =========================================================================
+    // 6. OTHER ACTIONS
+    // =========================================================================
+    let toastTimer = null;
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.innerHTML = `<div class="toast-pop px-5 py-3 rounded-2xl bg-[var(--foreground)] text-[var(--background)] text-sm font-black shadow-xl whitespace-nowrap">${esc(msg)}</div>`;
+      el.style.display = 'block';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2000);
+    }
+
+    function setTab(t) {
+      state.activeTab = t;
+      state.showDeckPick = false;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function randomCombo() {
+      const poolTop = state.pickerOwnedOnly ? ALL_TOP_BLADES.filter(p => isOwned(p.id)) : ALL_TOP_BLADES;
+      const poolR = state.pickerOwnedOnly ? RATCHETS.filter(p => isOwned(p.id)) : RATCHETS;
+      const poolB = state.pickerOwnedOnly ? BITS.filter(p => isOwned(p.id)) : BITS;
+      const pick = arr => {
+        if (!arr.length) return null;
+        const hi = arr.filter(p => ['T0','T1'].includes(getTier(p)));
+        const list = hi.length && Math.random() < 0.78 ? hi : arr;
+        return list[Math.floor(Math.random() * list.length)];
+      };
+      const top = pick(poolTop), r = pick(poolR), b = pick(poolB);
+      if (!top || !r || !b) { toast('「我有的」零件還不夠組喔！'); return; }
+      if (top.isCX) {
+        state.combo.mode = 'cx';
+        state.combo.main = top.id;
+        state.combo.chip = top.defChip;
+        state.combo.assist = top.defAssist;
+        state.combo.over = top.defOver || 'co_none';
+      } else {
+        state.combo.mode = 'std';
+        state.combo.blade = top.id;
+      }
+      state.combo.ratchet = r.id;
+      state.combo.bit = b.id;
+      render();
+      toast('🎲 幫你隨機配了一顆！');
+    }
+
+    function applyStock(stId) {
+      const st = STOCK_COMBOS.find(x => x.id === stId);
+      if (!st) return;
+      state.combo.mode = st.mode;
+      if (st.mode === 'cx') {
+        state.combo.chip = st.chip;
+        state.combo.main = st.main;
+        state.combo.assist = st.assist;
+        state.combo.over = st.over || 'co_none';
+      } else {
+        state.combo.blade = st.blade;
+      }
+      state.combo.ratchet = st.ratchet;
+      state.combo.bit = st.bit;
+      state.activeTab = 'builder';
+      render();
+      toast(`已換上：${st.name}！`);
+    }
+
+    function ownStock(stId) {
+      const st = STOCK_COMBOS.find(x => x.id === stId);
+      if (!st) return;
+      const ids = getComboPartIds(st);
+      const all = ids.every(isOwned);
+      ids.forEach(id => { if (all) delete state.ownedParts[id]; else state.ownedParts[id] = true; });
+      persist();
+      render();
+      toast(all ? `已取消：${st.name}` : `⭐ 整盒都標記「我有」了！`);
+    }
+
+    function putInDeck(idx, comboObj = null) {
+      state.deck[idx] = JSON.parse(JSON.stringify(comboObj || state.combo));
+      state.showDeckPick = false;
+      persist();
+      render();
+      toast(`已放進第 ${idx + 1} 隻！`);
+    }
+
+    function clearSlot(idx) { state.deck[idx] = null; persist(); render(); }
+    function swapSlots(a, b) { [state.deck[a], state.deck[b]] = [state.deck[b], state.deck[a]]; persist(); render(); }
+
+    function loadCombo(c) {
+      state.combo = {
+        mode: c.mode || 'std',
+        blade: c.blade || 'bl_wizard_rod',
+        chip: c.chip || 'lc_pegasus',
+        main: c.main || 'cm_blast',
+        assist: c.assist || 'ca_A',
+        over: c.over || 'co_none',
+        ratchet: c.ratchet || 'r_9_60',
+        bit: c.bit || 'b_B'
+      };
+      state.activeTab = 'builder';
+      render();
+      toast('已帶回配裝區！');
+    }
+
+    function openSaveModal() {
+      const ev = evalCombo(state.combo);
+      document.getElementById('saveModalPreview').innerHTML = `
+        ${renderBeyImg(ev, 60, false)}
+        <div class="min-w-0">
+          <div class="font-black text-sm truncate">${esc(ev.fullCode)}</div>
+          <span class="inline-block mt-1 px-2 py-0.5 rounded-lg text-xs font-black tier-${ev.tier}">${ev.tier} ${TIER_INFO[ev.tier].word}</span>
+        </div>
+      `;
+      document.getElementById('saveNameInput').value = '';
+      document.getElementById('saveModal').style.display = 'flex'; placeModal('saveModal');
+    }
+
+    function closeSaveModal() {
+      document.getElementById('saveModal').style.display = 'none';
+      syncBodyScrollLock();
+    }
+
+    function confirmSave() {
+      const ev = evalCombo(state.combo);
+      const name = document.getElementById('saveNameInput').value.trim() || ev.fullCode;
+      state.savedCombos.unshift({ id: 'sc_' + Date.now(), customName: name, ...JSON.parse(JSON.stringify(state.combo)) });
+      persist();
+      closeSaveModal();
+      render();
+      toast(`💾 存好了：${name}`);
+    }
+
+    function deleteSaved(id) { state.savedCombos = state.savedCombos.filter(x => x.id !== id); persist(); render(); }
+
+    function loadSampleOwned() {
+      [
+        'bl_wizard_rod','bl_shark_scale','bl_silver_wolf','bl_phoenix_wing','bl_cobalt_dragoon',
+        'bl_dran_buster','bl_dran_sword','bl_impact_drake','bl_knight_mail','bl_glory_valkyrie',
+        'cm_blast','cm_might','cm_brave','lc_valkyrie','lc_pegasus','lc_dran','ca_W','ca_H','ca_A','ca_S',
+        'r_9_60','r_1_60','r_3_60','r_4_50','r_5_60','r_7_60',
+        'b_B','b_FB','b_LR','b_R','b_H','b_E','b_L','b_K','b_LO','b_UF','b_F'
+      ].forEach(id => state.ownedParts[id] = true);
+      persist();
+      render();
+      toast('⭐ 已幫你勾選熱門零件！');
+    }
+
+    // =========================================================================
+    // 7. VIEW RENDERERS (100% ZERO INLINE EVENT HANDLERS!)
+    // =========================================================================
+    function updateHeader() {
+      const filled = state.deck.filter(Boolean).length;
+      const b = document.getElementById('navDeckBadge');
+      if (b) b.textContent = `${filled}/3`;
+    }
+
+    function renderBuilder() {
+      const ev = evalCombo(state.combo);
+      const ti = TIER_INFO[ev.tier];
+      const topTier = ev.cx ? getTier(ev.cx.main) : getTier(ev.blade);
+
+      return `
+        <div class="max-w-2xl mx-auto space-y-4">
+          <!-- Hero Result Card -->
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-4">
+            <button type="button" data-action="toggleSpin" title="點我試轉"
+              class="tap-card relative p-2 rounded-3xl bg-[var(--background)] border border-[var(--border)] flex items-center justify-center">
+              ${renderBeyImg(ev, 132, state.spinning)}
+              <span class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-xl bg-[var(--card)]/90 border border-[var(--border)] text-xs font-black pointer-events-none">
+                ${state.spinning ? '⏹ 停' : '🌀 轉'}
+              </span>
+            </button>
+
+            <div class="flex-1 min-w-0 text-center sm:text-left space-y-2">
+              <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-2xl tier-${ev.tier} shadow-sm">
+                <span class="text-xl">${ti.emoji}</span>
+                <span class="text-2xl font-black tracking-tight">${ev.tier}</span>
+                <span class="text-base font-extrabold">${ti.word}！</span>
+              </div>
+              <h2 class="text-xl sm:text-2xl font-black leading-snug break-words">${esc(ev.fullCode)}</h2>
+              ${ev.meta ? `<div class="inline-block px-3 py-1 rounded-xl bg-amber-400/20 border border-amber-400/60 text-sm font-black">🏆 大會熱門配法 ${'🔥'.repeat(ev.meta.hot)}</div>` : `<div class="text-xs font-bold text-[var(--muted-foreground)]">想更強？看下面的推薦配法 👇</div>`}
+              <div class="flex items-center justify-center sm:justify-start gap-2 flex-wrap text-xs font-extrabold text-[var(--muted-foreground)]">
+                <span class="px-2.5 py-1 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">${TYPE_ICON[ev.role]} ${TYPE_NAME[ev.role]}</span>
+                <span class="px-2.5 py-1 rounded-xl bg-[var(--background)] border border-[var(--border)]">${ev.spin === 'L' ? '↺ 左轉' : '↻ 右轉'}</span>
+                <span class="px-2.5 py-1 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono">${ev.weight}g</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Vertical 3-Layer Stack: Tap ANY layer to pop up its Picker Dialog! -->
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-4 sm:p-5 space-y-2.5">
+            <div class="text-center text-xs font-extrabold text-[var(--muted-foreground)] pb-1">
+              👇 點一下任何零件，就會跳出視窗讓你選！
+            </div>
+
+            <!-- 1. 上蓋 -->
+            <div class="rounded-3xl bg-[var(--background)] border-2 border-[var(--border)] hover:border-[var(--primary)] transition-colors overflow-hidden">
+              <button type="button" data-action="openPicker" data-val="top" class="tap-card w-full p-3.5 sm:p-4 flex items-center gap-3.5 text-left">
+                <div class="w-9 h-9 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-black text-base shrink-0 pointer-events-none">1</div>
+                <div class="pointer-events-none">${renderBeyImg(ev, 84, false)}</div>
+                <div class="flex-1 min-w-0 pointer-events-none">
+                  <div class="text-xs font-extrabold text-[var(--muted-foreground)]">上蓋 ${ev.cx ? '(CX 多層)' : ''}</div>
+                  <div class="text-lg font-black truncate">${esc(ev.bladeName)}</div>
+                  <span class="inline-block mt-1 px-2.5 py-0.5 rounded-lg text-xs font-black tier-${topTier}">${topTier}</span>
+                </div>
+                <span class="px-3.5 py-2 rounded-2xl bg-[var(--card)] border border-[var(--border)] text-xs sm:text-sm font-black shrink-0 pointer-events-none">
+                  換上蓋 ▾
+                </span>
+              </button>
+
+              ${ev.cx ? `
+                <div class="px-3.5 pb-3.5 pt-2 border-t border-[var(--border)] grid grid-cols-3 gap-2">
+                  <button type="button" data-action="openPicker" data-val="cxChip" class="tap-card p-2 rounded-2xl bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] flex flex-col items-center gap-1">
+                    <img src="${getImg(ev.cx.chip.id)}" alt="" class="w-10 h-10 object-contain pointer-events-none" />
+                    <span class="text-xs font-black truncate w-full text-center pointer-events-none">紋章：${esc(ev.cx.chip.name.replace(' (金屬)',''))}</span>
+                    <span class="text-[11px] font-bold text-[var(--primary)] pointer-events-none">點我換 ▾</span>
+                  </button>
+                  <button type="button" data-action="openPicker" data-val="cxAssist" class="tap-card p-2 rounded-2xl bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] flex flex-col items-center gap-1">
+                    <img src="${getImg(ev.cx.assist.id)}" alt="" class="w-10 h-10 object-contain pointer-events-none" />
+                    <span class="text-xs font-black truncate w-full text-center pointer-events-none">輔助：${esc(ev.cx.assist.name)}</span>
+                    <span class="text-[11px] font-bold text-[var(--primary)] pointer-events-none">點我換 ▾</span>
+                  </button>
+                  <button type="button" data-action="openPicker" data-val="cxOver" class="tap-card p-2 rounded-2xl bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] flex flex-col items-center gap-1">
+                    ${ev.cx.over.id !== 'co_none' ? `<img src="${getImg(ev.cx.over.id)}" alt="" class="w-10 h-10 object-contain pointer-events-none" />` : `<span class="w-10 h-10 flex items-center justify-center text-lg pointer-events-none">✖️</span>`}
+                    <span class="text-xs font-black truncate w-full text-center pointer-events-none">超越：${esc(ev.cx.over.code === '-' ? '無' : ev.cx.over.name)}</span>
+                    <span class="text-[11px] font-bold text-[var(--primary)] pointer-events-none">點我換 ▾</span>
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="text-center text-sm font-black text-[var(--muted-foreground)] leading-none">▼</div>
+
+            <!-- 2. 固鎖 -->
+            <button type="button" data-action="openPicker" data-val="ratchet"
+              class="tap-card w-full p-3.5 sm:p-4 rounded-3xl bg-[var(--background)] border-2 border-[var(--border)] hover:border-[var(--primary)] flex items-center gap-3.5 text-left ${ev.fused ? 'opacity-65' : ''}">
+              <div class="w-9 h-9 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-black text-base shrink-0 pointer-events-none">2</div>
+              <div class="w-[84px] h-[72px] shrink-0 flex items-center justify-center pointer-events-none">
+                ${ev.fused ? `<span class="text-xs font-black text-[var(--muted-foreground)]">免裝</span>` : `<img src="${getImg(ev.ratchet.id)}" alt="${esc(ev.ratchet.name)}" class="bey-photo w-full h-full" />`}
+              </div>
+              <div class="flex-1 min-w-0 pointer-events-none">
+                <div class="text-xs font-extrabold text-[var(--muted-foreground)]">固鎖</div>
+                <div class="text-lg font-black truncate">${ev.fused ? (ev.integ ? '上蓋自帶固鎖' : '一體軸不用裝') : esc(ev.ratchet.name)}</div>
+                ${!ev.fused ? `<span class="inline-block mt-1 px-2.5 py-0.5 rounded-lg text-xs font-black tier-${getTier(ev.ratchet)}">${getTier(ev.ratchet)}</span>` : ''}
+              </div>
+              <span class="px-3.5 py-2 rounded-2xl bg-[var(--card)] border border-[var(--border)] text-xs sm:text-sm font-black shrink-0 pointer-events-none">
+                ${ev.fused ? '免換' : '換固鎖 ▾'}
+              </span>
+            </button>
+
+            <div class="text-center text-sm font-black text-[var(--muted-foreground)] leading-none">▼</div>
+
+            <!-- 3. 軸心 -->
+            <button type="button" data-action="openPicker" data-val="bit"
+              class="tap-card w-full p-3.5 sm:p-4 rounded-3xl bg-[var(--background)] border-2 border-[var(--border)] hover:border-[var(--primary)] flex items-center gap-3.5 text-left">
+              <div class="w-9 h-9 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-black text-base shrink-0 pointer-events-none">3</div>
+              <div class="w-[84px] h-[72px] shrink-0 flex items-center justify-center pointer-events-none">
+                <img src="${getImg(ev.bit.id)}" alt="${esc(ev.bit.name)}" class="bey-photo w-full h-full" />
+              </div>
+              <div class="flex-1 min-w-0 pointer-events-none">
+                <div class="text-xs font-extrabold text-[var(--muted-foreground)]">軸心</div>
+                <div class="text-lg font-black truncate">${esc(ev.bit.name)}</div>
+                <span class="inline-block mt-1 px-2.5 py-0.5 rounded-lg text-xs font-black tier-${getTier(ev.bit)}">${getTier(ev.bit)}</span>
+              </div>
+              <span class="px-3.5 py-2 rounded-2xl bg-[var(--card)] border border-[var(--border)] text-xs sm:text-sm font-black shrink-0 pointer-events-none">
+                換軸心 ▾
+              </span>
+            </button>
+
+            ${ev.bit.banned ? `<div class="p-2.5 rounded-2xl bg-red-500/15 border border-red-500/35 text-red-500 text-xs font-black text-center">⚠️ 金屬針軸 (MN) 比賽不能用喔！</div>` : ''}
+
+            <div class="grid grid-cols-3 gap-2 pt-3">
+              <button type="button" data-action="openSaveModal" class="tap-card min-h-[50px] rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-black">💾 存起來</button>
+              <button type="button" data-action="toggleDeckPick" class="tap-card min-h-[50px] rounded-2xl bg-[var(--secondary)] text-[var(--secondary-foreground)] text-sm font-black">⚔️ 放進3隻</button>
+              <button type="button" data-action="randomCombo" class="tap-card min-h-[50px] rounded-2xl bg-[var(--background)] border-2 border-[var(--border)] text-sm font-black">🎲 隨機配</button>
+            </div>
+
+            ${state.showDeckPick ? `
+              <div class="grid grid-cols-3 gap-2 p-2.5 rounded-2xl bg-[var(--background)] border-2 border-[var(--primary)]">
+                ${[0,1,2].map(i => `
+                  <button type="button" data-action="putCurrentInDeck" data-val="${i}" class="tap-card min-h-[46px] rounded-xl bg-[var(--card)] border border-[var(--border)] text-sm font-black">放第 ${i+1} 隻</button>
+                `).join('')}
+              </div>
+            ` : ''}
+          </section>
+
+          ${renderRecoSection(ev)}
+        </div>
+      `;
+    }
+
+    function getFilteredStock() {
+      const q = state.stockSearch.trim().toLowerCase();
+      return STOCK_COMBOS.map(st => ({ st, ev: evalCombo(st), ids: getComboPartIds(st) })).filter(({ st, ev }) => {
+        if (state.stockLine !== 'ALL' && st.line !== state.stockLine) return false;
+        if (q && !`${st.code} ${st.name} ${ev.fullCode}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
+
+    function renderStockCardsHTML(items) {
+      return `
+        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
+          ${items.map(({ st, ev, ids }) => {
+            const ownAll = ids.every(isOwned);
+            return `
+              <article class="bg-[var(--card)] border-2 ${ownAll ? 'border-amber-400' : 'border-[var(--border)]'} rounded-3xl p-3.5 flex flex-col items-center gap-2.5 text-center">
+                <div class="w-full flex items-center justify-between">
+                  <span class="px-2 py-0.5 rounded-lg text-xs font-mono font-black bg-[var(--background)] border border-[var(--border)]">${st.code}</span>
+                  <span class="px-2 py-0.5 rounded-lg text-xs font-black tier-${ev.tier}">${ev.tier}</span>
+                </div>
+
+                ${renderBeyImg(ev, 108, false)}
+
+                <div class="w-full">
+                  <div class="text-base font-black truncate">${esc(st.name)}</div>
+                  <div class="text-xs font-mono font-bold text-[var(--muted-foreground)]">${ev.fused ? ev.bit.code : ev.ratchet.name + ev.bit.code}</div>
+                </div>
+
+                <div class="w-full grid grid-cols-2 gap-1.5 pt-1">
+                  <button type="button" data-action="applyStock" data-val="${st.id}" class="tap-card min-h-[42px] rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-black">🔧 用這顆</button>
+                  <button type="button" data-action="ownStock" data-val="${st.id}" class="tap-card min-h-[42px] rounded-xl text-xs font-black border-2 ${ownAll ? 'bg-amber-400/20 border-amber-400 text-amber-500' : 'bg-[var(--background)] border-[var(--border)]'}">
+                    ${ownAll ? '⭐ 我有' : '☆ 我有'}
+                  </button>
+                </div>
+              </article>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function updateStockOnly() {
+      const box = document.getElementById('stockBox');
+      if (box) box.innerHTML = renderStockCardsHTML(getFilteredStock());
+    }
+
+    function renderStock() {
+      return `
+        <div class="space-y-4">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-4 flex flex-wrap items-center gap-2.5">
+            <input data-input="stockSearch" type="search" value="${esc(state.stockSearch)}"
+              placeholder="🔍 找陀螺名字或號碼..."
+              class="flex-1 min-w-[180px] min-h-[44px] px-4 rounded-2xl bg-[var(--background)] border border-[var(--border)] text-sm font-bold focus:outline-none focus:border-[var(--primary)]" />
+
+            <div class="inline-flex bg-[var(--background)] p-1 rounded-2xl border border-[var(--border)] gap-1 text-xs">
+              ${['ALL','BX','UX','CX','X-Over'].map(ln => `
+                <button type="button" data-action="setStockLine" data-val="${ln}"
+                  class="min-h-[36px] px-3 rounded-xl font-black ${state.stockLine === ln ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">
+                  ${ln === 'ALL' ? '全部' : ln === 'X-Over' ? '復刻' : ln}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          <div id="stockBox">${renderStockCardsHTML(getFilteredStock())}</div>
+        </div>
+      `;
+    }
+
+    function getFilteredTierList() {
+      const list = TIER_CATS[state.tiersCat].list;
+      const q = state.tiersSearch.trim().toLowerCase();
+      return list.filter(p => !q || `${p.name} ${p.code || ''}`.toLowerCase().includes(q));
+    }
+
+    function renderTierBandsHTML(list) {
+      return `
+        <div class="space-y-3">
+          ${TIERS.map(t => {
+            const items = list.filter(p => getTier(p) === t);
+            const ti = TIER_INFO[t];
+            return `
+              <div class="rounded-3xl border-2 overflow-hidden flex flex-col sm:flex-row band-${t}">
+                <div class="sm:w-24 shrink-0 p-3 flex sm:flex-col items-center justify-between sm:justify-center gap-1 tier-${t}">
+                  <span class="text-2xl">${ti.emoji}</span>
+                  <span class="text-xl font-black">${t}</span>
+                  <span class="text-xs font-extrabold">${ti.word}</span>
+                </div>
+                <div class="flex-1 p-3 grid grid-cols-3 sm:grid-cols-5 md:grid-cols-7 gap-2 content-start">
+                  ${items.length ? items.map(p => {
+                    const own = isOwned(p.id);
+                    return `
+                      <button type="button" data-action="tierTileTap" data-val="${p.id}"
+                        class="tap-card relative rounded-2xl p-2 bg-[var(--card)] border-2 ${own ? 'border-amber-400' : 'border-[var(--border)]'} flex flex-col items-center gap-1 text-center">
+                        ${own ? '<span class="absolute top-1 right-1 text-xs pointer-events-none">⭐</span>' : ''}
+                        <div class="w-16 h-16 flex items-center justify-center pointer-events-none">
+                          <img src="${getImg(p.id)}" alt="${esc(p.name)}" class="bey-photo w-full h-full" />
+                        </div>
+                        <div class="text-xs font-black truncate w-full pointer-events-none">${esc(p.name)}</div>
+                      </button>
+                    `;
+                  }).join('') : `<div class="col-span-full py-3 text-center text-xs font-bold text-[var(--muted-foreground)]">空的</div>`}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function updateTiersOnly() {
+      const box = document.getElementById('tiersBox');
+      if (box) box.innerHTML = renderTierBandsHTML(getFilteredTierList());
+    }
+
+    function renderTiers() {
+      const ownedCount = Object.keys(state.ownedParts).length;
+      return `
+        <div class="space-y-4">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-3.5 py-2 rounded-2xl bg-amber-400/20 border border-amber-400/50 text-sm font-black">
+                  ⭐ 點零件勾選我有（已勾 ${ownedCount} 個）
+                </span>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button type="button" data-action="loadSampleOwned" class="min-h-[40px] px-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-black">🎁 幫我勾熱門零件</button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                ${Object.entries(TIER_CATS).map(([k, obj]) => `
+                  <button type="button" data-action="setTiersCat" data-val="${k}"
+                    class="min-h-[38px] px-3.5 rounded-xl text-xs font-black whitespace-nowrap ${state.tiersCat === k ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]'}">
+                    ${obj.label}
+                  </button>
+                `).join('')}
+              </div>
+
+              <input data-input="tiersSearch" type="search" value="${esc(state.tiersSearch)}"
+                placeholder="🔍 找名字..."
+                class="flex-1 min-w-[140px] min-h-[38px] px-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm font-bold focus:outline-none focus:border-[var(--primary)]" />
+            </div>
+          </div>
+
+          <div id="tiersBox">${renderTierBandsHTML(getFilteredTierList())}</div>
+        </div>
+      `;
+    }
+
+    function renderDecks() {
+      const filled = state.deck.filter(Boolean);
+      const counts = {};
+      let hasBanned = false;
+      filled.forEach(s => {
+        getComboPartIds(s).forEach(id => counts[id] = (counts[id] || 0) + 1);
+        if (MAP_BITS[s.bit]?.banned) hasBanned = true;
+      });
+      const dups = Object.entries(counts).filter(([, n]) => n > 1).map(([id]) => ({ id, name: getPart(id)?.name || id }));
+      const dupSet = new Set(dups.map(d => d.id));
+      const ok = filled.length === 3 && !dups.length && !hasBanned;
+
+      return `
+        <div class="space-y-5">
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-lg font-black">⚔️ 我的 3 隻比賽隊</h2>
+              <div class="px-4 py-2 rounded-2xl text-sm font-black border-2 ${
+                dups.length || hasBanned
+                  ? 'bg-red-500/15 border-red-500/40 text-red-500'
+                  : ok
+                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-500'
+                  : 'bg-[var(--background)] border-[var(--border)] text-[var(--muted-foreground)]'
+              }">
+                ${dups.length ? `⚠️ 重複零件：${dups.map(d => d.name).join('、')}`
+                  : hasBanned ? '⚠️ 有禁用的金屬針軸'
+                  : ok ? '✅ 可以上場比賽！'
+                  : `還差 ${3 - filled.length} 隻`}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              ${[0,1,2].map(i => {
+                const s = state.deck[i];
+                if (!s) {
+                  return `
+                    <div class="min-h-[240px] rounded-3xl border-2 border-dashed border-[var(--border)] bg-[var(--background)] p-5 flex flex-col items-center justify-center gap-3">
+                      <div class="text-sm font-black text-[var(--muted-foreground)]">第 ${i + 1} 隻（空的）</div>
+                      <button type="button" data-action="putCurrentInDeck" data-val="${i}" class="tap-card min-h-[46px] px-5 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-black">放進現在配的陀螺</button>
+                    </div>
+                  `;
+                }
+                const ev = evalCombo(s);
+                const ids = getComboPartIds(s);
+                return `
+                  <div class="rounded-3xl border-2 border-[var(--border)] bg-[var(--background)] p-4 flex flex-col items-center gap-3 text-center">
+                    <div class="w-full flex items-center justify-between">
+                      <span class="px-2.5 py-1 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-black">第 ${i + 1} 隻</span>
+                      <div class="flex items-center gap-1">
+                        ${i > 0 ? `<button type="button" data-action="swapDeck" data-a="${i}" data-b="${i-1}" class="w-8 h-8 rounded-xl bg-[var(--card)] border border-[var(--border)] font-black">←</button>` : ''}
+                        ${i < 2 ? `<button type="button" data-action="swapDeck" data-a="${i}" data-b="${i+1}" class="w-8 h-8 rounded-xl bg-[var(--card)] border border-[var(--border)] font-black">→</button>` : ''}
+                        <span class="px-2.5 py-1 rounded-xl text-xs font-black tier-${ev.tier}">${ev.tier}</span>
+                      </div>
+                    </div>
+
+                    ${renderBeyImg(ev, 116, false)}
+                    <div class="text-base font-black">${esc(ev.fullCode)}</div>
+
+                    <div class="flex items-center justify-center gap-1.5 flex-wrap">
+                      ${ids.map(id => {
+                        const isD = dupSet.has(id);
+                        return `
+                          <span class="inline-flex items-center gap-1 px-2 py-1 rounded-xl border text-xs font-bold ${isD ? 'bg-red-500/15 border-red-500 text-red-500 font-black' : 'bg-[var(--card)] border-[var(--border)]'}">
+                            <img src="${getImg(id)}" alt="" class="w-5 h-5 object-contain" />
+                            <span>${esc(getPart(id)?.name || id)}</span>
+                          </span>
+                        `;
+                      }).join('')}
+                    </div>
+
+                    <div class="w-full grid grid-cols-2 gap-2 pt-1">
+                      <button type="button" data-action="loadFromDeck" data-val="${i}" class="tap-card min-h-[40px] rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-black">🔧 去改</button>
+                      <button type="button" data-action="clearSlot" data-val="${i}" class="tap-card min-h-[40px] rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-black text-red-500">🗑️ 拿掉</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </section>
+
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-4 sm:p-5 space-y-3">
+            <h2 class="text-lg font-black">💾 存好的陀螺（${state.savedCombos.length}）</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+              ${state.savedCombos.map((sc, i) => {
+                const ev = evalCombo(sc);
+                return `
+                  <div class="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3.5 flex items-center gap-3">
+                    ${renderBeyImg(ev, 68, false)}
+                    <div class="flex-1 min-w-0 space-y-1.5">
+                      <div class="flex items-center gap-1.5">
+                        <span class="px-2 py-0.5 rounded-lg text-xs font-black tier-${ev.tier}">${ev.tier}</span>
+                        <span class="font-black text-sm truncate">${esc(sc.customName)}</span>
+                      </div>
+                      <div class="text-xs font-bold text-[var(--muted-foreground)] truncate">${esc(ev.fullCode)}</div>
+                      <div class="flex items-center gap-1 flex-wrap">
+                        <button type="button" data-action="loadSaved" data-val="${i}" class="min-h-[32px] px-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-black">去改</button>
+                        <button type="button" data-action="putSavedInDeck" data-saved="${i}" data-slot="0" class="min-h-[32px] px-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-black">放1</button>
+                        <button type="button" data-action="putSavedInDeck" data-saved="${i}" data-slot="1" class="min-h-[32px] px-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-black">放2</button>
+                        <button type="button" data-action="putSavedInDeck" data-saved="${i}" data-slot="2" class="min-h-[32px] px-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-black">放3</button>
+                        <button type="button" data-action="deleteSaved" data-val="${sc.id}" class="ml-auto min-h-[32px] px-2 text-xs font-bold text-red-500">刪</button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function render() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const act = btn.dataset.tab === state.activeTab;
+        btn.className = act
+          ? 'nav-btn min-h-[42px] px-4 rounded-xl text-sm font-black whitespace-nowrap flex items-center gap-1.5 bg-[var(--primary)] text-[var(--primary-foreground)]'
+          : 'nav-btn min-h-[42px] px-4 rounded-xl text-sm font-black whitespace-nowrap flex items-center gap-1.5 text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+      });
+
+      const root = document.getElementById('appRoot');
+      if (state.activeTab === 'builder') root.innerHTML = renderBuilder();
+      else if (state.activeTab === 'meta') root.innerHTML = renderMeta();
+      else if (state.activeTab === 'stock') root.innerHTML = renderStock();
+      else if (state.activeTab === 'tiers') root.innerHTML = renderTiers();
+      else root.innerHTML = renderDecks();
+
+      updateHeader();
+    }
+
+    // =========================================================================
+    // 8. 100% CSP-SAFE GLOBAL EVENT DELEGATION (ZERO INLINE ATTRIBUTES!)
+    // =========================================================================
+    document.addEventListener('click', (e) => {
+      // Backdrop clicks close modals
+      if (e.target.id === 'pickerDialog') { closePickerDialog(); return; }
+      if (e.target.id === 'saveModal') { closeSaveModal(); return; }
+
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const val = btn.dataset.val;
+
+      switch (action) {
+        case 'setTab': setTab(val); break;
+        case 'openPicker': openPickerDialog(val); break;
+        case 'closePickerDialog': closePickerDialog(); break;
+        case 'selectFromDialog': selectFromDialog(val); break;
+        case 'setPickerTier': state.pickerTier = val; renderPickerDialog(); break;
+        case 'togglePickerOwned': state.pickerOwnedOnly = !state.pickerOwnedOnly; renderPickerDialog(); break;
+        case 'clearPickerOwned': state.pickerOwnedOnly = false; renderPickerDialog(); break;
+        case 'goMarkOwned': closePickerDialog(); setTab('tiers'); break;
+        case 'toggleSpin': state.spinning = !state.spinning; render(); break;
+        case 'openSaveModal': openSaveModal(); break;
+        case 'closeSaveModal': closeSaveModal(); break;
+        case 'confirmSave': confirmSave(); break;
+        case 'toggleDeckPick': state.showDeckPick = !state.showDeckPick; render(); break;
+        case 'putCurrentInDeck': putInDeck(Number(val)); break;
+        case 'randomCombo': randomCombo(); break;
+        case 'applyStock': applyStock(val); break;
+        case 'setMetaRole': state.metaRole = val; state.metaMore = false; render(); break;
+        case 'metaMore': state.metaMore = true; render(); break;
+        case 'applyReco': {
+          let m = null;
+          if (val && val.startsWith('gen:')) m = getRecosFor(state.combo).list.find(x => x.id === val.slice(4));
+          else m = META_COMBOS.find(x => x.id === val);
+          if (m) applyReco(m);
+          break;
+        }
+        case 'ownStock': ownStock(val); break;
+        case 'setStockLine': state.stockLine = val; render(); break;
+        case 'setTiersCat': state.tiersCat = val; render(); break;
+        case 'tierTileTap': toggleOwned(val); break;
+        case 'loadSampleOwned': loadSampleOwned(); break;
+        case 'swapDeck': swapSlots(Number(btn.dataset.a), Number(btn.dataset.b)); break;
+        case 'loadFromDeck': if (state.deck[Number(val)]) loadCombo(state.deck[Number(val)]); break;
+        case 'clearSlot': clearSlot(Number(val)); break;
+        case 'loadSaved': if (state.savedCombos[Number(val)]) loadCombo(state.savedCombos[Number(val)]); break;
+        case 'putSavedInDeck': {
+          const sc = state.savedCombos[Number(btn.dataset.saved)];
+          if (sc) putInDeck(Number(btn.dataset.slot), sc);
+          break;
+        }
+        case 'deleteSaved': deleteSaved(val); break;
+      }
+    });
+
+    document.addEventListener('input', (e) => {
+      const inp = e.target.closest('[data-input]');
+      if (!inp) return;
+      const key = inp.dataset.input;
+      if (key === 'pickerSearch') { state.pickerSearch = inp.value; updateDialogGridOnly(); }
+      else if (key === 'stockSearch') { state.stockSearch = inp.value; updateStockOnly(); }
+      else if (key === 'tiersSearch') { state.tiersSearch = inp.value; updateTiersOnly(); }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { closePickerDialog(); closeSaveModal(); }
+    });
+
+    try { render(); } catch (err) { window.__showErr('畫面錯誤: ' + err.message); }
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

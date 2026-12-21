@@ -1,0 +1,25 @@
+{
+  "name": "Beyblade X 陀螺配裝盒",
+  "short_name": "陀螺配裝盒",
+  "description": "給小朋友用的 Beyblade X 陀螺配裝與大會熱門配法 App",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f1f5f9",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
