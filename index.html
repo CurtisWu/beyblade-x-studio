@@ -144,6 +144,7 @@
 
       <nav aria-label="主選單" class="flex items-center gap-1.5 bg-[var(--background)] p-1.5 rounded-2xl border border-[var(--border)] overflow-x-auto no-scrollbar max-w-full">
         <button type="button" data-action="setTab" data-val="builder" data-tab="builder" class="nav-btn min-h-[42px] px-4 rounded-xl text-sm font-black whitespace-nowrap">🔧 配陀螺</button>
+        <button type="button" data-action="setTab" data-val="battle" data-tab="battle" class="nav-btn min-h-[42px] px-4 rounded-xl text-sm font-black whitespace-nowrap">💥 真實PK</button>
         <button type="button" data-action="setTab" data-val="meta" data-tab="meta" class="nav-btn min-h-[42px] px-4 rounded-xl text-sm font-black whitespace-nowrap">🔥 熱門配法</button>
         <button type="button" data-action="setTab" data-val="stock" data-tab="stock" class="nav-btn min-h-[42px] px-4 rounded-xl text-sm font-black whitespace-nowrap">📦 原裝盒</button>
         <button type="button" data-action="setTab" data-val="tiers" data-tab="tiers" class="nav-btn min-h-[42px] px-4 rounded-xl text-sm font-black whitespace-nowrap">🏆 T級表</button>
@@ -178,6 +179,11 @@
         <button type="button" data-action="confirmSave" class="min-h-[46px] rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-black">存起來！</button>
       </div>
     </div>
+  </div>
+
+  <!-- Battle Fighter Picker Dialog -->
+  <div id="oppModal" class="modal-backdrop items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="oppModalBox" class="dialog-anim w-full max-w-2xl max-h-[86vh] bg-[var(--card)] border border-[var(--border)] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden"></div>
   </div>
 
   <div id="toast" style="display:none; position:fixed; bottom:24px; left:50%; transform:translateX(-50%); z-index:60;"></div>
@@ -1048,7 +1054,7 @@
     document.addEventListener('pointerdown', (e) => { lastTapY = e.pageY; }, true);
     document.addEventListener('click', (e) => { if (e.pageY) lastTapY = e.pageY; }, true);
     function syncBodyScrollLock() {
-      const anyOpen = ['pickerDialog', 'saveModal'].some(id => {
+      const anyOpen = ['pickerDialog', 'saveModal', 'oppModal'].some(id => {
         const el = document.getElementById(id);
         return el && el.style.display && el.style.display !== 'none';
       });
@@ -1244,6 +1250,7 @@
     }
 
     function setTab(t) {
+      if (state.activeTab === 'battle' && t !== 'battle') stopBattleLoop();
       state.activeTab = t;
       state.showDeckPick = false;
       render();
@@ -1506,7 +1513,8 @@
 
             ${ev.bit.banned ? `<div class="p-2.5 rounded-2xl bg-red-500/15 border border-red-500/35 text-red-500 text-xs font-black text-center">⚠️ 金屬針軸 (MN) 比賽不能用喔！</div>` : ''}
 
-            <div class="grid grid-cols-3 gap-2 pt-3">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3">
+              <button type="button" data-action="goBattleWithCurrent" class="tap-card min-h-[50px] rounded-2xl bg-amber-500 text-white text-sm font-black shadow-sm">💥 拿去 PK！</button>
               <button type="button" data-action="openSaveModal" class="tap-card min-h-[50px] rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-black">💾 存起來</button>
               <button type="button" data-action="toggleDeckPick" class="tap-card min-h-[50px] rounded-2xl bg-[var(--secondary)] text-[var(--secondary-foreground)] text-sm font-black">⚔️ 放進3隻</button>
               <button type="button" data-action="randomCombo" class="tap-card min-h-[50px] rounded-2xl bg-[var(--background)] border-2 border-[var(--border)] text-sm font-black">🎲 隨機配</button>
@@ -1793,6 +1801,1276 @@
       `;
     }
 
+    // =========================================================================
+    // REALISTIC BEYBLADE X 2D RIGID-BODY + XTREME STADIUM PHYSICS ENGINE
+    // Units: SI (meters, kilograms, seconds, radians)
+    // Official BX-10 Xtreme Stadium: 360mm inner dish (R=0.180m), Xtreme Line
+    // along upper rim, 2 Over Finish pockets (+2) + 1 Xtreme Finish pocket (+3)
+    // =========================================================================
+
+    const PHYS = {
+      R_BOWL: 0.180,          // 180mm inner stadium radius (360mm diameter)
+      R_WALL: 0.176,          // Inner shroud contact radius
+      R_RAIL: 0.153,          // Xtreme Line gear track radius
+      G: 9.81,                // Gravity m/s^2
+      DT: 1 / 240,            // 240Hz fixed physics timestep
+      RPM_TO_RAD: Math.PI / 30,
+      RAD_TO_RPM: 30 / Math.PI,
+      MAX_TIME: 65,           // Safety cap in seconds
+      STOP_OMEGA: 28,         // ~270 RPM stop threshold
+      // Xtreme Line arc along top/back wall (screen coords: 0=Right, -PI/2=Top, PI=Left, +PI/2=Bottom)
+      RAIL_MIN_A: -2.55,      // Upper-left exit/entry (~-146 deg)
+      RAIL_MAX_A: -0.59,      // Upper-right entry/exit (~-34 deg)
+      // 3 Official Pockets along front/bottom wall (Y > 0, angle around +PI/2)
+      POCKETS: [
+        { id: 'over_l', name: '左超頻口', kind: 'OVER', pts: 2, a0: 1.94, a1: 2.40, lipV: 0.92 },
+        { id: 'xtreme', name: '極限淘汰口', kind: 'XTREME', pts: 3, a0: 1.34, a1: 1.80, lipV: 1.28 },
+        { id: 'over_r', name: '右超頻口', kind: 'OVER', pts: 2, a0: 0.74, a1: 1.20, lipV: 0.92 }
+      ]
+    };
+
+    // Per-bit real physical properties (derived from real Beyblade X Bit geometry)
+    const BIT_PHYS = {
+      // Stamina balls/orbs: ultra low floor drag, low rail grip, thin burst shaft
+      B:  { tipDrag: 0.0148, drive: 0.18, railGrip: 0.03, railCost: 0.16, dashMult: 0.90, burstLock: 1.00, lad: 1.20, hOff: 0,  tag: '低阻持久' },
+      FB: { tipDrag: 0.0140, drive: 0.15, railGrip: 0.02, railCost: 0.16, dashMult: 0.88, burstLock: 1.00, lad: 1.26, hOff: 0,  tag: '自由旋轉持久' },
+      LO: { tipDrag: 0.0154, drive: 0.20, railGrip: 0.04, railCost: 0.16, dashMult: 0.92, burstLock: 1.00, lad: 1.16, hOff: -1, tag: '低重心持久' },
+      O:  { tipDrag: 0.0158, drive: 0.22, railGrip: 0.05, railCost: 0.16, dashMult: 0.92, burstLock: 1.00, lad: 1.12, hOff: 0,  tag: '穩定持久' },
+      MO: { tipDrag: 0.0160, drive: 0.20, railGrip: 0.04, railCost: 0.16, dashMult: 0.92, burstLock: 1.00, lad: 1.14, hOff: 0,  tag: '金屬加重持久' },
+      Nr: { tipDrag: 0.0152, drive: 0.19, railGrip: 0.04, railCost: 0.16, dashMult: 0.90, burstLock: 1.00, lad: 1.15, hOff: 0,  tag: '細球高持久' },
+      WB: { tipDrag: 0.0162, drive: 0.18, railGrip: 0.03, railCost: 0.16, dashMult: 0.90, burstLock: 1.00, lad: 1.24, hOff: 0,  tag: '護牆高傾角穩' },
+      DB: { tipDrag: 0.0166, drive: 0.17, railGrip: 0.03, railCost: 0.16, dashMult: 0.88, burstLock: 1.00, lad: 1.28, hOff: 0,  tag: '圓盤外重持久' },
+      G:  { tipDrag: 0.0165, drive: 0.26, railGrip: 0.08, railCost: 0.15, dashMult: 0.95, burstLock: 1.00, lad: 1.18, hOff: 0,  tag: '滑翔持久' },
+      Y:  { tipDrag: 0.0158, drive: 0.18, railGrip: 0.04, railCost: 0.16, dashMult: 0.90, burstLock: 1.05, lad: 1.16, hOff: 0,  tag: '重軸持久' },
+      GB: { tipDrag: 0.0195, drive: 0.42, railGrip: 0.32, railCost: 0.17, dashMult: 1.05, burstLock: 1.00, lad: 1.02, hOff: 0,  tag: '齒輪球易衝' },
+
+      // Attack flats/rushes: high drive, strong X-Dash, thick burst shaft (high burstLock)
+      LR: { tipDrag: 0.0255, drive: 0.98, railGrip: 0.68, railCost: 0.09, dashMult: 1.18, burstLock: 1.95, lad: 0.94, hOff: -1, tag: '低矮控場極限衝' },
+      R:  { tipDrag: 0.0248, drive: 0.94, railGrip: 0.66, railCost: 0.09, dashMult: 1.17, burstLock: 1.95, lad: 0.96, hOff: 0,  tag: '10齒連續極限衝' },
+      L:  { tipDrag: 0.0238, drive: 0.88, railGrip: 0.62, railCost: 0.10, dashMult: 1.15, burstLock: 1.95, lad: 1.28, hOff: -1, tag: '寬階攻守＋高LAD' },
+      LF: { tipDrag: 0.0295, drive: 1.12, railGrip: 0.72, railCost: 0.13, dashMult: 1.22, burstLock: 1.95, lad: 0.86, hOff: -1, tag: '低平暴衝狙固鎖' },
+      UF: { tipDrag: 0.0310, drive: 1.16, railGrip: 0.74, railCost: 0.14, dashMult: 1.24, burstLock: 1.95, lad: 0.84, hOff: -2, tag: '超低平極限爆破' },
+      F:  { tipDrag: 0.0290, drive: 1.06, railGrip: 0.68, railCost: 0.13, dashMult: 1.20, burstLock: 1.95, lad: 0.88, hOff: 0,  tag: '標準平軸猛攻' },
+      GF: { tipDrag: 0.0335, drive: 1.22, railGrip: 0.82, railCost: 0.16, dashMult: 1.26, burstLock: 1.95, lad: 0.80, hOff: 0,  tag: '全齒狂暴極限衝' },
+      GR: { tipDrag: 0.0270, drive: 1.02, railGrip: 0.72, railCost: 0.10, dashMult: 1.19, burstLock: 1.95, lad: 0.92, hOff: 0,  tag: '高齒衝刺' },
+      A:  { tipDrag: 0.0330, drive: 1.24, railGrip: 0.84, railCost: 0.16, dashMult: 1.28, burstLock: 1.95, lad: 0.78, hOff: 0,  tag: '16齒超高速衝刺' },
+      RA: { tipDrag: 0.0450, drive: 1.42, railGrip: 0.82, railCost: 0.20, dashMult: 1.34, burstLock: 1.95, lad: 0.72, hOff: 0,  tag: '橡膠瞬間爆發' },
+      J:  { tipDrag: 0.0305, drive: 1.12, railGrip: 0.72, railCost: 0.13, dashMult: 1.22, burstLock: 1.95, lad: 0.85, hOff: 0,  tag: '震擊強衝' },
+      V:  { tipDrag: 0.0310, drive: 1.14, railGrip: 0.75, railCost: 0.14, dashMult: 1.24, burstLock: 1.95, lad: 0.84, hOff: 0,  tag: '漩渦順向暴衝' },
+      C:  { tipDrag: 0.0300, drive: 1.08, railGrip: 0.72, railCost: 0.13, dashMult: 1.20, burstLock: 1.95, lad: 0.86, hOff: 0,  tag: '旋風左傾猛攻' },
+      LC: { tipDrag: 0.0300, drive: 1.10, railGrip: 0.72, railCost: 0.13, dashMult: 1.22, burstLock: 1.95, lad: 0.86, hOff: -1, tag: '低旋風猛攻' },
+      FF: { tipDrag: 0.0255, drive: 0.94, railGrip: 0.64, railCost: 0.12, dashMult: 1.16, burstLock: 1.95, lad: 0.94, hOff: 0,  tag: '自由平軸控速' },
+      I:  { tipDrag: 0.0280, drive: 1.04, railGrip: 0.70, railCost: 0.12, dashMult: 1.20, burstLock: 1.95, lad: 0.88, hOff: 0,  tag: '點火加速攻擊' },
+      Tr: { tipDrag: 0.0285, drive: 1.06, railGrip: 0.72, railCost: 0.12, dashMult: 1.20, burstLock: 2.30, lad: 0.92, hOff: 0,  tag: '一體渦輪超防爆' },
+      Q:  { tipDrag: 0.0380, drive: 1.15, railGrip: 0.55, railCost: 0.16, dashMult: 1.14, burstLock: 1.95, lad: 0.68, hOff: 0,  tag: '偏心跳動奇襲' },
+
+      // Balance / Defense hybrids: Hexa (high burstLock!), Elevate (strong LAD!), Kick, Point, Taper, Unite
+      H:  { tipDrag: 0.0185, drive: 0.28, railGrip: 0.12, railCost: 0.15, dashMult: 1.02, burstLock: 2.00, lad: 1.18, hOff: 0,  tag: '六角高防爆防禦' },
+      E:  { tipDrag: 0.0215, drive: 0.55, railGrip: 0.34, railCost: 0.14, dashMult: 1.06, burstLock: 1.45, lad: 1.42, hOff: 0,  tag: '超強LAD吸轉王' },
+      K:  { tipDrag: 0.0225, drive: 0.80, railGrip: 0.54, railCost: 0.11, dashMult: 1.14, burstLock: 1.95, lad: 1.08, hOff: 0,  tag: '反擊平衡高耐打' },
+      P:  { tipDrag: 0.0210, drive: 0.68, railGrip: 0.45, railCost: 0.12, dashMult: 1.10, burstLock: 1.95, lad: 1.10, hOff: 0,  tag: '雙段攻守平衡' },
+      LP: { tipDrag: 0.0215, drive: 0.72, railGrip: 0.48, railCost: 0.12, dashMult: 1.12, burstLock: 1.95, lad: 1.08, hOff: -1, tag: '低重心攻守平衡' },
+      T:  { tipDrag: 0.0225, drive: 0.76, railGrip: 0.50, railCost: 0.12, dashMult: 1.12, burstLock: 1.95, lad: 1.04, hOff: 0,  tag: '斜傾攻擊平衡' },
+      MT: { tipDrag: 0.0235, drive: 0.74, railGrip: 0.48, railCost: 0.12, dashMult: 1.12, burstLock: 1.95, lad: 1.04, hOff: 0,  tag: '金屬加重平衡' },
+      HT: { tipDrag: 0.0230, drive: 0.74, railGrip: 0.46, railCost: 0.12, dashMult: 1.10, burstLock: 1.95, lad: 0.98, hOff: 1,  tag: '高軸壓制平衡' },
+      U:  { tipDrag: 0.0215, drive: 0.70, railGrip: 0.45, railCost: 0.12, dashMult: 1.08, burstLock: 1.95, lad: 1.10, hOff: 0,  tag: '聚合穩健平衡' },
+      GP: { tipDrag: 0.0240, drive: 0.80, railGrip: 0.56, railCost: 0.13, dashMult: 1.14, burstLock: 1.95, lad: 1.02, hOff: 0,  tag: '齒輪尖點強攻' },
+      GU: { tipDrag: 0.0240, drive: 0.80, railGrip: 0.54, railCost: 0.13, dashMult: 1.12, burstLock: 1.95, lad: 1.02, hOff: 0,  tag: '齒輪聚合平衡' },
+      TP: { tipDrag: 0.0220, drive: 0.70, railGrip: 0.45, railCost: 0.12, dashMult: 1.08, burstLock: 1.95, lad: 1.06, hOff: 0,  tag: '高低變換平衡' },
+      TK: { tipDrag: 0.0225, drive: 0.76, railGrip: 0.50, railCost: 0.12, dashMult: 1.10, burstLock: 1.95, lad: 1.06, hOff: 0,  tag: '變換踢擊平衡' },
+      Z:  { tipDrag: 0.0230, drive: 0.78, railGrip: 0.52, railCost: 0.12, dashMult: 1.12, burstLock: 1.95, lad: 1.04, hOff: 0,  tag: '電擊平衡' },
+      M:  { tipDrag: 0.0220, drive: 0.72, railGrip: 0.46, railCost: 0.12, dashMult: 1.10, burstLock: 1.95, lad: 1.08, hOff: 0,  tag: '重軸融合平衡' },
+      Op: { tipDrag: 0.0220, drive: 0.64, railGrip: 0.38, railCost: 0.12, dashMult: 1.08, burstLock: 2.30, lad: 1.12, hOff: 0,  tag: '一體操作超防爆' },
+
+      // Defense needles/wedges
+      UN: { tipDrag: 0.0170, drive: 0.18, railGrip: 0.05, railCost: 0.16, dashMult: 0.92, burstLock: 1.12, lad: 1.10, hOff: -2, tag: '超低針穩守中心' },
+      W:  { tipDrag: 0.0168, drive: 0.20, railGrip: 0.06, railCost: 0.16, dashMult: 0.92, burstLock: 1.14, lad: 1.14, hOff: 0,  tag: '楔形穩守反制' },
+      WW: { tipDrag: 0.0172, drive: 0.18, railGrip: 0.05, railCost: 0.16, dashMult: 0.90, burstLock: 1.16, lad: 1.20, hOff: 0,  tag: '高牆楔防傾倒' },
+      D:  { tipDrag: 0.0176, drive: 0.22, railGrip: 0.08, railCost: 0.16, dashMult: 0.95, burstLock: 1.16, lad: 1.10, hOff: 0,  tag: '圓點防禦駐守' },
+      N:  { tipDrag: 0.0182, drive: 0.22, railGrip: 0.06, railCost: 0.16, dashMult: 0.92, burstLock: 1.05, lad: 0.98, hOff: 0,  tag: '針軸中心防禦' },
+      HN: { tipDrag: 0.0188, drive: 0.25, railGrip: 0.08, railCost: 0.16, dashMult: 0.94, burstLock: 1.05, lad: 0.94, hOff: 1,  tag: '高針迎擊防禦' },
+      GN: { tipDrag: 0.0215, drive: 0.48, railGrip: 0.36, railCost: 0.16, dashMult: 1.06, burstLock: 1.05, lad: 0.94, hOff: 0,  tag: '齒輪針反擊' },
+      S:  { tipDrag: 0.0195, drive: 0.20, railGrip: 0.05, railCost: 0.16, dashMult: 0.90, burstLock: 1.00, lad: 0.88, hOff: 0,  tag: '釘刺細點防禦' },
+      BS: { tipDrag: 0.0190, drive: 0.20, railGrip: 0.05, railCost: 0.16, dashMult: 0.92, burstLock: 1.10, lad: 0.92, hOff: 0,  tag: '彈簧吸震防禦' },
+      DS: { tipDrag: 0.0190, drive: 0.20, railGrip: 0.05, railCost: 0.16, dashMult: 0.90, burstLock: 1.05, lad: 1.04, hOff: 0,  tag: '圓盤釘重防' },
+      MN: { tipDrag: 0.0180, drive: 0.22, railGrip: 0.06, railCost: 0.16, dashMult: 0.92, burstLock: 1.05, lad: 0.98, hOff: 0,  tag: '金屬針軸' }
+    };
+
+    const BLADE_PHYS_OVERRIDE = {
+      bl_wizard_rod:     { owd: 0.68, recoil: 0.50, radius: 0.0252, airDrag: 0.000017 },
+      bl_silver_wolf:    { owd: 0.65, recoil: 0.52, radius: 0.0250, airDrag: 0.000018 },
+      bl_clock_mirage:   { owd: 0.66, recoil: 0.51, radius: 0.0248, airDrag: 0.000018 },
+      bl_shark_scale:    { owd: 0.58, recoil: 0.92, radius: 0.0245, airDrag: 0.000024 },
+      bl_dran_buster:    { owd: 0.54, recoil: 0.98, radius: 0.0248, airDrag: 0.000026 },
+      bl_aero_pegasus:   { owd: 0.61, recoil: 0.90, radius: 0.0248, airDrag: 0.000022 },
+      bl_phoenix_wing:   { owd: 0.60, recoil: 0.88, radius: 0.0248, airDrag: 0.000023 },
+      bl_impact_drake:   { owd: 0.58, recoil: 0.94, radius: 0.0246, airDrag: 0.000024 },
+      bl_cobalt_dragoon: { owd: 0.58, recoil: 0.78, radius: 0.0248, airDrag: 0.000023, equalize: 1.15 },
+      bl_meteor_dragoon: { owd: 0.60, recoil: 0.84, radius: 0.0248, airDrag: 0.000023, equalize: 1.12 },
+      bl_luster_dragoon: { owd: 0.61, recoil: 0.86, radius: 0.0250, airDrag: 0.000023, equalize: 1.10 },
+      bl_tyranno_beat:   { owd: 0.58, recoil: 0.90, radius: 0.0246, airDrag: 0.000023 },
+      bl_hover_wyvern:   { owd: 0.60, recoil: 0.74, radius: 0.0246, airDrag: 0.000021 },
+      bl_knight_mail:    { owd: 0.62, recoil: 0.62, radius: 0.0246, airDrag: 0.000020 },
+      bl_scorpio_spear:  { owd: 0.61, recoil: 0.78, radius: 0.0248, airDrag: 0.000021 },
+      bl_glory_valkyrie: { owd: 0.60, recoil: 0.88, radius: 0.0248, airDrag: 0.000022 },
+      bl_hells_nether:   { owd: 0.62, recoil: 0.74, radius: 0.0248, airDrag: 0.000020 },
+      bl_ghost_circle:   { owd: 0.53, recoil: 0.48, radius: 0.0225, airDrag: 0.000020 },
+      cm_blast:          { owd: 0.61, recoil: 0.86, radius: 0.0250, airDrag: 0.000022 },
+      cm_might:          { owd: 0.62, recoil: 0.80, radius: 0.0250, airDrag: 0.000021 },
+      cm_delta:          { owd: 0.60, recoil: 0.88, radius: 0.0250, airDrag: 0.000022 }
+    };
+
+    function getPhysicsSpec(combo, ev) {
+      const topId = combo.mode === 'cx' ? combo.main : combo.blade;
+      const top = combo.mode === 'cx' ? ev.cx.main : ev.blade;
+      const ov = BLADE_PHYS_OVERRIDE[topId] || {};
+      const bType = top?.type || 'BAL';
+      const bp = BIT_PHYS[ev.bit.code] || BIT_PHYS.T;
+
+      const massG = ev.weight;
+      const mass = massG / 1000;
+
+      const rHeightMm = ev.fused ? 6.0 : ((ev.ratchet?.height || 60) / 10);
+      const heightMm = +(rHeightMm + (bp.hOff || 0) * 0.5).toFixed(1);
+
+      let rSides = 9;
+      let rBurstBase = 1.05;
+      let imbalance = 0;
+      if (ev.fused) {
+        rBurstBase = ev.integ ? 1.25 : 1.35;
+      } else if (ev.ratchet) {
+        const first = ev.ratchet.name.split('-')[0];
+        if (first === 'M') { rSides = 0; rBurstBase = 1.20; }
+        else {
+          rSides = parseInt(first, 10);
+          if (rSides === 0) rBurstBase = 1.22;
+          else if (rSides === 9) rBurstBase = 1.18;
+          else if (rSides === 7 || rSides === 5 || rSides === 3) rBurstBase = 1.04;
+          else if (rSides === 1) { rBurstBase = 1.02; imbalance = 0.14; }
+          else if (rSides === 6 || rSides === 8) rBurstBase = 0.94;
+          else if (rSides === 4) rBurstBase = 0.82;
+          else if (rSides === 2) rBurstBase = 0.76;
+        }
+        if (ev.ratchet.height >= 80) rBurstBase *= 0.80;
+        else if (ev.ratchet.height >= 70) rBurstBase *= 0.92;
+      }
+
+      const burstMax = Math.round(100 * rBurstBase * bp.burstLock);
+      const owd = ov.owd || (bType === 'STA' ? 0.62 : bType === 'DEF' ? 0.59 : bType === 'BAL' ? 0.58 : 0.56);
+      const recoil = ov.recoil || (bType === 'ATK' ? 0.86 : bType === 'BAL' ? 0.74 : bType === 'DEF' ? 0.62 : 0.54);
+      const radius = ov.radius || 0.0245;
+      const airDrag = ov.airDrag || (bType === 'STA' ? 0.000018 : bType === 'ATK' ? 0.000023 : 0.000020);
+      const equalize = ov.equalize || (ev.spin === 'L' ? 1.08 : 1.0);
+      const inertiaRel = (massG / 44.0) * (owd / 0.58);
+
+      return {
+        name: ev.fullCode,
+        bladeCode: ev.bladeCode,
+        massG, mass, heightMm, radius,
+        spin: ev.spin === 'L' ? -1 : 1,
+        recoil, owd, airDrag, inertiaRel, equalize, imbalance,
+        burstMax,
+        burstLabel: burstMax >= 195 ? '極高' : burstMax >= 150 ? '高' : burstMax >= 110 ? '中' : '低',
+        tipDrag: bp.tipDrag,
+        drive: bp.drive,
+        railGrip: bp.railGrip,
+        railCost: bp.railCost,
+        dashMult: bp.dashMult,
+        lad: bp.lad,
+        bitTag: bp.tag
+      };
+    }
+
+    function createBattleState(spec1, spec2) {
+      // Random launch RPM (real Beyblade X launcher range: 6,800 ~ 10,200 RPM)
+      const rpm1 = Math.round(6800 + Math.random() * 3400);
+      const rpm2 = Math.round(6800 + Math.random() * 3400);
+
+      const mkBey = (spec, side, rpm) => {
+        const ang = side === 0 ? (Math.PI + (Math.random() - 0.5) * 0.42) : ((Math.random() - 0.5) * 0.42);
+        const r0 = 0.072 + Math.random() * 0.028;
+        const x = Math.cos(ang) * r0;
+        const y = Math.sin(ang) * r0;
+        const orbitDir = -spec.spin;
+        const tx = -Math.sin(ang) * orbitDir;
+        const ty = Math.cos(ang) * orbitDir;
+        const v0 = (0.20 + 0.45 * spec.drive) * (0.85 + Math.random() * 0.30);
+        return {
+          idx: side,
+          spec,
+          x, y,
+          vx: tx * v0 + (Math.random() - 0.5) * 0.12,
+          vy: ty * v0 + (Math.random() - 0.5) * 0.12,
+          omega: rpm * PHYS.RPM_TO_RAD,
+          launchRpm: rpm,
+          angle: Math.random() * Math.PI * 2,
+          burstDmg: 0,
+          onRail: false,
+          railCooldown: 0.35 + Math.random() * 0.25,
+          dashBoostTime: 0,
+          lastHitTime: -9,
+          hitCooldown: 0,
+          dashCount: 0,
+          trail: [],
+          ko: false,
+          koKind: null,
+          wobble: 0
+        };
+      };
+
+      return {
+        t: 0,
+        beys: [mkBey(spec1, 0, rpm1), mkBey(spec2, 1, rpm2)],
+        hits: 0,
+        done: false,
+        winner: -1,
+        finishKind: '',
+        points: 0,
+        fx: []
+      };
+    }
+
+    function stepBattle(st, dt, recordFx) {
+      if (st.done) return;
+      st.t += dt;
+      const [b0, b1] = st.beys;
+
+      // 1. Forces & kinematics
+      for (const b of st.beys) {
+        const opp = st.beys[1 - b.idx];
+        const s = b.spec;
+        if (b.railCooldown > 0) b.railCooldown -= dt;
+        if (b.hitCooldown > 0) b.hitCooldown -= dt;
+        if (b.dashBoostTime > 0) b.dashBoostTime -= dt;
+
+        const r = Math.hypot(b.x, b.y) || 1e-6;
+        const nx = b.x / r;
+        const ny = b.y / r;
+        const orbitDir = -s.spin;
+        const tx = -ny * orbitDir;
+        const ty = nx * orbitDir;
+        const a = Math.atan2(b.y, b.x);
+
+        // Xtreme Line latch along upper/rear curved rim
+        const inRailArc = (a >= PHYS.RAIL_MIN_A && a <= PHYS.RAIL_MAX_A);
+        if (!b.onRail && b.railCooldown <= 0 && inRailArc && r >= 0.128 && b.omega > 300) {
+          const vTang = b.vx * tx + b.vy * ty;
+          if (vTang > 0.12) {
+            const pLatch = s.railGrip * 7.5 * dt;
+            if (Math.random() < pLatch) {
+              b.onRail = true;
+              b.dashCount++;
+              if (recordFx) {
+                st.fx.push({ kind: 'dash', x: b.x, y: b.y, color: b.idx === 0 ? '#38bdf8' : '#fb7185', life: 0.65, text: '⚡ 極限衝刺!' });
+              }
+            }
+          }
+        }
+
+        if (b.onRail) {
+          const targetV = Math.min(2.45, (0.00225 * b.omega) * s.dashMult);
+          const curTang = Math.max(0.85, b.vx * tx + b.vy * ty);
+          const nextV = curTang + (targetV - curTang) * Math.min(1, 22 * dt);
+          b.x = nx * PHYS.R_RAIL;
+          b.y = ny * PHYS.R_RAIL;
+          b.vx = tx * nextV;
+          b.vy = ty * nextV;
+          b.omega = Math.max(0, b.omega - (135 * s.railCost / s.inertiaRel) * dt);
+
+          const exited = (orbitDir < 0 && a <= PHYS.RAIL_MIN_A + 0.08) || (orbitDir > 0 && a >= PHYS.RAIL_MAX_A - 0.08) || b.omega < 220;
+          if (exited) {
+            b.onRail = false;
+            b.railCooldown = 2.1 + Math.random() * 0.7;
+            b.dashBoostTime = 0.55;
+            // Real BX-10 rail exit shoots cleanly across the center tornado zone!
+            const exitSpeed = Math.hypot(b.vx, b.vy) * 1.12;
+            const targetX = opp.x * 0.72 + (Math.random() - 0.5) * 0.042;
+            const targetY = opp.y * 0.72 + (Math.random() - 0.5) * 0.042;
+            const dx = targetX - b.x;
+            const dy = targetY - b.y;
+            const dn = Math.hypot(dx, dy) || 1;
+            b.vx = (dx / dn) * exitSpeed;
+            b.vy = (dy / dn) * exitSpeed;
+          }
+        } else {
+          // Bowl gravity: real dish profile pulls Beyblades smoothly back to the center
+          const slope = r < 0.050 ? (r / 0.62) : Math.min(0.32, 0.081 + (r - 0.050) * 1.85);
+          const aGrav = -PHYS.G * slope;
+
+          const spinFactor = Math.min(1.0, b.omega / 750);
+          // Tangential precession drive (attack tips orbit actively; ball/needle settle calmly)
+          const driveAccel = s.drive * 1.15 * spinFactor * (0.40 + 0.60 * Math.min(1, r / 0.11));
+
+          // Attack/flat tips ride wider flower patterns so they reach the Xtreme Line naturally, then dip inward
+          const flowerPhase = Math.sin(st.t * (3.2 + s.drive * 1.4) + b.idx * 2.1);
+          const outwardPush = Math.max(0, s.drive - 0.45) * (0.52 + 0.48 * flowerPhase) * spinFactor;
+
+          const linDrag = 0.52 + s.tipDrag * 16;
+
+          let wobAx = 0, wobAy = 0;
+          if (s.imbalance > 0) {
+            wobAx += Math.cos(b.angle * 0.25) * s.imbalance * 0.35;
+            wobAy += Math.sin(b.angle * 0.25) * s.imbalance * 0.35;
+          }
+          if (b.omega < 260) {
+            b.wobble = Math.min(1, (260 - b.omega) / 220);
+            wobAx += Math.cos(st.t * 17 + b.idx * 2) * b.wobble * 0.50;
+            wobAy += Math.sin(st.t * 17 + b.idx * 2) * b.wobble * 0.50;
+          } else {
+            b.wobble = 0;
+          }
+
+          const ax = nx * (aGrav + outwardPush) + tx * driveAccel - b.vx * linDrag + wobAx;
+          const ay = ny * (aGrav + outwardPush) + ty * driveAccel - b.vy * linDrag + wobAy;
+          b.vx += ax * dt;
+          b.vy += ay * dt;
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+
+          const spd = Math.hypot(b.vx, b.vy);
+          const ladDrag = b.wobble > 0 ? (46 * b.wobble / (s.lad * s.lad)) : 0;
+          const dOmega = (s.airDrag * b.omega * b.omega + s.tipDrag * b.omega * (0.76 + 0.28 * spd) + 3.0 + ladDrag) / s.inertiaRel;
+          b.omega = Math.max(0, b.omega - dOmega * dt);
+        }
+
+        b.angle += b.omega * s.spin * dt * 0.14;
+
+        // Wall & 3-Pocket Knockout check
+        const rNew = Math.hypot(b.x, b.y) || 1e-6;
+        if (rNew + s.radius > PHYS.R_WALL) {
+          const aNew = Math.atan2(b.y, b.x);
+          const nnx = b.x / rNew, nny = b.y / rNew;
+          const vOut = b.vx * nnx + b.vy * nny;
+
+          const recentHit = (st.t - b.lastHitTime) < 0.90;
+          for (const pk of PHYS.POCKETS) {
+            if (aNew >= pk.a0 && aNew <= pk.a1) {
+              // Knocked by opponent -> realistic lip clearance; self-KO only on extreme overshoot!
+              const thresh = recentHit ? pk.lipV * 0.72 : pk.lipV * 1.85;
+              if (vOut > thresh) {
+                b.ko = true;
+                b.koKind = pk.kind;
+                st.done = true;
+                st.winner = 1 - b.idx;
+                st.finishKind = pk.kind;
+                st.points = pk.pts;
+                if (recordFx) {
+                  st.fx.push({ kind: 'ko', x: b.x, y: b.y, color: pk.kind === 'XTREME' ? '#f59e0b' : '#ef4444', life: 1.2, text: pk.kind === 'XTREME' ? '⚡ 極限擊飛 +3!' : '🚀 擊飛出界 +2!' });
+                }
+                return;
+              }
+            }
+          }
+
+          const maxR = PHYS.R_WALL - s.radius;
+          b.x = nnx * maxR;
+          b.y = nny * maxR;
+          if (vOut > 0) {
+            const eWall = 0.54;
+            b.vx -= (1 + eWall) * vOut * nnx;
+            b.vy -= (1 + eWall) * vOut * nny;
+            b.omega = Math.max(0, b.omega - vOut * 12);
+            b.onRail = false;
+          }
+        }
+      }
+
+      // 2. Bey-vs-Bey Rigid-Body Collision + Rotational Recoil + Spin Equalization + Burst
+      const dx = b1.x - b0.x;
+      const dy = b1.y - b0.y;
+      const dist = Math.hypot(dx, dy) || 1e-6;
+      const minDist = b0.spec.radius + b1.spec.radius;
+
+      if (dist < minDist) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+        const overlap = minDist - dist;
+        const invM0 = 1 / b0.spec.mass;
+        const invM1 = 1 / b1.spec.mass;
+        const invMSum = invM0 + invM1;
+
+        b0.x -= nx * overlap * (invM0 / invMSum);
+        b0.y -= ny * overlap * (invM0 / invMSum);
+        b1.x += nx * overlap * (invM1 / invMSum);
+        b1.y += ny * overlap * (invM1 / invMSum);
+
+        const rvx = b1.vx - b0.vx;
+        const rvy = b1.vy - b0.vy;
+        const velAlongN = rvx * nx + rvy * ny;
+
+        if (velAlongN < 0) {
+          const sameSpin = b0.spec.spin === b1.spec.spin;
+          const avgRecoil = (b0.spec.recoil + b1.spec.recoil) * 0.5;
+          const e = Math.min(0.95, avgRecoil + (sameSpin ? 0.08 : -0.10));
+
+          // Standard rigid-body impulse
+          let J = -(1 + e) * velAlongN / invMSum;
+
+          // Velocity-coupled rotational clash: gentle stamina rubs stay gentle, fast attack/X-Dash hits EXPLODE!
+          const impactSpeed = Math.abs(velAlongN);
+          const agg0 = Math.max(0.05, b0.spec.recoil - 0.44);
+          const agg1 = Math.max(0.05, b1.spec.recoil - 0.44);
+          const speedGate = Math.min(1.50, 0.16 + impactSpeed * 0.80);
+          const dashBonus = (b0.dashBoostTime > 0 || b1.dashBoostTime > 0) ? 1.55 : 1.0;
+          const clashCoef = sameSpin ? 0.000175 : 0.000055;
+          const rotImpulse = clashCoef * speedGate * dashBonus * (b0.omega * agg0 + b1.omega * agg1);
+          const totalJ = J + rotImpulse;
+
+          // Asymmetric knockback: an attacking Bey on X-Dash or moving much faster delivers extra push to defender
+          const spd0 = Math.hypot(b0.vx, b0.vy) + (b0.dashBoostTime > 0 ? 1.0 : 0);
+          const spd1 = Math.hypot(b1.vx, b1.vy) + (b1.dashBoostTime > 0 ? 1.0 : 0);
+          const bias0 = spd1 > spd0 + 0.2 ? 1.18 : (spd0 > spd1 + 0.2 ? 0.82 : 1.0);
+          const bias1 = spd0 > spd1 + 0.2 ? 1.18 : (spd1 > spd0 + 0.2 ? 0.82 : 1.0);
+
+          b0.vx -= totalJ * bias0 * nx * invM0;
+          b0.vy -= totalJ * bias0 * ny * invM0;
+          b1.vx += totalJ * bias1 * nx * invM1;
+          b1.vy += totalJ * bias1 * ny * invM1;
+
+          const tx = -ny, ty = nx;
+          const tangKick = (sameSpin ? 0.22 : 0.06) * totalJ * (Math.random() < 0.5 ? 1 : -1);
+          b0.vx -= tangKick * tx * invM0;
+          b0.vy -= tangKick * ty * invM0;
+          b1.vx += tangKick * tx * invM1;
+          b1.vy += tangKick * ty * invM1;
+
+          b0.onRail = false;
+          b1.onRail = false;
+          b0.lastHitTime = st.t;
+          b1.lastHitTime = st.t;
+
+          if (b0.hitCooldown <= 0 && b1.hitCooldown <= 0) {
+            st.hits++;
+            b0.hitCooldown = 0.07;
+            b1.hitCooldown = 0.07;
+
+            // Spin loss & Opposite-Spin Equalization (吸轉!)
+            if (!sameSpin) {
+              const diff = b0.omega - b1.omega;
+              const eqFactor = 0.055 * Math.max(b0.spec.equalize, b1.spec.equalize);
+              if (Math.abs(diff) > 6) {
+                const transfer = diff * eqFactor;
+                if (diff > 0) {
+                  b0.omega = Math.max(0, b0.omega - transfer - 1.0);
+                  b1.omega = Math.max(0, b1.omega + transfer * 0.90 - 1.0);
+                } else {
+                  b1.omega = Math.max(0, b1.omega + transfer - 1.0);
+                  b0.omega = Math.max(0, b0.omega - transfer * 0.90 - 1.0);
+                }
+                if (recordFx && Math.abs(transfer) > 12) {
+                  st.fx.push({ kind: 'eq', x: (b0.x + b1.x) / 2, y: (b0.y + b1.y) / 2, color: '#22d3ee', life: 0.55, text: '🌀 吸轉!' });
+                }
+              } else {
+                b0.omega = Math.max(0, b0.omega - 1.5);
+                b1.omega = Math.max(0, b1.omega - 1.5);
+              }
+            } else {
+              const drain0 = (totalJ * 280 * bias0 + 8) / b0.spec.inertiaRel;
+              const drain1 = (totalJ * 280 * bias1 + 8) / b1.spec.inertiaRel;
+              b0.omega = Math.max(0, b0.omega - drain0);
+              b1.omega = Math.max(0, b1.omega - drain1);
+            }
+
+            // Burst Damage (scales with impact impulse, attacker aggressiveness, dash bonus, and lower-height ratchet snipe!)
+            const applyBurst = (att, def, attSpd) => {
+              const heightDiff = def.spec.heightMm - att.spec.heightMm;
+              const snipeMult = heightDiff > 0 ? (1 + heightDiff * 0.38) : Math.max(0.75, 1 + heightDiff * 0.12);
+              const edgeCatch = 0.75 + Math.random() * 0.55;
+              const dashM = att.dashBoostTime > 0 ? 1.50 : 1.0;
+              const shock = (totalJ * 500 + attSpd * 11.5) * att.spec.recoil * snipeMult * dashM * edgeCatch * (sameSpin ? 1.05 : 0.65);
+              if (shock > 14) def.burstDmg += shock;
+            };
+            applyBurst(b0, b1, spd0);
+            applyBurst(b1, b0, spd1);
+
+            if (recordFx) {
+              const heavy = totalJ > 0.085;
+              st.fx.push({
+                kind: 'spark',
+                x: (b0.x + b1.x) / 2,
+                y: (b0.y + b1.y) / 2,
+                power: Math.min(1.6, totalJ * 12),
+                color: heavy ? '#fbbf24' : '#ffffff',
+                life: heavy ? 0.45 : 0.25,
+                text: heavy ? '💥 重擊!' : ''
+              });
+            }
+
+            const b0Burst = b0.burstDmg >= b0.spec.burstMax;
+            const b1Burst = b1.burstDmg >= b1.spec.burstMax;
+            if (b0Burst || b1Burst) {
+              st.done = true;
+              st.finishKind = 'BURST';
+              st.points = 2;
+              if (b0Burst && b1Burst) {
+                st.winner = (b0.burstDmg / b0.spec.burstMax) > (b1.burstDmg / b1.spec.burstMax) ? 1 : 0;
+              } else {
+                st.winner = b0Burst ? 1 : 0;
+              }
+              const loser = st.beys[1 - st.winner];
+              loser.ko = true;
+              loser.koKind = 'BURST';
+              if (recordFx) {
+                st.fx.push({ kind: 'burst', x: loser.x, y: loser.y, color: '#f97316', life: 1.2, text: '💥 爆裂勝 +2!' });
+              }
+              return;
+            }
+          }
+        }
+      }
+
+      // 3. Spin Finish check
+      const s0 = b0.omega <= PHYS.STOP_OMEGA;
+      const s1 = b1.omega <= PHYS.STOP_OMEGA;
+      if (s0 || s1) {
+        st.done = true;
+        if (s0 && s1) st.winner = b0.omega >= b1.omega ? 0 : 1;
+        else st.winner = s0 ? 1 : 0;
+        st.finishKind = 'SPIN';
+        st.points = 1;
+        return;
+      }
+
+      if (st.t >= PHYS.MAX_TIME) {
+        st.done = true;
+        st.winner = b0.omega >= b1.omega ? 0 : 1;
+        st.finishKind = 'SPIN';
+        st.points = 1;
+      }
+    }
+
+    function runFastMatch(spec1, spec2) {
+      const st = createBattleState(spec1, spec2);
+      while (!st.done) {
+        stepBattle(st, PHYS.DT, false);
+      }
+      return st;
+    }
+
+    // =========================================================================
+    // 7B. REALISTIC BEYBLADE X 2D PHYSICS BATTLE SIMULATOR (360mm BX-10 STADIUM)
+    // =========================================================================
+    const battleState = {
+      p1Custom: null, // null => always follows current Builder combo
+      p2: { mode: 'std', blade: 'bl_shark_scale', ratchet: 'r_1_70', bit: 'b_LR' },
+      rule: 'single', // 'single' | 'first4'
+      speed: 1,       // 1 | 1.5
+      score: [0, 0],
+      simStats: null,
+      oppTarget: null, // 0 or 1
+      oppTab: 'meta',
+      oppSearch: ''
+    };
+
+    let battleSim = null;
+    let battleRaf = null;
+    let battleRunning = false;
+    let battlePaused = false;
+    let battleLastTs = 0;
+    let battleAccum = 0;
+    const battleImgCache = {};
+
+    function getBattleImg(id) {
+      if (!id) return null;
+      const src = getImg(id);
+      if (!src) return null;
+      if (battleImgCache[id] && battleImgCache[id].src === src) return battleImgCache[id];
+      const im = new Image();
+      im.src = src;
+      battleImgCache[id] = im;
+      return im;
+    }
+
+    function getBattleCombo(idx) {
+      if (idx === 0) return battleState.p1Custom || state.combo;
+      return battleState.p2;
+    }
+
+    function stopBattleLoop() {
+      if (battleRaf) { cancelAnimationFrame(battleRaf); battleRaf = null; }
+      battleRunning = false;
+      battlePaused = false;
+    }
+
+    function cloneCombo(c) {
+      if (c.mode === 'cx') {
+        return { mode: 'cx', chip: c.chip, main: c.main, assist: c.assist, over: c.over || 'co_none', ratchet: c.ratchet || 'r_9_60', bit: c.bit };
+      }
+      return { mode: 'std', blade: c.blade, ratchet: c.ratchet || 'r_9_60', bit: c.bit };
+    }
+
+    function startBattleMatch(resetScoreIfDone) {
+      stopBattleLoop();
+      if (resetScoreIfDone && battleState.rule === 'first4' && (battleState.score[0] >= 4 || battleState.score[1] >= 4)) {
+        battleState.score = [0, 0];
+      }
+      const c1 = getBattleCombo(0);
+      const c2 = getBattleCombo(1);
+      const ev1 = evalCombo(c1);
+      const ev2 = evalCombo(c2);
+      const s1 = getPhysicsSpec(c1, ev1);
+      const s2 = getPhysicsSpec(c2, ev2);
+      battleSim = createBattleState(s1, s2);
+      battleSim.combos = [cloneCombo(c1), cloneCombo(c2)];
+      battleSim.evs = [ev1, ev2];
+      battleSim.fx.push({ kind: 'go', x: 0, y: 0, color: '#fbbf24', life: 0.75, text: '🔥 3-2-1 GO SHOOT!' });
+      battleRunning = true;
+      battlePaused = false;
+      battleLastTs = 0;
+      battleAccum = 0;
+      battleState.simStats = null;
+      render();
+      requestAnimationFrame(battleLoop);
+    }
+
+    function toggleBattlePause() {
+      if (!battleSim || battleSim.done) return;
+      battlePaused = !battlePaused;
+      battleLastTs = 0;
+      const btn = document.getElementById('btPauseBtn');
+      if (btn) btn.textContent = battlePaused ? '▶️ 繼續' : '⏸ 暫停';
+      if (!battlePaused && battleRunning && !battleRaf) {
+        battleRaf = requestAnimationFrame(battleLoop);
+      }
+    }
+
+    function runBatchSim10() {
+      stopBattleLoop();
+      const c1 = getBattleCombo(0);
+      const c2 = getBattleCombo(1);
+      const s1 = getPhysicsSpec(c1, evalCombo(c1));
+      const s2 = getPhysicsSpec(c2, evalCombo(c2));
+      const N = 10;
+      let w1 = 0, w2 = 0, totT = 0, totHits = 0, totDash = 0;
+      const fin = { SPIN: 0, OVER: 0, XTREME: 0, BURST: 0 };
+      const log = [];
+      for (let i = 0; i < N; i++) {
+        const res = runFastMatch(s1, s2);
+        if (res.winner === 0) w1++; else w2++;
+        fin[res.finishKind] = (fin[res.finishKind] || 0) + 1;
+        totT += res.t;
+        totHits += res.hits;
+        totDash += res.beys[0].dashCount + res.beys[1].dashCount;
+        log.push({
+          n: i + 1,
+          winner: res.winner,
+          kind: res.finishKind,
+          pts: res.points,
+          t: res.t.toFixed(1),
+          rpm1: res.beys[0].launchRpm,
+          rpm2: res.beys[1].launchRpm
+        });
+      }
+      battleState.simStats = { N, w1, w2, fin, avgT: (totT / N).toFixed(1), avgHits: (totHits / N).toFixed(1), avgDash: (totDash / N).toFixed(1), log };
+      battleSim = null;
+      render();
+    }
+
+    function battleLoop(ts) {
+      if (state.activeTab !== 'battle' || !battleSim || !battleRunning) {
+        battleRaf = null;
+        return;
+      }
+      if (battlePaused) {
+        battleRaf = null;
+        return;
+      }
+      if (!battleLastTs) battleLastTs = ts;
+      const elapsed = Math.min(0.05, (ts - battleLastTs) / 1000) * battleState.speed;
+      battleLastTs = ts;
+      battleAccum += elapsed;
+
+      let steps = 0;
+      while (battleAccum >= PHYS.DT && steps < 16 && !battleSim.done) {
+        stepBattle(battleSim, PHYS.DT, true);
+        battleAccum -= PHYS.DT;
+        steps++;
+      }
+
+      // Record smooth visual trails and decay FX
+      for (const b of battleSim.beys) {
+        b.trail.push({ x: b.x, y: b.y, dash: b.onRail || b.dashBoostTime > 0 });
+        if (b.trail.length > 22) b.trail.shift();
+      }
+      for (let i = battleSim.fx.length - 1; i >= 0; i--) {
+        battleSim.fx[i].life -= elapsed;
+        if (battleSim.fx[i].life <= 0) battleSim.fx.splice(i, 1);
+      }
+
+      drawBattleCanvas();
+      updateBattleHud();
+
+      if (battleSim.done) {
+        battleRunning = false;
+        battleRaf = null;
+        if (battleState.rule === 'first4' && battleSim.winner >= 0) {
+          battleState.score[battleSim.winner] += battleSim.points;
+        }
+        render();
+        return;
+      }
+      battleRaf = requestAnimationFrame(battleLoop);
+    }
+
+    function updateBattleHud() {
+      if (!battleSim) return;
+      const tEl = document.getElementById('btTimer');
+      if (tEl) tEl.textContent = `${battleSim.t.toFixed(1)} 秒 · 撞擊 ${battleSim.hits} 次`;
+      battleSim.beys.forEach((b, i) => {
+        const rpm = Math.round(b.omega * PHYS.RAD_TO_RPM);
+        const rpmPct = Math.max(0, Math.min(100, (rpm / b.launchRpm) * 100));
+        const burstHp = Math.max(0, Math.min(100, (1 - b.burstDmg / b.spec.burstMax) * 100));
+        const rTxt = document.getElementById('btRpm' + i);
+        const rBar = document.getElementById('btRpmBar' + i);
+        const bBar = document.getElementById('btBurstBar' + i);
+        if (rTxt) rTxt.textContent = `${rpm.toLocaleString()} RPM`;
+        if (rBar) rBar.style.width = rpmPct.toFixed(1) + '%';
+        if (bBar) {
+          bBar.style.width = burstHp.toFixed(1) + '%';
+          bBar.style.backgroundColor = burstHp > 55 ? '#10b981' : burstHp > 28 ? '#f59e0b' : '#ef4444';
+        }
+      });
+    }
+
+    function drawBattleCanvas() {
+      const cvs = document.getElementById('battleCanvas');
+      if (!cvs) return;
+      const ctx = cvs.getContext('2d');
+      if (!ctx) return;
+
+      const W = cvs.width;
+      const H = cvs.height;
+      const cx = W / 2;
+      const cy = H / 2;
+      const scale = (W * 0.445) / PHYS.R_BOWL; // maps 0.180m -> ~44.5% of canvas width
+      const toPx = (m) => m * scale;
+
+      ctx.clearRect(0, 0, W, H);
+
+      // 1. Stadium outer shroud
+      const outerR = toPx(PHYS.R_BOWL) + 18;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#334155';
+      ctx.stroke();
+
+      // 2. 360mm curved battle bowl radial shading
+      const bowlR = toPx(PHYS.R_BOWL);
+      const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, bowlR);
+      grad.addColorStop(0, '#f8fafc');
+      grad.addColorStop(0.32, '#e2e8f0');
+      grad.addColorStop(0.78, '#cbd5e1');
+      grad.addColorStop(1, '#94a3b8');
+      ctx.beginPath();
+      ctx.arc(cx, cy, bowlR, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Subtle dish contour rings (center tornado zone & mid slope)
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.11)';
+      ctx.lineWidth = 1.5;
+      for (const rm of [0.050, 0.105, 0.145]) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, toPx(rm), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      // Center X mark
+      ctx.strokeStyle = 'rgba(37, 99, 235, 0.18)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx - 12, cy - 12); ctx.lineTo(cx + 12, cy + 12);
+      ctx.moveTo(cx + 12, cy - 12); ctx.lineTo(cx - 12, cy + 12);
+      ctx.stroke();
+
+      // 3. Official Xtreme Line (極限齒輪軌道) along upper/rear curved rim
+      const anyOnRail = battleSim && battleSim.beys.some(b => b.onRail);
+      const railR = toPx(PHYS.R_RAIL);
+      ctx.beginPath();
+      ctx.arc(cx, cy, railR, PHYS.RAIL_MIN_A, PHYS.RAIL_MAX_A);
+      ctx.strokeStyle = anyOnRail ? '#f59e0b' : '#0ea5e9';
+      ctx.lineWidth = anyOnRail ? 9 : 7;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // Draw gear teeth along the Xtreme Line
+      const teeth = 36;
+      ctx.strokeStyle = anyOnRail ? '#fef08a' : '#e0f2fe';
+      ctx.lineWidth = 2;
+      for (let i = 0; i <= teeth; i++) {
+        const a = PHYS.RAIL_MIN_A + (PHYS.RAIL_MAX_A - PHYS.RAIL_MIN_A) * (i / teeth);
+        const x1 = cx + Math.cos(a) * (railR - 4);
+        const y1 = cy + Math.sin(a) * (railR - 4);
+        const x2 = cx + Math.cos(a) * (railR + 4);
+        const y2 = cy + Math.sin(a) * (railR + 4);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      }
+      // Label XTREME LINE at top
+      ctx.fillStyle = anyOnRail ? '#d97706' : '#0369a1';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('⚡ XTREME LINE 極限軌道', cx, cy - railR + 22);
+
+      // 4. 3 Official Pockets along bottom wall (Left OVER +2, Center XTREME +3, Right OVER +2)
+      for (const pk of PHYS.POCKETS) {
+        const isX = pk.kind === 'XTREME';
+        ctx.beginPath();
+        ctx.arc(cx, cy, bowlR + 12, pk.a0, pk.a1);
+        ctx.arc(cx, cy, bowlR - 10, pk.a1, pk.a0, true);
+        ctx.closePath();
+        ctx.fillStyle = isX ? 'rgba(245, 158, 11, 0.92)' : 'rgba(239, 68, 68, 0.85)';
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        const midA = (pk.a0 + pk.a1) / 2;
+        const lx = cx + Math.cos(midA) * (bowlR - 25);
+        const ly = cy + Math.sin(midA) * (bowlR - 25);
+        ctx.fillStyle = isX ? '#b45309' : '#b91c1c';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(isX ? '極限+3' : '出界+2', lx, ly + 4);
+      }
+
+      // Scale legend
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('BX-10 官方戰鬥盤比例 · Ø 360mm', cx, H - 6);
+
+      // 5. Draw Beyblades (either live simulation or idle preview positioned on opposite launch zones)
+      const drawOneBey = (x, y, radiusM, angle, teamIdx, ev, opts) => {
+        const px = cx + toPx(x);
+        const py = cy + toPx(y);
+        const rPx = Math.max(22, toPx(radiusM));
+        const teamColor = teamIdx === 0 ? '#2563eb' : '#e11d48';
+        const glowColor = opts.dash ? '#f59e0b' : (teamIdx === 0 ? '#38bdf8' : '#fb7185');
+
+        // Trail
+        if (opts.trail && opts.trail.length > 1) {
+          for (let i = 1; i < opts.trail.length; i++) {
+            const p0 = opts.trail[i - 1], p1 = opts.trail[i];
+            const alpha = (i / opts.trail.length) * (p1.dash ? 0.80 : 0.32);
+            ctx.beginPath();
+            ctx.moveTo(cx + toPx(p0.x), cy + toPx(p0.y));
+            ctx.lineTo(cx + toPx(p1.x), cy + toPx(p1.y));
+            ctx.strokeStyle = p1.dash ? `rgba(245, 158, 11, ${alpha})` : (teamIdx === 0 ? `rgba(56, 189, 248, ${alpha})` : `rgba(251, 113, 133, ${alpha})`);
+            ctx.lineWidth = p1.dash ? 7 : 4;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+          }
+        }
+
+        // Shadow & spinning halo
+        ctx.save();
+        ctx.translate(px, py);
+        if (opts.ko && opts.koKind === 'BURST') {
+          ctx.globalAlpha = 0.55;
+        }
+        ctx.beginPath();
+        ctx.arc(0, 3, rPx + 2, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0,0,0,0.20)';
+        ctx.fill();
+
+        // Team ring
+        ctx.beginPath();
+        ctx.arc(0, 0, rPx + 4, 0, Math.PI * 2);
+        ctx.strokeStyle = glowColor;
+        ctx.lineWidth = opts.dash ? 5 : 3;
+        ctx.stroke();
+
+        // Rotate Beyblade sprite
+        ctx.rotate(angle);
+        ctx.beginPath();
+        ctx.arc(0, 0, rPx, 0, Math.PI * 2);
+        ctx.clip();
+
+        ctx.fillStyle = teamIdx === 0 ? '#dbeafe' : '#ffe4e6';
+        ctx.fillRect(-rPx, -rPx, rPx * 2, rPx * 2);
+
+        if (ev.cx) {
+          const imA = getBattleImg(ev.cx.assist.id);
+          const imM = getBattleImg(ev.cx.main.id);
+          const imC = getBattleImg(ev.cx.chip.id);
+          if (imA && imA.complete && imA.naturalWidth) ctx.drawImage(imA, -rPx * 0.94, -rPx * 0.94, rPx * 1.88, rPx * 1.88);
+          if (imM && imM.complete && imM.naturalWidth) ctx.drawImage(imM, -rPx, -rPx, rPx * 2, rPx * 2);
+          if (imC && imC.complete && imC.naturalWidth) ctx.drawImage(imC, -rPx * 0.42, -rPx * 0.42, rPx * 0.84, rPx * 0.84);
+        } else {
+          const im = getBattleImg(ev.blade?.id);
+          if (im && im.complete && im.naturalWidth) {
+            ctx.drawImage(im, -rPx, -rPx, rPx * 2, rPx * 2);
+          } else {
+            ctx.fillStyle = teamColor;
+            ctx.beginPath(); ctx.arc(0, 0, rPx * 0.7, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        ctx.restore();
+
+        // Team badge dot (P1 / P2)
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(px, py - rPx - 8, 9, 0, Math.PI * 2);
+        ctx.fillStyle = teamColor;
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(teamIdx === 0 ? '藍' : '紅', px, py - rPx - 4.5);
+        ctx.restore();
+      };
+
+      if (battleSim) {
+        battleSim.beys.forEach((b, i) => {
+          const wobX = b.wobble ? Math.cos(battleSim.t * 28 + i) * b.wobble * 0.004 : 0;
+          const wobY = b.wobble ? Math.sin(battleSim.t * 28 + i) * b.wobble * 0.004 : 0;
+          drawOneBey(b.x + wobX, b.y + wobY, b.spec.radius, b.angle, i, battleSim.evs[i], {
+            trail: b.trail, dash: b.onRail || b.dashBoostTime > 0, ko: b.ko, koKind: b.koKind
+          });
+        });
+
+        // 6. Visual FX (Sparks, shockwaves, floating battle text)
+        for (const f of battleSim.fx) {
+          const fx = cx + toPx(f.x);
+          const fy = cy + toPx(f.y);
+          const alpha = Math.max(0, Math.min(1, f.life * 2));
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          if (f.kind === 'spark' || f.kind === 'burst') {
+            const rad = (1 - Math.min(1, f.life / 0.5)) * (f.kind === 'burst' ? 62 : 34) + 10;
+            ctx.beginPath();
+            ctx.arc(fx, fy, rad, 0, Math.PI * 2);
+            ctx.strokeStyle = f.color;
+            ctx.lineWidth = f.kind === 'burst' ? 5 : 3;
+            ctx.stroke();
+          }
+          if (f.text) {
+            ctx.font = f.kind === 'go' ? '900 24px sans-serif' : '900 15px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+            const ty = f.kind === 'go' ? cy : Math.max(36, Math.min(H - 28, fy - 24));
+            const tx = f.kind === 'go' ? cx : Math.max(70, Math.min(W - 70, fx));
+            ctx.strokeText(f.text, tx, ty);
+            ctx.fillStyle = f.color;
+            ctx.fillText(f.text, tx, ty);
+          }
+          ctx.restore();
+        }
+      } else {
+        // Idle standby preview
+        const ev1 = evalCombo(getBattleCombo(0));
+        const ev2 = evalCombo(getBattleCombo(1));
+        drawOneBey(-0.082, 0, 0.025, 0, 0, ev1, {});
+        drawOneBey(0.082, 0, 0.025, 0, 1, ev2, {});
+      }
+      ctx.restore();
+    }
+
+    function openOppPicker(targetIdx) {
+      battleState.oppTarget = targetIdx;
+      battleState.oppSearch = '';
+      renderOppModal();
+      const m = document.getElementById('oppModal');
+      m.style.display = 'flex';
+      placeModal('oppModal');
+    }
+
+    function closeOppModal() {
+      battleState.oppTarget = null;
+      const m = document.getElementById('oppModal');
+      if (m) m.style.display = 'none';
+      if (typeof syncBodyScrollLock === 'function') syncBodyScrollLock();
+    }
+
+    function selectBattleFighter(c) {
+      if (battleState.oppTarget === 0) battleState.p1Custom = c ? cloneCombo(c) : null;
+      else if (battleState.oppTarget === 1 && c) battleState.p2 = cloneCombo(c);
+      battleState.score = [0, 0];
+      battleState.simStats = null;
+      stopBattleLoop();
+      battleSim = null;
+      closeOppModal();
+      render();
+      toast(battleState.oppTarget === 0 ? '🔵 藍方換好了！' : '🔴 紅方對手換好了！');
+    }
+
+    function renderOppModal() {
+      const box = document.getElementById('oppModalBox');
+      if (!box) return;
+      const tIdx = battleState.oppTarget;
+      const tab = battleState.oppTab || 'meta';
+      const q = (battleState.oppSearch || '').trim().toLowerCase();
+      const tabs = [['meta', '🔥 熱門配法'], ['deck', '⚔️ 我的3隻'], ['stock', '📦 原裝盒']];
+
+      let listHtml = '';
+      if (tab === 'deck') {
+        const items = [
+          { label: '🔧 目前「配陀螺」那顆', c: state.combo, key: 'cur' },
+          ...state.deck.map((d, i) => d ? { label: `⚔️ 第 ${i + 1} 隻`, c: d, key: 'deck:' + i } : null).filter(Boolean),
+          ...state.savedCombos.map((sc, i) => ({ label: `💾 ${sc.customName}`, c: sc, key: 'saved:' + i }))
+        ];
+        listHtml = items.map(it => {
+          const ev = evalCombo(it.c);
+          const sp = getPhysicsSpec(it.c, ev);
+          return `
+            <button type="button" data-action="pickBattleOpp" data-val="${it.key}"
+              class="tap-card w-full p-3 rounded-2xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] flex items-center gap-3 text-left">
+              <div class="pointer-events-none">${renderBeyImg(ev, 54, false)}</div>
+              <div class="flex-1 min-w-0 pointer-events-none">
+                <div class="text-xs font-bold text-[var(--muted-foreground)]">${esc(it.label)}</div>
+                <div class="text-sm font-black truncate">${esc(ev.fullCode)}</div>
+                <div class="text-xs font-mono font-bold text-[var(--muted-foreground)]">${esc(ev.bladeCode)} · ${sp.massG}g · 高${sp.heightMm}mm · 防爆${sp.burstLabel}</div>
+              </div>
+              <span class="px-3 py-1.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-black shrink-0 pointer-events-none">選這顆</span>
+            </button>
+          `;
+        }).join('');
+      } else if (tab === 'meta') {
+        const items = META_COMBOS.filter(m => {
+          if (!q) return true;
+          const ev = evalCombo(m);
+          return `${ev.fullCode} ${ev.bladeCode}`.toLowerCase().includes(q);
+        }).slice(0, 40);
+        listHtml = items.map(m => {
+          const ev = evalCombo(m);
+          const sp = getPhysicsSpec(m, ev);
+          return `
+            <button type="button" data-action="pickBattleOpp" data-val="meta:${m.id}"
+              class="tap-card w-full p-2.5 rounded-2xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] flex items-center gap-3 text-left">
+              <div class="pointer-events-none">${renderBeyImg(ev, 50, false)}</div>
+              <div class="flex-1 min-w-0 pointer-events-none">
+                <div class="flex items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded-md text-[11px] font-black tier-${m.tier}">${m.tier}</span>
+                  <span class="px-1.5 py-0.5 rounded-md text-[11px] font-mono font-black bg-[var(--card)] border border-[var(--border)]">${esc(ev.bladeCode)}</span>
+                  <span class="text-xs font-black">${TYPE_ICON[m.role]}</span>
+                </div>
+                <div class="text-sm font-black truncate mt-0.5">${esc(ev.fullCode)}</div>
+                <div class="text-xs font-mono text-[var(--muted-foreground)]">${sp.massG}g · 高${sp.heightMm}mm · 防爆${sp.burstLabel}</div>
+              </div>
+              <span class="px-3 py-1.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-black shrink-0 pointer-events-none">選這顆</span>
+            </button>
+          `;
+        }).join('');
+      } else {
+        const items = STOCK_COMBOS.filter(st => !q || `${st.code} ${st.name}`.toLowerCase().includes(q));
+        listHtml = items.map(st => {
+          const ev = evalCombo(st);
+          const sp = getPhysicsSpec(st, ev);
+          return `
+            <button type="button" data-action="pickBattleOpp" data-val="stock:${st.id}"
+              class="tap-card w-full p-2.5 rounded-2xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] flex items-center gap-3 text-left">
+              <div class="pointer-events-none">${renderBeyImg(ev, 50, false)}</div>
+              <div class="flex-1 min-w-0 pointer-events-none">
+                <div class="flex items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded-md text-[11px] font-mono font-black bg-[var(--card)] border border-[var(--border)]">${esc(st.code)}</span>
+                  <span class="px-1.5 py-0.5 rounded-md text-[11px] font-black tier-${ev.tier}">${ev.tier}</span>
+                </div>
+                <div class="text-sm font-black truncate mt-0.5">${esc(ev.fullCode)}</div>
+                <div class="text-xs font-mono text-[var(--muted-foreground)]">${sp.massG}g · 高${sp.heightMm}mm · 防爆${sp.burstLabel}</div>
+              </div>
+              <span class="px-3 py-1.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-black shrink-0 pointer-events-none">選這顆</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      box.innerHTML = `
+        <div class="px-4 py-3.5 border-b border-[var(--border)] flex items-center justify-between gap-2 shrink-0">
+          <h2 class="text-base sm:text-lg font-black">${tIdx === 0 ? '🔵 選擇藍方（我的陀螺）' : '🔴 選擇紅方（對手陀螺）'}</h2>
+          <button type="button" data-action="closeOppModal" class="w-10 h-10 rounded-2xl bg-[var(--background)] border border-[var(--border)] font-black">✕</button>
+        </div>
+        <div class="px-4 py-2.5 border-b border-[var(--border)] space-y-2 shrink-0 bg-[var(--card)]">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            ${tabs.map(([k, lb]) => `
+              <button type="button" data-action="setOppTab" data-val="${k}"
+                class="min-h-[38px] px-3 rounded-xl text-xs font-black ${tab === k ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--background)] border border-[var(--border)]'}">${lb}</button>
+            `).join('')}
+            <button type="button" data-action="pickBattleOpp" data-val="rand"
+              class="ml-auto min-h-[38px] px-3 rounded-xl text-xs font-black bg-amber-400/20 border border-amber-400 text-amber-600">🎲 隨機熱門</button>
+          </div>
+          ${tab !== 'deck' ? `<input data-input="oppSearch" type="search" value="${esc(battleState.oppSearch)}" placeholder="🔍 找名字或編號（如 UX-15）..." class="w-full min-h-[40px] px-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-bold focus:outline-none focus:border-[var(--primary)]" />` : ''}
+        </div>
+        <div class="p-3 overflow-y-auto flex-1 space-y-2">${listHtml || '<div class="py-8 text-center text-sm font-bold text-[var(--muted-foreground)]">找不到符合的陀螺</div>'}</div>
+      `;
+    }
+
+    function renderBattle() {
+      const c1 = getBattleCombo(0);
+      const c2 = getBattleCombo(1);
+      const ev1 = evalCombo(c1);
+      const ev2 = evalCombo(c2);
+      const sp1 = getPhysicsSpec(c1, ev1);
+      const sp2 = getPhysicsSpec(c2, ev2);
+      const finLabel = { SPIN: '⏱️ 持久勝', OVER: '🚀 擊飛出界', XTREME: '⚡ 極限擊飛', BURST: '💥 爆裂勝' };
+
+      const renderFighterCard = (idx, ev, sp) => {
+        const isBlue = idx === 0;
+        const b = battleSim ? battleSim.beys[idx] : null;
+        const rpm = b ? Math.round(b.omega * PHYS.RAD_TO_RPM) : 0;
+        const rpmPct = b ? Math.max(0, Math.min(100, (rpm / b.launchRpm) * 100)) : 100;
+        const burstHp = b ? Math.max(0, Math.min(100, (1 - b.burstDmg / b.spec.burstMax) * 100)) : 100;
+        const isWinner = battleSim && battleSim.done && battleSim.winner === idx;
+
+        return `
+          <div class="rounded-3xl p-3 bg-[var(--card)] border-2 ${isWinner ? 'border-amber-400 ring-2 ring-amber-400/40' : (isBlue ? 'border-blue-500/50' : 'border-rose-500/50')} space-y-2">
+            <div class="flex items-center justify-between gap-1">
+              <span class="px-2 py-0.5 rounded-lg text-xs font-black text-white ${isBlue ? 'bg-blue-600' : 'bg-rose-600'}">${isBlue ? '🔵 藍方' : '🔴 紅方'}${isWinner ? ' 👑勝' : ''}</span>
+              <button type="button" data-action="openOppPicker" data-val="${idx}" class="px-2.5 py-1 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-black">換陀螺 ▾</button>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <div class="shrink-0">${renderBeyImg(ev, 56, false)}</div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1 flex-wrap">
+                  <span class="px-1.5 py-0.5 rounded-md text-[11px] font-black tier-${ev.tier}">${ev.tier}</span>
+                  <span class="px-1.5 py-0.5 rounded-md text-[11px] font-mono font-black bg-[var(--background)] border border-[var(--border)]">${esc(ev.bladeCode)}</span>
+                </div>
+                <div class="text-sm font-black truncate mt-0.5">${esc(ev.fullCode)}</div>
+                <div class="text-[11px] font-bold text-[var(--muted-foreground)] truncate">${esc(sp.bitTag)}</div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-1 text-[11px] font-mono font-bold text-[var(--muted-foreground)]">
+              <span class="px-2 py-0.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-center">⚖️ ${sp.massG}g</span>
+              <span class="px-2 py-0.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-center">📏 高${sp.heightMm}mm</span>
+              <span class="px-2 py-0.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-center">${sp.spin < 0 ? '↺ 左轉' : '↻ 右轉'}</span>
+              <span class="px-2 py-0.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-center">🛡️ 防爆${sp.burstLabel}</span>
+            </div>
+            <div class="space-y-1 pt-0.5">
+              <div class="flex items-center justify-between text-[11px] font-black">
+                <span class="text-[var(--muted-foreground)]">${b ? `🎲 發射 ${b.launchRpm.toLocaleString()}` : '🎲 轉速隨機'}</span>
+                <span id="btRpm${idx}" class="font-mono">${b ? `${rpm.toLocaleString()} RPM` : '待機中'}</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-[var(--background)] overflow-hidden border border-[var(--border)]">
+                <div id="btRpmBar${idx}" class="h-full ${isBlue ? 'bg-blue-500' : 'bg-rose-500'} transition-none" style="width:${rpmPct.toFixed(1)}%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[10px] font-bold text-[var(--muted-foreground)]">
+                <span>防爆耐久</span>
+                <span>${b ? `極限衝 ${b.dashCount} 次` : ''}</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-[var(--background)] overflow-hidden">
+                <div id="btBurstBar${idx}" class="h-full transition-none" style="width:${burstHp.toFixed(1)}%; background-color:${burstHp > 55 ? '#10b981' : burstHp > 28 ? '#f59e0b' : '#ef4444'}"></div>
+              </div>
+            </div>
+          </div>
+        `;
+      };
+
+      const isFirst4Done = battleState.rule === 'first4' && (battleState.score[0] >= 4 || battleState.score[1] >= 4);
+
+      return `
+        <div class="max-w-2xl mx-auto space-y-3">
+          <!-- Score / Mode Bar -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="inline-flex bg-[var(--background)] p-1 rounded-2xl border border-[var(--border)] gap-1 text-xs">
+              <button type="button" data-action="setBattleRule" data-val="single" class="min-h-[34px] px-3 rounded-xl font-black ${battleState.rule === 'single' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">單場 PK</button>
+              <button type="button" data-action="setBattleRule" data-val="first4" class="min-h-[34px] px-3 rounded-xl font-black ${battleState.rule === 'first4' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">官方 4 分賽</button>
+            </div>
+
+            ${battleState.rule === 'first4' ? `
+              <div class="flex items-center gap-2 px-3 py-1 rounded-2xl bg-[var(--background)] border border-[var(--border)] font-black text-sm">
+                <span class="text-blue-500">🔵 ${battleState.score[0]}</span>
+                <span class="text-[var(--muted-foreground)]">:</span>
+                <span class="text-rose-500">${battleState.score[1]} 🔴</span>
+                ${(battleState.score[0] || battleState.score[1]) ? `<button type="button" data-action="resetBattleScore" class="ml-1 text-xs text-[var(--muted-foreground)]">歸零</button>` : ''}
+              </div>
+            ` : `<span id="btTimer" class="text-xs font-mono font-bold text-[var(--muted-foreground)]">${battleSim ? `${battleSim.t.toFixed(1)} 秒 · 撞擊 ${battleSim.hits} 次` : '官方極限盤 360mm · 240Hz 物理'}</span>`}
+
+            <div class="inline-flex bg-[var(--background)] p-1 rounded-2xl border border-[var(--border)] gap-1 text-xs">
+              <button type="button" data-action="setBattleSpeed" data-val="1" class="min-h-[34px] px-2.5 rounded-xl font-black ${battleState.speed === 1 ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">1×</button>
+              <button type="button" data-action="setBattleSpeed" data-val="1.5" class="min-h-[34px] px-2.5 rounded-xl font-black ${battleState.speed === 1.5 ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">1.5×</button>
+            </div>
+          </div>
+
+          <!-- Fighter Matchup Cards -->
+          <div class="grid grid-cols-2 gap-2.5">
+            ${renderFighterCard(0, ev1, sp1)}
+            ${renderFighterCard(1, ev2, sp2)}
+          </div>
+
+          <!-- Live 360mm Xtreme Stadium Canvas -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-3 sm:p-4 space-y-3">
+            ${battleState.rule === 'first4' ? `<div id="btTimer" class="text-center text-xs font-mono font-bold text-[var(--muted-foreground)]">${battleSim ? `${battleSim.t.toFixed(1)} 秒 · 撞擊 ${battleSim.hits} 次` : '官方 4 分賽（持久+1 / 擊飛+2 / 爆裂+2 / 極限+3）'}</div>` : ''}
+
+            <div class="relative max-w-[440px] mx-auto w-full">
+              <canvas id="battleCanvas" width="520" height="520" class="w-full aspect-square block rounded-3xl"></canvas>
+            </div>
+
+            ${battleSim && battleSim.done ? `
+              <div class="p-3.5 rounded-2xl border-2 ${battleSim.winner === 0 ? 'bg-blue-500/10 border-blue-500/50' : 'bg-rose-500/10 border-rose-500/50'} text-center space-y-1">
+                <div class="text-lg font-black">
+                  ${isFirst4Done
+                    ? `🏆 ${battleState.score[0] >= 4 ? '🔵 藍方' : '🔴 紅方'} 拿下 4 分總冠軍！`
+                    : `${battleSim.winner === 0 ? '🔵 藍方勝！' : '🔴 紅方勝！'} ${finLabel[battleSim.finishKind] || ''} +${battleSim.points} 分`}
+                </div>
+                <div class="text-xs font-bold text-[var(--muted-foreground)]">
+                  時長 ${battleSim.t.toFixed(1)} 秒 · 撞擊 ${battleSim.hits} 次 · 藍發射 ${battleSim.beys[0].launchRpm.toLocaleString()} RPM / 紅發射 ${battleSim.beys[1].launchRpm.toLocaleString()} RPM
+                </div>
+              </div>
+            ` : ''}
+
+            <!-- Action Buttons -->
+            <div class="grid grid-cols-2 gap-2.5">
+              ${battleRunning ? `
+                <button id="btPauseBtn" type="button" data-action="toggleBattlePause" class="tap-card min-h-[54px] rounded-2xl bg-amber-500 text-white text-base font-black">${battlePaused ? '▶️ 繼續' : '⏸ 暫停'}</button>
+                <button type="button" data-action="startBattle" class="tap-card min-h-[54px] rounded-2xl bg-[var(--secondary)] text-[var(--secondary-foreground)] text-base font-black">🔄 重新發射</button>
+              ` : `
+                <button type="button" data-action="startBattle" class="tap-card min-h-[54px] rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-base font-black shadow">
+                  ${isFirst4Done ? '🏆 再開一局 4 分賽' : (battleSim ? '🔥 再戰一場！' : '▶️ 開始 PK！')}
+                </button>
+                <button type="button" data-action="runBatch10" class="tap-card min-h-[54px] rounded-2xl bg-[var(--background)] border-2 border-[var(--border)] text-sm sm:text-base font-black">📊 模擬 10 場勝率</button>
+              `}
+            </div>
+          </div>
+
+          ${battleState.simStats ? (() => {
+            const st = battleState.simStats;
+            const p1Pct = Math.round((st.w1 / st.N) * 100);
+            const p2Pct = 100 - p1Pct;
+            return `
+              <section class="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-base font-black">📊 10 場隨機轉速實測結果</h3>
+                  <span class="text-xs font-bold text-[var(--muted-foreground)]">平均 ${st.avgT} 秒 · 撞擊 ${st.avgHits} 次</span>
+                </div>
+                <div class="space-y-1.5">
+                  <div class="flex justify-between text-sm font-black">
+                    <span class="text-blue-500">🔵 藍方 ${st.w1} 勝 (${p1Pct}%)</span>
+                    <span class="text-rose-500">${st.w2} 勝 (${p2Pct}%) 🔴 紅方</span>
+                  </div>
+                  <div class="w-full h-4 rounded-full overflow-hidden flex bg-[var(--background)] border border-[var(--border)]">
+                    <div class="bg-blue-500 h-full" style="width:${p1Pct}%"></div>
+                    <div class="bg-rose-500 h-full" style="width:${p2Pct}%"></div>
+                  </div>
+                </div>
+                <div class="grid grid-cols-4 gap-1.5 text-center text-xs font-black">
+                  <div class="p-2 rounded-2xl bg-[var(--background)] border border-[var(--border)]">⏱️ 持久<div class="text-base mt-0.5">${st.fin.SPIN}</div></div>
+                  <div class="p-2 rounded-2xl bg-[var(--background)] border border-[var(--border)]">🚀 擊飛<div class="text-base mt-0.5">${st.fin.OVER}</div></div>
+                  <div class="p-2 rounded-2xl bg-[var(--background)] border border-[var(--border)]">⚡ 極限<div class="text-base mt-0.5">${st.fin.XTREME}</div></div>
+                  <div class="p-2 rounded-2xl bg-[var(--background)] border border-[var(--border)]">💥 爆裂<div class="text-base mt-0.5">${st.fin.BURST}</div></div>
+                </div>
+                <div class="space-y-1 max-h-48 overflow-y-auto">
+                  ${st.log.map(r => `
+                    <div class="flex items-center justify-between text-xs font-bold px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+                      <span>第 ${r.n} 場：${r.winner === 0 ? '🔵 藍勝' : '🔴 紅勝'} (${finLabel[r.kind]} +${r.pts})</span>
+                      <span class="font-mono text-[11px] text-[var(--muted-foreground)]">${r.t}s · ${r.rpm1}/${r.rpm2}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </section>
+            `;
+          })() : ''}
+
+          <div class="text-center text-xs text-[var(--muted-foreground)] pb-4 px-2">
+            物理模型依據 BX-10 官方戰鬥盤（直徑 360mm、極限加速軌道、2 超頻口＋1 極限口）與零件真實克重、高度、旋向、軸心磨耗／LAD 與耐爆度計算；每場發射轉速隨機（6,800–10,200 RPM），供配裝實驗參考。
+          </div>
+        </div>
+      `;
+    }
+
+
     function render() {
       document.querySelectorAll('.nav-btn').forEach(btn => {
         const act = btn.dataset.tab === state.activeTab;
@@ -1803,12 +3081,14 @@
 
       const root = document.getElementById('appRoot');
       if (state.activeTab === 'builder') root.innerHTML = renderBuilder();
+      else if (state.activeTab === 'battle') root.innerHTML = renderBattle();
       else if (state.activeTab === 'meta') root.innerHTML = renderMeta();
       else if (state.activeTab === 'stock') root.innerHTML = renderStock();
       else if (state.activeTab === 'tiers') root.innerHTML = renderTiers();
       else root.innerHTML = renderDecks();
 
       updateHeader();
+      if (state.activeTab === 'battle') requestAnimationFrame(drawBattleCanvas);
     }
 
     // =========================================================================
@@ -1818,6 +3098,7 @@
       // Backdrop clicks close modals
       if (e.target.id === 'pickerDialog') { closePickerDialog(); return; }
       if (e.target.id === 'saveModal') { closeSaveModal(); return; }
+      if (e.target.id === 'oppModal') { closeOppModal(); return; }
 
       const btn = e.target.closest('[data-action]');
       if (!btn) return;
@@ -1865,6 +3146,53 @@
           break;
         }
         case 'deleteSaved': deleteSaved(val); break;
+        case 'goBattleWithCurrent':
+          battleState.p1Custom = null;
+          battleState.score = [0, 0];
+          battleState.simStats = null;
+          stopBattleLoop();
+          battleSim = null;
+          setTab('battle');
+          break;
+        case 'startBattle': startBattleMatch(true); break;
+        case 'toggleBattlePause': toggleBattlePause(); break;
+        case 'runBatch10': runBatchSim10(); break;
+        case 'setBattleRule':
+          battleState.rule = val;
+          battleState.score = [0, 0];
+          render();
+          break;
+        case 'resetBattleScore':
+          battleState.score = [0, 0];
+          render();
+          break;
+        case 'setBattleSpeed':
+          battleState.speed = Number(val) || 1;
+          render();
+          break;
+        case 'openOppPicker': openOppPicker(Number(val)); break;
+        case 'closeOppModal': closeOppModal(); break;
+        case 'setOppTab': battleState.oppTab = val; renderOppModal(); break;
+        case 'pickBattleOpp': {
+          if (val === 'cur') selectBattleFighter(battleState.oppTarget === 0 ? null : state.combo);
+          else if (val === 'rand') {
+            const m = META_COMBOS[Math.floor(Math.random() * META_COMBOS.length)];
+            selectBattleFighter(m);
+          } else if (val.startsWith('deck:')) {
+            const c = state.deck[Number(val.slice(5))];
+            if (c) selectBattleFighter(c);
+          } else if (val.startsWith('saved:')) {
+            const c = state.savedCombos[Number(val.slice(6))];
+            if (c) selectBattleFighter(c);
+          } else if (val.startsWith('meta:')) {
+            const m = META_COMBOS.find(x => x.id === val.slice(5));
+            if (m) selectBattleFighter(m);
+          } else if (val.startsWith('stock:')) {
+            const st = STOCK_COMBOS.find(x => x.id === val.slice(6));
+            if (st) selectBattleFighter(st);
+          }
+          break;
+        }
       }
     });
 
@@ -1875,10 +3203,11 @@
       if (key === 'pickerSearch') { state.pickerSearch = inp.value; updateDialogGridOnly(); }
       else if (key === 'stockSearch') { state.stockSearch = inp.value; updateStockOnly(); }
       else if (key === 'tiersSearch') { state.tiersSearch = inp.value; updateTiersOnly(); }
+      else if (key === 'oppSearch') { battleState.oppSearch = inp.value; renderOppModal(); const el = document.querySelector('[data-input=oppSearch]'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { closePickerDialog(); closeSaveModal(); }
+      if (e.key === 'Escape') { closePickerDialog(); closeSaveModal(); closeOppModal(); }
     });
 
     try { render(); } catch (err) { window.__showErr('畫面錯誤: ' + err.message); }
