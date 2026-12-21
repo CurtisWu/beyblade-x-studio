@@ -854,7 +854,8 @@
       else if (bit.code === 'H' && (type === 'DEF' || type === 'STA')) role = 'DEF';
 
       if (meta) role = meta.role;
-      return { fullCode, bladeName, tier, score, weight, spin, role, fused, integ, meta, ratchet, bit, cx, blade };
+      const bladeCode = cx ? cx.main.code : blade.code;
+      return { fullCode, bladeName, bladeCode, tier, score, weight, spin, role, fused, integ, meta, ratchet, bit, cx, blade };
     }
 
     function findMeta(c) {
@@ -916,6 +917,7 @@
           <div class="flex-1 min-w-0 pointer-events-none">
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="px-2 py-0.5 rounded-lg text-xs font-black tier-${m.generic ? ev.tier : m.tier}">${m.generic ? ev.tier : m.tier}</span>
+              ${ev.bladeCode ? `<span class="px-1.5 py-0.5 rounded-lg text-xs font-mono font-black bg-[var(--card)] border border-[var(--border)]">${esc(ev.bladeCode)}</span>` : ''}
               <span class="text-xs font-black">${TYPE_ICON[m.role || ev.role]} ${TYPE_NAME[m.role || ev.role]}</span>
               <span class="text-xs">${fire}</span>
             </div>
@@ -1139,11 +1141,12 @@
 
                 ${renderCardThumb(p)}
 
-                <div class="w-full pointer-events-none">
+                <div class="w-full pointer-events-none space-y-0.5">
                   <div class="text-sm font-black truncate">${esc(p.name)}</div>
-                  <div class="text-xs font-bold text-[var(--muted-foreground)]">
-                    ${p.type ? `${TYPE_ICON[p.type]} ${TYPE_NAME[p.type]}` : ''}
-                    ${p.fused ? ' · 一體軸' : ''}
+                  <div class="flex items-center justify-center gap-1 flex-wrap text-xs font-bold text-[var(--muted-foreground)]">
+                    ${p.code && /^(BX|UX|CX)-/.test(p.code) ? `<span class="px-1.5 py-0.2 rounded-md bg-[var(--card)] border border-[var(--border)] font-mono font-black text-[11px] text-[var(--foreground)]">${esc(p.code)}</span>` : ''}
+                    ${p.type ? `<span>${TYPE_ICON[p.type]} ${TYPE_NAME[p.type]}</span>` : ''}
+                    ${p.fused ? '<span>· 一體軸</span>' : ''}
                   </div>
                 </div>
               </button>
@@ -1166,7 +1169,7 @@
 
         <div class="px-4 sm:px-5 py-3 border-b border-[var(--border)] flex flex-wrap items-center gap-2 shrink-0 bg-[var(--card)]">
           <input data-input="pickerSearch" type="search" value="${esc(state.pickerSearch)}"
-            placeholder="🔍 找名字..."
+            placeholder="🔍 找名字或編號（如 UX-03）..."
             class="flex-1 min-w-[140px] min-h-[42px] px-4 rounded-2xl bg-[var(--background)] border border-[var(--border)] text-sm font-bold focus:outline-none focus:border-[var(--primary)]" />
 
           <div class="inline-flex bg-[var(--background)] p-1 rounded-2xl border border-[var(--border)] gap-1 text-xs">
@@ -1410,6 +1413,7 @@
               <h2 class="text-xl sm:text-2xl font-black leading-snug break-words">${esc(ev.fullCode)}</h2>
               ${ev.meta ? `<div class="inline-block px-3 py-1 rounded-xl bg-amber-400/20 border border-amber-400/60 text-sm font-black">🏆 大會熱門配法 ${'🔥'.repeat(ev.meta.hot)}</div>` : `<div class="text-xs font-bold text-[var(--muted-foreground)]">想更強？看下面的推薦配法 👇</div>`}
               <div class="flex items-center justify-center sm:justify-start gap-2 flex-wrap text-xs font-extrabold text-[var(--muted-foreground)]">
+                <span class="px-2.5 py-1 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] font-mono font-black">${esc(ev.bladeCode)}</span>
                 <span class="px-2.5 py-1 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">${TYPE_ICON[ev.role]} ${TYPE_NAME[ev.role]}</span>
                 <span class="px-2.5 py-1 rounded-xl bg-[var(--background)] border border-[var(--border)]">${ev.spin === 'L' ? '↺ 左轉' : '↻ 右轉'}</span>
                 <span class="px-2.5 py-1 rounded-xl bg-[var(--background)] border border-[var(--border)] font-mono">${ev.weight}g</span>
@@ -1431,7 +1435,10 @@
                 <div class="flex-1 min-w-0 pointer-events-none">
                   <div class="text-xs font-extrabold text-[var(--muted-foreground)]">上蓋 ${ev.cx ? '(CX 多層)' : ''}</div>
                   <div class="text-lg font-black truncate">${esc(ev.bladeName)}</div>
-                  <span class="inline-block mt-1 px-2.5 py-0.5 rounded-lg text-xs font-black tier-${topTier}">${topTier}</span>
+                  <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                    <span class="inline-block px-2.5 py-0.5 rounded-lg text-xs font-black tier-${topTier}">${topTier}</span>
+                    <span class="inline-block px-2 py-0.5 rounded-lg text-xs font-mono font-black bg-[var(--card)] border border-[var(--border)]">${esc(ev.bladeCode)}</span>
+                  </div>
                 </div>
                 <span class="px-3.5 py-2 rounded-2xl bg-[var(--card)] border border-[var(--border)] text-xs sm:text-sm font-black shrink-0 pointer-events-none">
                   換上蓋 ▾
@@ -1617,6 +1624,7 @@
                           <img src="${getImg(p.id)}" alt="${esc(p.name)}" class="bey-photo w-full h-full" />
                         </div>
                         <div class="text-xs font-black truncate w-full pointer-events-none">${esc(p.name)}</div>
+                        ${p.code && /^(BX|UX|CX)-/.test(p.code) ? `<div class="text-[11px] font-mono font-bold text-[var(--muted-foreground)] leading-tight pointer-events-none">${esc(p.code)}</div>` : ''}
                       </button>
                     `;
                   }).join('') : `<div class="col-span-full py-3 text-center text-xs font-bold text-[var(--muted-foreground)]">空的</div>`}
@@ -1661,7 +1669,7 @@
               </div>
 
               <input data-input="tiersSearch" type="search" value="${esc(state.tiersSearch)}"
-                placeholder="🔍 找名字..."
+                placeholder="🔍 找名字或編號（如 UX-03）..."
                 class="flex-1 min-w-[140px] min-h-[38px] px-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm font-bold focus:outline-none focus:border-[var(--primary)]" />
             </div>
           </div>
@@ -1718,7 +1726,10 @@
                 return `
                   <div class="rounded-3xl border-2 border-[var(--border)] bg-[var(--background)] p-4 flex flex-col items-center gap-3 text-center">
                     <div class="w-full flex items-center justify-between">
-                      <span class="px-2.5 py-1 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-black">第 ${i + 1} 隻</span>
+                      <div class="flex items-center gap-1.5">
+                        <span class="px-2.5 py-1 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-black">第 ${i + 1} 隻</span>
+                        <span class="px-2 py-1 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-mono font-black">${esc(ev.bladeCode)}</span>
+                      </div>
                       <div class="flex items-center gap-1">
                         ${i > 0 ? `<button type="button" data-action="swapDeck" data-a="${i}" data-b="${i-1}" class="w-8 h-8 rounded-xl bg-[var(--card)] border border-[var(--border)] font-black">←</button>` : ''}
                         ${i < 2 ? `<button type="button" data-action="swapDeck" data-a="${i}" data-b="${i+1}" class="w-8 h-8 rounded-xl bg-[var(--card)] border border-[var(--border)] font-black">→</button>` : ''}
