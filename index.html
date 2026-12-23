@@ -1847,7 +1847,11 @@
         { id: 'over_l', name: '左超頻口', kind: 'OVER', pts: 2, a0: 1.94, a1: 2.40, lipV: 1.05 },
         { id: 'xtreme', name: '極限淘汰口', kind: 'XTREME', pts: 3, a0: 1.34, a1: 1.80, lipV: 1.44 },
         { id: 'over_r', name: '右超頻口', kind: 'OVER', pts: 2, a0: 0.74, a1: 1.20, lipV: 1.05 }
-      ]
+      ],
+      bowlZ(r) {
+        const u = Math.min(1.12, Math.max(0, r / 0.180));
+        return 0.036 * Math.pow(u, 2.15);
+      }
     };
 
     const BIT_PHYS = {
@@ -1997,6 +2001,8 @@
         dashMult: bp.dashMult,
         lad: bp.lad,
         bitTag: bp.tag,
+        bitType: ev.bit.type || 'BAL',
+        isIntegrated: Boolean(ev.integ),
         bitWeight: ev.bit.weight || 2.2,
         splitGimmick: Boolean(ov.splitGimmick),
         bodyG: ov.bodyG || 28.1,
@@ -2024,6 +2030,8 @@
           isSubUnit: false,
           spec: { ...spec },
           x, y,
+          zAir: 0.068,
+          vz: -0.18,
           vx: tx * vTang - nx * vIn,
           vy: ty * vTang - ny * vIn,
           omega: rpm * PHYS.RPM_TO_RAD,
@@ -2059,7 +2067,10 @@
         winner: -1,
         finishKind: '',
         points: 0,
-        fx: []
+        fx: [],
+        sparks: [],
+        debris: [],
+        camShake: 0
       };
     }
 
@@ -2115,6 +2126,8 @@
         isSubUnit: true,
         spec: bulletSpec,
         x: bx, y: by,
+        zAir: 0.020,
+        vz: 0.88,
         vx: parent.vx + Math.cos(ejectAng) * 0.55,
         vy: parent.vy + Math.sin(ejectAng) * 0.55,
         omega: parent.omega * 0.88,
@@ -2143,6 +2156,18 @@
       parent.vy -= Math.sin(ejectAng) * 0.25;
 
       if (recordFx) {
+        st.camShake = Math.min(1, st.camShake + 0.55);
+        const zBase = PHYS.bowlZ(Math.hypot(parent.x, parent.y)) + 0.022;
+        for (let k = 0; k < 18; k++) {
+          const sa = (Math.PI * 2 * k) / 18 + Math.random() * 0.3;
+          const sv = 0.65 + Math.random() * 1.1;
+          st.sparks.push({
+            x: parent.x, y: parent.y, z: zBase,
+            vx: Math.cos(sa) * sv, vy: Math.sin(sa) * sv, vz: 0.65 + Math.random() * 0.95,
+            life: 0.42 + Math.random() * 0.28, maxLife: 0.7,
+            color: k % 2 ? '#fde047' : '#f59e0b'
+          });
+        }
         st.fx.push({ kind: 'split', x: parent.x, y: parent.y, color: '#f59e0b', life: 1.1, text: '⚡ 子彈分身！2打1！' });
       }
     }
@@ -2160,6 +2185,17 @@
         if (b.railCooldown > 0) b.railCooldown -= dt;
         if (b.hitCooldown > 0) b.hitCooldown -= dt;
         if (b.dashBoostTime > 0) b.dashBoostTime -= dt;
+
+        // 3D vertical gravity + floor landing bounce (launch drop, Bullet pop-up, heavy knock-up)
+        if (b.zAir > 0 || b.vz !== 0) {
+          b.vz -= PHYS.G * dt;
+          b.zAir += b.vz * dt;
+          if (b.zAir <= 0) {
+            b.zAir = 0;
+            if (Math.abs(b.vz) > 0.24) b.vz = -b.vz * 0.22;
+            else b.vz = 0;
+          }
+        }
 
         // Stopped sub-unit ("置石" obstacle): stays resting on dish floor, slides slowly if pushed
         if (b.isSubUnit && b.stopped) {
@@ -2193,8 +2229,8 @@
             if (Math.random() < pLatch) {
               b.onRail = true;
               b.dashCount++;
-              if (recordFx) {
-                st.fx.push({ kind: 'dash', x: b.x, y: b.y, color: b.isSubUnit ? '#f59e0b' : (b.team === 0 ? '#38bdf8' : '#fb7185'), life: 0.65, text: b.isSubUnit ? '⚡ 子彈衝刺!' : '⚡ 極限衝刺!' });
+              if (recordFx && !st.fx.some(f => f.kind === 'dash' && f.life > 0.25)) {
+                st.fx.push({ kind: 'dash', x: b.x, y: b.y, color: b.isSubUnit ? '#f59e0b' : (b.team === 0 ? '#38bdf8' : '#fb7185'), life: 0.58, text: b.isSubUnit ? '⚡ 子彈衝刺!' : '⚡ 極限衝刺!' });
               }
             }
           }
@@ -2317,11 +2353,25 @@
                 }
                 b.ko = true;
                 b.koKind = pk.kind;
+                b.vz = pk.kind === 'XTREME' ? 1.55 : 1.15;
+                b.zAir = Math.max(b.zAir, 0.012);
                 st.done = true;
                 st.winner = 1 - b.team;
                 st.finishKind = pk.kind;
                 st.points = pk.pts;
                 if (recordFx) {
+                  st.camShake = Math.min(1, st.camShake + (pk.kind === 'XTREME' ? 0.95 : 0.70));
+                  const zHit = PHYS.bowlZ(rNew) + 0.020;
+                  for (let k = 0; k < 18; k++) {
+                    const sa = aNew + (Math.random() - 0.5) * 1.4;
+                    const sv = 0.7 + Math.random() * 1.3;
+                    st.sparks.push({
+                      x: b.x, y: b.y, z: zHit,
+                      vx: Math.cos(sa) * sv, vy: Math.sin(sa) * sv, vz: 0.7 + Math.random() * 1.2,
+                      life: 0.45 + Math.random() * 0.25, maxLife: 0.7,
+                      color: pk.kind === 'XTREME' ? '#fbbf24' : '#f87171'
+                    });
+                  }
                   st.fx.push({ kind: 'ko', x: b.x, y: b.y, color: pk.kind === 'XTREME' ? '#f59e0b' : '#ef4444', life: 1.2, text: pk.kind === 'XTREME' ? '⚡ 極限擊飛 +3!' : '🚀 擊飛出界 +2!' });
                 }
                 return;
@@ -2470,10 +2520,28 @@
 
             if (recordFx) {
               const heavy = totalJ > 0.075;
+              if (heavy) {
+                st.camShake = Math.min(1, st.camShake + totalJ * 6.5);
+                if (!a.stopped && a.zAir === 0) a.vz = Math.max(a.vz, Math.min(0.45, totalJ * 2.4));
+                if (!b.stopped && b.zAir === 0) b.vz = Math.max(b.vz, Math.min(0.45, totalJ * 2.4));
+              }
+              const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+              const mz = PHYS.bowlZ(Math.hypot(mx, my)) + 0.020;
+              const nSparks = heavy ? 22 : 12;
+              for (let k = 0; k < nSparks; k++) {
+                const sa = Math.random() * Math.PI * 2;
+                const sv = (heavy ? 0.85 : 0.45) + Math.random() * (heavy ? 1.45 : 0.85);
+                st.sparks.push({
+                  x: mx, y: my, z: mz,
+                  vx: Math.cos(sa) * sv, vy: Math.sin(sa) * sv, vz: 0.55 + Math.random() * (heavy ? 1.30 : 0.80),
+                  life: 0.36 + Math.random() * (heavy ? 0.36 : 0.24), maxLife: 0.72,
+                  color: k % 3 === 0 ? '#ffffff' : (heavy ? '#fde047' : '#38bdf8')
+                });
+              }
               st.fx.push({
                 kind: 'spark',
-                x: (a.x + b.x) / 2,
-                y: (a.y + b.y) / 2,
+                x: mx,
+                y: my,
                 power: Math.min(1.6, totalJ * 12),
                 color: heavy ? '#fbbf24' : '#ffffff',
                 life: heavy ? 0.45 : 0.25,
@@ -2503,6 +2571,32 @@
         loser.ko = true;
         loser.koKind = 'BURST';
         if (recordFx) {
+          st.camShake = 1.0;
+          const z0 = PHYS.bowlZ(Math.hypot(loser.x, loser.y));
+          // 3D Burst: launch Blade, Ratchet, and Bit apart in 3D arcs!
+          ['blade', 'ratchet', 'bit'].forEach((part, k) => {
+            const da = (Math.PI * 2 * k) / 3 + Math.random() * 0.7;
+            const spd = 0.65 + Math.random() * 0.65;
+            st.debris.push({
+              kind: part, team: loser.team, radius: loser.spec.radius * (part === 'blade' ? 1 : part === 'ratchet' ? 0.72 : 0.38),
+              x: loser.x, y: loser.y, z: z0 + (part === 'blade' ? 0.022 : part === 'ratchet' ? 0.013 : 0.005),
+              vx: loser.vx * 0.35 + Math.cos(da) * spd,
+              vy: loser.vy * 0.35 + Math.sin(da) * spd,
+              vz: 1.05 + k * 0.28 + Math.random() * 0.35,
+              rot: Math.random() * Math.PI * 2,
+              vrot: (Math.random() < 0.5 ? -1 : 1) * (10 + Math.random() * 8)
+            });
+          });
+          for (let k = 0; k < 24; k++) {
+            const sa = Math.random() * Math.PI * 2;
+            const sv = 0.7 + Math.random() * 1.6;
+            st.sparks.push({
+              x: loser.x, y: loser.y, z: z0 + 0.02,
+              vx: Math.cos(sa) * sv, vy: Math.sin(sa) * sv, vz: 0.7 + Math.random() * 1.4,
+              life: 0.45 + Math.random() * 0.35, maxLife: 0.8,
+              color: k % 2 ? '#fb923c' : '#fde047'
+            });
+          }
           st.fx.push({ kind: 'burst', x: loser.x, y: loser.y, color: '#f97316', life: 1.2, text: '💥 爆裂勝 +2!' });
         }
         return;
@@ -2525,6 +2619,55 @@
         st.winner = b0.omega >= b1.omega ? 0 : 1;
         st.finishKind = 'SPIN';
         st.points = 1;
+      }
+    }
+
+    function stepBattleVisuals(st, dt) {
+      if (!st) return;
+      if (st.camShake > 0) st.camShake = Math.max(0, st.camShake - dt * 3.8);
+      // Step 3D sparks with gravity
+      for (let i = st.sparks.length - 1; i >= 0; i--) {
+        const p = st.sparks[i];
+        p.life -= dt;
+        if (p.life <= 0) { st.sparks.splice(i, 1); continue; }
+        p.vz -= PHYS.G * 0.85 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.z += p.vz * dt;
+        const fl = PHYS.bowlZ(Math.hypot(p.x, p.y));
+        if (p.z < fl) { p.z = fl; p.vz = Math.abs(p.vz) * 0.38; p.vx *= 0.72; p.vy *= 0.72; }
+      }
+      // Step 3D burst debris pieces
+      for (const d of st.debris) {
+        d.vz -= PHYS.G * dt;
+        d.x += d.vx * dt;
+        d.y += d.vy * dt;
+        d.z += d.vz * dt;
+        d.rot += d.vrot * dt;
+        const r = Math.hypot(d.x, d.y);
+        const fl = PHYS.bowlZ(r);
+        if (d.z < fl + 0.004) {
+          d.z = fl + 0.004;
+          d.vz = Math.abs(d.vz) > 0.25 ? -d.vz * 0.32 : 0;
+          d.vx *= 0.84; d.vy *= 0.84; d.vrot *= 0.88;
+        }
+        if (r > PHYS.R_WALL - 0.012) {
+          const nx = d.x / r, ny = d.y / r;
+          d.x = nx * (PHYS.R_WALL - 0.012);
+          d.y = ny * (PHYS.R_WALL - 0.012);
+          d.vx *= -0.45; d.vy *= -0.45;
+        }
+      }
+      // Post-KO pocket fly-out arc animation for the knocked-out Bey
+      if (st.done && (st.finishKind === 'OVER' || st.finishKind === 'XTREME')) {
+        const loser = st.beys[1 - st.winner];
+        if (loser && loser.ko) {
+          loser.vz -= PHYS.G * dt;
+          loser.x += loser.vx * dt * 0.55;
+          loser.y += loser.vy * dt * 0.55;
+          loser.zAir = Math.max(-0.025, loser.zAir + loser.vz * dt);
+          loser.angle += loser.omega * loser.spec.spin * dt * 0.08;
+        }
       }
     }
 
@@ -2567,6 +2710,10 @@
       rule: '3on3',     // '3on3' (official 3-Bey First-to-4) | '1v1'
       round: 0,         // 0-based round index; active slot = round % 3 in 3on3, or 0 in 1v1
       speed: 1,         // 1 | 1.5
+      viewMode: '3d',   // '3d' | '2d'
+      camPreset: 'std', // 'std' | 'low' | 'high'
+      camYaw: 0,        // radians (interactive orbit)
+      camPitch: 0.72,   // radians elevation (0.34..1.22)
       score: [0, 0],
       roundLog: [],
       simStats: null,
@@ -2583,6 +2730,49 @@
     let battleLastTs = 0;
     let battleAccum = 0;
     const battleImgCache = {};
+    const battleOrbit = { active: false, x: 0, y: 0, pid: null };
+
+    function setBattleCamPreset(preset) {
+      battleState.camPreset = preset;
+      battleState.viewMode = '3d';
+      if (preset === 'low') { battleState.camPitch = 0.44; battleState.camYaw = 0; }
+      else if (preset === 'high') { battleState.camPitch = 1.06; battleState.camYaw = 0; }
+      else { battleState.camPitch = 0.72; battleState.camYaw = 0; }
+      render();
+    }
+
+    function bindBattleCanvasOrbit() {
+      const cvs = document.getElementById('battleCanvas');
+      if (!cvs || cvs.dataset.orbitBound) return;
+      cvs.dataset.orbitBound = '1';
+      cvs.style.touchAction = battleState.viewMode === '3d' ? 'none' : 'auto';
+      const onDown = (cx, cy) => {
+        if (battleState.viewMode !== '3d') return;
+        battleOrbit.active = true;
+        battleOrbit.x = cx;
+        battleOrbit.y = cy;
+      };
+      const onMove = (cx, cy) => {
+        if (!battleOrbit.active || battleState.viewMode !== '3d') return;
+        const dx = cx - battleOrbit.x;
+        const dy = cy - battleOrbit.y;
+        battleOrbit.x = cx;
+        battleOrbit.y = cy;
+        battleState.camYaw += dx * 0.010;
+        battleState.camPitch = Math.max(0.32, Math.min(1.24, battleState.camPitch + dy * 0.008));
+        battleState.camPreset = 'custom';
+        if (!battleRunning || battlePaused) drawBattleCanvas();
+      };
+      const onUp = () => { battleOrbit.active = false; };
+      cvs.addEventListener('pointerdown', (e) => {
+        if (battleState.viewMode !== '3d') return;
+        onDown(e.clientX, e.clientY);
+        if (cvs.setPointerCapture) { try { cvs.setPointerCapture(e.pointerId); } catch (err) {} }
+      });
+      cvs.addEventListener('pointermove', (e) => { onMove(e.clientX, e.clientY); });
+      cvs.addEventListener('pointerup', onUp);
+      cvs.addEventListener('pointercancel', onUp);
+    }
 
     function getActiveComboTarget() {
       if (battleState.editTeam !== null) {
@@ -2693,6 +2883,8 @@
       battleSim.roundNum = battleState.round + 1;
       battleSim.combos = [cloneCombo(c1), cloneCombo(c2)];
       battleSim.evs = [ev1, ev2];
+      battleSim.tailLeft = -1;
+      battleSim.scored = false;
       battleSim.fx.push({ kind: 'go', x: 0, y: 0, color: '#fbbf24', life: 0.75, text: '🔥 3-2-1 GO SHOOT!' });
       battleRunning = true;
       battlePaused = false;
@@ -2704,7 +2896,7 @@
     }
 
     function toggleBattlePause() {
-      if (!battleSim || battleSim.done) return;
+      if (!battleSim || (battleSim.done && battleSim.tailLeft <= 0)) return;
       battlePaused = !battlePaused;
       battleLastTs = 0;
       const btn = document.getElementById('btPauseBtn');
@@ -2783,23 +2975,30 @@
       if (!battleLastTs) battleLastTs = ts;
       const elapsed = Math.min(0.05, (ts - battleLastTs) / 1000) * battleState.speed;
       battleLastTs = ts;
-      battleAccum += elapsed;
 
-      let steps = 0;
-      while (battleAccum >= PHYS.DT && steps < 16 && !battleSim.done) {
-        stepBattle(battleSim, PHYS.DT, true);
-        battleAccum -= PHYS.DT;
-        steps++;
+      if (!battleSim.done) {
+        battleAccum += elapsed;
+        let steps = 0;
+        while (battleAccum >= PHYS.DT && steps < 16 && !battleSim.done) {
+          stepBattle(battleSim, PHYS.DT, true);
+          battleAccum -= PHYS.DT;
+          steps++;
+        }
       }
 
+      stepBattleVisuals(battleSim, elapsed);
+
       for (const b of battleSim.beys) {
-        b.trail.push({ x: b.x, y: b.y, dash: b.onRail || b.dashBoostTime > 0 });
+        if (b.ko && b.koKind === 'BURST') continue;
+        const zNow = PHYS.bowlZ(Math.hypot(b.x, b.y)) + (b.zAir || 0) + 0.018;
+        b.trail.push({ x: b.x, y: b.y, z: zNow, dash: b.onRail || b.dashBoostTime > 0 });
         if (b.trail.length > 22) b.trail.shift();
       }
       if (battleSim.subs) {
         for (const u of battleSim.subs) {
           if (u.out || u.stopped) continue;
-          u.trail.push({ x: u.x, y: u.y, dash: true });
+          const zNow = PHYS.bowlZ(Math.hypot(u.x, u.y)) + (u.zAir || 0) + 0.015;
+          u.trail.push({ x: u.x, y: u.y, z: zNow, dash: true });
           if (u.trail.length > 18) u.trail.shift();
         }
       }
@@ -2812,9 +3011,18 @@
       updateBattleHud();
 
       if (battleSim.done) {
+        if (battleSim.tailLeft < 0) {
+          battleSim.tailLeft = (battleSim.finishKind === 'SPIN') ? 0.12 : 0.62;
+        }
+        battleSim.tailLeft -= elapsed;
+        if (battleSim.tailLeft > 0) {
+          battleRaf = requestAnimationFrame(battleLoop);
+          return;
+        }
         battleRunning = false;
         battleRaf = null;
-        if (battleState.rule === '3on3' && battleSim.winner >= 0) {
+        if (!battleSim.scored && battleState.rule === '3on3' && battleSim.winner >= 0) {
+          battleSim.scored = true;
           battleState.score[battleSim.winner] += battleSim.points;
           battleState.roundLog.push({
             round: battleSim.roundNum,
@@ -2866,12 +3074,688 @@
       if (!cvs) return;
       const ctx = cvs.getContext('2d');
       if (!ctx) return;
+      bindBattleCanvasOrbit();
+      if (battleState.viewMode === '3d') {
+        drawBattleCanvas3D(cvs, ctx);
+      } else {
+        drawBattleCanvas2D(cvs, ctx);
+      }
+    }
 
+    function drawBattleCanvas3D(cvs, ctx) {
+      const W = cvs.width;
+      const H = cvs.height;
+      const yaw = battleState.camYaw || 0;
+      const pitch = battleState.camPitch || 0.72;
+      const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+      const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+      const camDist = 0.61;
+      const fov = Math.min(W, H) * 1.24;
+      const shakeAmt = (battleSim && battleSim.camShake > 0) ? battleSim.camShake * 6.5 : 0;
+      const shakeX = shakeAmt ? (Math.random() - 0.5) * 2 * shakeAmt : 0;
+      const shakeY = shakeAmt ? (Math.random() - 0.5) * 2 * shakeAmt : 0;
+      const cx = W * 0.5 + shakeX;
+      const cy = H * 0.535 + shakeY;
+
+      const proj = (x, y, z) => {
+        const rx = x * cosY - y * sinY;
+        const ry = x * sinY + y * cosY;
+        const rz = z - 0.014;
+        const depth = Math.max(0.14, camDist - (ry * cosP + rz * sinP));
+        const sc = fov / depth;
+        return { x: cx + rx * sc, y: cy + (ry * sinP - rz * cosP) * sc, depth, sc, ry };
+      };
+
+      // 1. Arena stage background with overhead tournament spotlight
+      const bg = ctx.createRadialGradient(W * 0.5, H * 0.34, 18, W * 0.5, H * 0.52, W * 0.66);
+      bg.addColorStop(0, '#1e293b');
+      bg.addColorStop(0.55, '#0f172a');
+      bg.addColorStop(1, '#020617');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle arena floor reflection glow under stadium
+      const glowC = proj(0, 0, -0.028);
+      const gFloor = ctx.createRadialGradient(glowC.x, glowC.y, 12, glowC.x, glowC.y, 260);
+      gFloor.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
+      gFloor.addColorStop(0.65, 'rgba(37, 99, 235, 0.08)');
+      gFloor.addColorStop(1, 'rgba(15, 23, 42, 0)');
+      ctx.fillStyle = gFloor;
+      ctx.fillRect(0, 0, W, H);
+
+      // 2. 3D Outer Stadium Pedestal Skirt (z from +0.038 rim down to -0.028 table base)
+      const N_SEG = 64;
+      const rOuterTop = 0.200;
+      const rOuterBot = 0.214;
+      const zRim = 0.038;
+      const zBot = -0.028;
+
+      // Pedestal shadow ellipse
+      ctx.beginPath();
+      for (let i = 0; i <= N_SEG; i++) {
+        const a = (Math.PI * 2 * i) / N_SEG;
+        const p = proj(Math.cos(a) * (rOuterBot + 0.010), Math.sin(a) * (rOuterBot + 0.010), zBot - 0.002);
+        if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.fill();
+
+      // Exterior cylindrical pedestal quads (front-facing quads sorted back-to-front)
+      const skirtQuads = [];
+      for (let i = 0; i < N_SEG; i++) {
+        const a0 = (Math.PI * 2 * i) / N_SEG;
+        const a1 = (Math.PI * 2 * (i + 1)) / N_SEG;
+        const midA = (a0 + a1) * 0.5;
+        const pT0 = proj(Math.cos(a0) * rOuterTop, Math.sin(a0) * rOuterTop, zRim);
+        const pT1 = proj(Math.cos(a1) * rOuterTop, Math.sin(a1) * rOuterTop, zRim);
+        const pB1 = proj(Math.cos(a1) * rOuterBot, Math.sin(a1) * rOuterBot, zBot);
+        const pB0 = proj(Math.cos(a0) * rOuterBot, Math.sin(a0) * rOuterBot, zBot);
+        const depth = (pT0.depth + pT1.depth + pB0.depth + pB1.depth) * 0.25;
+        const light = 0.5 + 0.5 * Math.cos(midA + yaw - 0.9);
+        skirtQuads.push({ pT0, pT1, pB1, pB0, depth, light });
+      }
+      skirtQuads.sort((a, b) => b.depth - a.depth);
+      for (const q of skirtQuads) {
+        ctx.beginPath();
+        ctx.moveTo(q.pT0.x, q.pT0.y);
+        ctx.lineTo(q.pT1.x, q.pT1.y);
+        ctx.lineTo(q.pB1.x, q.pB1.y);
+        ctx.lineTo(q.pB0.x, q.pB0.y);
+        ctx.closePath();
+        const v = Math.round(22 + q.light * 36);
+        const col = `rgb(${v}, ${v + 10}, ${v + 28})`;
+        ctx.fillStyle = col;
+        ctx.fill();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+      }
+
+      // Top dark rim bezel ring (r from R_BOWL to rOuterTop)
+      ctx.beginPath();
+      for (let i = 0; i <= N_SEG; i++) {
+        const a = (Math.PI * 2 * i) / N_SEG;
+        const p = proj(Math.cos(a) * rOuterTop, Math.sin(a) * rOuterTop, zRim);
+        if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = '#1e293b';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // 3. 3D Parabolic Stadium Bowl Surface (concentric depth-lit rings from rim down to center!)
+      const RINGS = [0.180, 0.155, 0.125, 0.092, 0.056, 0.024, 0.0];
+      for (let ri = 0; ri < RINGS.length - 1; ri++) {
+        const rA = RINGS[ri], rB = RINGS[ri + 1];
+        const zA = PHYS.bowlZ(rA), zB = PHYS.bowlZ(rB);
+        const bowlQuads = [];
+        for (let i = 0; i < N_SEG; i++) {
+          const a0 = (Math.PI * 2 * i) / N_SEG;
+          const a1 = (Math.PI * 2 * (i + 1)) / N_SEG;
+          const midA = (a0 + a1) * 0.5;
+          const p0 = proj(Math.cos(a0) * rA, Math.sin(a0) * rA, zA);
+          const p1 = proj(Math.cos(a1) * rA, Math.sin(a1) * rA, zA);
+          const p2 = proj(Math.cos(a1) * rB, Math.sin(a1) * rB, zB);
+          const p3 = proj(Math.cos(a0) * rB, Math.sin(a0) * rB, zB);
+          // Overhead-front-left lighting on concave dish normal
+          const slopeShade = (rA / 0.180) * 26 * (-Math.sin(midA + yaw) * 0.85 - Math.cos(midA + yaw) * 0.3);
+          const baseL = 228 - (rA / 0.180) * 22 + slopeShade;
+          bowlQuads.push({ p0, p1, p2, p3, depth: (p0.depth + p1.depth + p2.depth + p3.depth) * 0.25, lum: Math.max(150, Math.min(250, Math.round(baseL))) });
+        }
+        bowlQuads.sort((a, b) => b.depth - a.depth);
+        for (const q of bowlQuads) {
+          ctx.beginPath();
+          ctx.moveTo(q.p0.x, q.p0.y);
+          ctx.lineTo(q.p1.x, q.p1.y);
+          ctx.lineTo(q.p2.x, q.p2.y);
+          ctx.lineTo(q.p3.x, q.p3.y);
+          ctx.closePath();
+          const col = `rgb(${q.lum - 5}, ${q.lum}, ${Math.min(255, q.lum + 10)})`;
+          ctx.fillStyle = col;
+          ctx.fill();
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 0.85;
+          ctx.stroke();
+        }
+      }
+
+      // 3D Bowl Contour Guide Rings & Center Beyblade X Cross
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.12)';
+      ctx.lineWidth = 1.4;
+      for (const rm of [0.050, 0.105, 0.145, 0.180]) {
+        const zm = PHYS.bowlZ(rm);
+        ctx.beginPath();
+        for (let i = 0; i <= N_SEG; i++) {
+          const a = (Math.PI * 2 * i) / N_SEG;
+          const p = proj(Math.cos(a) * rm, Math.sin(a) * rm, zm);
+          if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+        }
+        ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(37, 99, 235, 0.30)';
+      ctx.lineWidth = 2.6;
+      const x1a = proj(-0.016, -0.016, PHYS.bowlZ(0.022));
+      const x1b = proj(0.016, 0.016, PHYS.bowlZ(0.022));
+      const x2a = proj(0.016, -0.016, PHYS.bowlZ(0.022));
+      const x2b = proj(-0.016, 0.016, PHYS.bowlZ(0.022));
+      ctx.beginPath();
+      ctx.moveTo(x1a.x, x1a.y); ctx.lineTo(x1b.x, x1b.y);
+      ctx.moveTo(x2a.x, x2a.y); ctx.lineTo(x2b.x, x2b.y);
+      ctx.stroke();
+
+      // 4. Connected 3D Recessed Pockets carved cleanly into the rim (Over L, Xtreme Center, Over R)
+      for (const pk of PHYS.POCKETS) {
+        const isX = pk.kind === 'XTREME';
+        const segs = 12;
+        const rIn = 0.172, rOut = 0.198;
+        const zIn = PHYS.bowlZ(rIn) + 0.001;
+        const zPit = zRim - 0.013; // Cleanly recessed inside rim thickness (no detachment!)
+
+        // Recessed trough floor
+        ctx.beginPath();
+        for (let i = 0; i <= segs; i++) {
+          const a = pk.a0 + (pk.a1 - pk.a0) * (i / segs);
+          const p = proj(Math.cos(a) * rOut, Math.sin(a) * rOut, zPit);
+          if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+        }
+        for (let i = segs; i >= 0; i--) {
+          const a = pk.a0 + (pk.a1 - pk.a0) * (i / segs);
+          const p = proj(Math.cos(a) * rIn, Math.sin(a) * rIn, zPit);
+          ctx.lineTo(p.x, p.y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = isX ? '#451a03' : '#450a0a';
+        ctx.fill();
+
+        // Inner drop wall (bowl lip -> pit floor)
+        ctx.beginPath();
+        for (let i = 0; i <= segs; i++) {
+          const a = pk.a0 + (pk.a1 - pk.a0) * (i / segs);
+          const p = proj(Math.cos(a) * rIn, Math.sin(a) * rIn, zIn);
+          if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+        }
+        for (let i = segs; i >= 0; i--) {
+          const a = pk.a0 + (pk.a1 - pk.a0) * (i / segs);
+          const p = proj(Math.cos(a) * rIn, Math.sin(a) * rIn, zPit);
+          ctx.lineTo(p.x, p.y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = isX ? '#92400e' : '#991b1b';
+        ctx.fill();
+
+        // Side drop walls connecting rim lip down to pit floor
+        for (const ea of [pk.a0, pk.a1]) {
+          const pIT = proj(Math.cos(ea) * rIn, Math.sin(ea) * rIn, zIn);
+          const pOT = proj(Math.cos(ea) * rOut, Math.sin(ea) * rOut, zRim + 0.002);
+          const pOB = proj(Math.cos(ea) * rOut, Math.sin(ea) * rOut, zPit);
+          const pIB = proj(Math.cos(ea) * rIn, Math.sin(ea) * rIn, zPit);
+          ctx.beginPath();
+          ctx.moveTo(pIT.x, pIT.y); ctx.lineTo(pOT.x, pOT.y); ctx.lineTo(pOB.x, pOB.y); ctx.lineTo(pIB.x, pIB.y);
+          ctx.closePath();
+          ctx.fillStyle = isX ? '#b45309' : '#b91c1c';
+          ctx.fill();
+        }
+
+        // Glowing top pocket rim border around the mouth
+        ctx.beginPath();
+        for (let i = 0; i <= segs; i++) {
+          const a = pk.a0 + (pk.a1 - pk.a0) * (i / segs);
+          const p = proj(Math.cos(a) * rOut, Math.sin(a) * rOut, zRim + 0.002);
+          if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+        }
+        for (let i = segs; i >= 0; i--) {
+          const a = pk.a0 + (pk.a1 - pk.a0) * (i / segs);
+          const p = proj(Math.cos(a) * rIn, Math.sin(a) * rIn, zIn + 0.001);
+          ctx.lineTo(p.x, p.y);
+        }
+        ctx.closePath();
+        ctx.strokeStyle = isX ? '#fbbf24' : '#f87171';
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+
+        const midA = (pk.a0 + pk.a1) * 0.5;
+        const lbl = proj(Math.cos(midA) * 0.186, Math.sin(midA) * 0.186, zRim + 0.005);
+        ctx.save();
+        ctx.font = '900 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.92)';
+        ctx.strokeText(isX ? '⚡極限+3' : '出界+2', lbl.x, lbl.y);
+        ctx.fillStyle = isX ? '#fde047' : '#fecaca';
+        ctx.fillText(isX ? '⚡極限+3' : '出界+2', lbl.x, lbl.y);
+        ctx.restore();
+      }
+
+      // 5. 3D Extruded Xtreme Line Gear Rail with 38 physical 3D teeth!
+      const anyOnRail = battleSim && (battleSim.beys.some(b => b.onRail) || (battleSim.subs && battleSim.subs.some(u => !u.out && u.onRail)));
+      const railSegs = 38;
+      const zRailBase = PHYS.bowlZ(PHYS.R_RAIL);
+      const zRailTop = zRailBase + 0.010;
+      const railWallColor = anyOnRail ? '#f59e0b' : '#0284c7';
+      const railTopColor = anyOnRail ? '#fde047' : '#38bdf8';
+
+      // Extruded vertical rail ribbon wall
+      for (let i = 0; i < railSegs; i++) {
+        const a0 = PHYS.RAIL_MIN_A + (PHYS.RAIL_MAX_A - PHYS.RAIL_MIN_A) * (i / railSegs);
+        const a1 = PHYS.RAIL_MIN_A + (PHYS.RAIL_MAX_A - PHYS.RAIL_MIN_A) * ((i + 1) / railSegs);
+        const b0 = proj(Math.cos(a0) * PHYS.R_RAIL, Math.sin(a0) * PHYS.R_RAIL, zRailBase);
+        const b1 = proj(Math.cos(a1) * PHYS.R_RAIL, Math.sin(a1) * PHYS.R_RAIL, zRailBase);
+        const t1 = proj(Math.cos(a1) * PHYS.R_RAIL, Math.sin(a1) * PHYS.R_RAIL, zRailTop);
+        const t0 = proj(Math.cos(a0) * PHYS.R_RAIL, Math.sin(a0) * PHYS.R_RAIL, zRailTop);
+        ctx.beginPath();
+        ctx.moveTo(b0.x, b0.y); ctx.lineTo(b1.x, b1.y); ctx.lineTo(t1.x, t1.y); ctx.lineTo(t0.x, t0.y);
+        ctx.closePath();
+        ctx.fillStyle = i % 2 === 0 ? railWallColor : (anyOnRail ? '#d97706' : '#0369a1');
+        ctx.fill();
+      }
+      // Top glowing gear track edge & 3D teeth
+      ctx.beginPath();
+      for (let i = 0; i <= railSegs; i++) {
+        const a = PHYS.RAIL_MIN_A + (PHYS.RAIL_MAX_A - PHYS.RAIL_MIN_A) * (i / railSegs);
+        const p = proj(Math.cos(a) * PHYS.R_RAIL, Math.sin(a) * PHYS.R_RAIL, zRailTop);
+        if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+      }
+      ctx.strokeStyle = railTopColor;
+      ctx.lineWidth = anyOnRail ? 4.5 : 3.2;
+      ctx.stroke();
+
+      ctx.strokeStyle = anyOnRail ? '#ffffff' : '#bae6fd';
+      ctx.lineWidth = 1.8;
+      for (let i = 0; i <= railSegs; i++) {
+        const a = PHYS.RAIL_MIN_A + (PHYS.RAIL_MAX_A - PHYS.RAIL_MIN_A) * (i / railSegs);
+        const pIn = proj(Math.cos(a) * (PHYS.R_RAIL - 0.005), Math.sin(a) * (PHYS.R_RAIL - 0.005), zRailTop);
+        const pOut = proj(Math.cos(a) * (PHYS.R_RAIL + 0.003), Math.sin(a) * (PHYS.R_RAIL + 0.003), zRailTop);
+        ctx.beginPath();
+        ctx.moveTo(pIn.x, pIn.y); ctx.lineTo(pOut.x, pOut.y);
+        ctx.stroke();
+      }
+
+      // 6. Back Half of Translucent BX-10 Clear Shroud Dome (behind Beys)
+      const drawShroudHalf = (isFront) => {
+        const zDomeTop = 0.074;
+        const rDomeTop = 0.186;
+        for (let i = 0; i < N_SEG; i++) {
+          const a0 = (Math.PI * 2 * i) / N_SEG;
+          const a1 = (Math.PI * 2 * (i + 1)) / N_SEG;
+          const midA = (a0 + a1) * 0.5;
+          const ry = Math.cos(midA) * sinY + Math.sin(midA) * cosY;
+          if (isFront ? ry < 0 : ry >= 0) continue;
+          // Leave clear open viewing gap at front lower-center lip like real BX-10 stadium
+          const pB0 = proj(Math.cos(a0) * rOuterTop, Math.sin(a0) * rOuterTop, zRim);
+          const pB1 = proj(Math.cos(a1) * rOuterTop, Math.sin(a1) * rOuterTop, zRim);
+          const pT1 = proj(Math.cos(a1) * rDomeTop, Math.sin(a1) * rDomeTop, isFront ? zRim + 0.018 : zDomeTop);
+          const pT0 = proj(Math.cos(a0) * rDomeTop, Math.sin(a0) * rDomeTop, isFront ? zRim + 0.018 : zDomeTop);
+          ctx.beginPath();
+          ctx.moveTo(pB0.x, pB0.y); ctx.lineTo(pB1.x, pB1.y); ctx.lineTo(pT1.x, pT1.y); ctx.lineTo(pT0.x, pT0.y);
+          ctx.closePath();
+          ctx.fillStyle = isFront ? 'rgba(186, 230, 253, 0.09)' : 'rgba(186, 230, 253, 0.14)';
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(pT0.x, pT0.y); ctx.lineTo(pT1.x, pT1.y);
+          ctx.strokeStyle = isFront ? 'rgba(224, 242, 254, 0.24)' : 'rgba(224, 242, 254, 0.42)';
+          ctx.lineWidth = isFront ? 1.5 : 2.2;
+          ctx.stroke();
+        }
+      };
+      drawShroudHalf(false);
+
+      // Helper: draw 3D horizontal/tilted ellipse disc at (cx3, cy3, cz3) along normal N
+      const draw3DDisc = (x, y, z, radiusM, N, fillStyle, strokeStyle, lineW) => {
+        const pC = proj(x, y, z);
+        const uLen = Math.hypot(1, -N.x / N.z);
+        const ux3 = 1 / uLen, uy3 = 0, uz3 = (-N.x / N.z) / uLen;
+        const vx3 = N.y * uz3 - N.z * uy3;
+        const vy3 = N.z * ux3 - N.x * uz3;
+        const vz3 = N.x * uy3 - N.y * ux3;
+        const pU = proj(x + ux3 * radiusM, y + uy3 * radiusM, z + uz3 * radiusM);
+        const pV = proj(x + vx3 * radiusM, y + vy3 * radiusM, z + vz3 * radiusM);
+        ctx.save();
+        ctx.transform(pU.x - pC.x, pU.y - pC.y, pV.x - pC.x, pV.y - pC.y, pC.x, pC.y);
+        ctx.beginPath();
+        ctx.arc(0, 0, 1, 0, Math.PI * 2);
+        if (fillStyle) { ctx.fillStyle = fillStyle; ctx.fill(); }
+        if (strokeStyle) {
+          ctx.strokeStyle = strokeStyle;
+          ctx.lineWidth = (lineW || 1.5) / Math.max(8, Math.hypot(pU.x - pC.x, pU.y - pC.y));
+          ctx.stroke();
+        }
+        ctx.restore();
+      };
+
+      // Helper: draw real official Beyblade photo projected onto tilted 3D spinning disk!
+      const draw3DTopTexture = (x, y, z, radiusM, angle, N, ev, teamIdx, isSub, rpm) => {
+        const pC = proj(x, y, z);
+        const uLen = Math.hypot(1, -N.x / N.z);
+        const u0x = 1 / uLen, u0y = 0, u0z = (-N.x / N.z) / uLen;
+        const v0x = N.y * u0z - N.z * u0y;
+        const v0y = N.z * u0x - N.x * u0z;
+        const v0z = N.x * u0y - N.y * u0x;
+        const ca = Math.cos(angle), sa = Math.sin(angle);
+        const ux = u0x * ca + v0x * sa, uy = u0y * ca + v0y * sa, uz = u0z * ca + v0z * sa;
+        const vx = -u0x * sa + v0x * ca, vy = -u0y * sa + v0y * ca, vz = -u0z * sa + v0z * ca;
+        const pU = proj(x + ux * radiusM, y + uy * radiusM, z + uz * radiusM);
+        const pV = proj(x + vx * radiusM, y + vy * radiusM, z + vz * radiusM);
+        const teamColor = teamIdx === 0 ? '#2563eb' : '#e11d48';
+
+        ctx.save();
+        ctx.transform(pU.x - pC.x, pU.y - pC.y, pV.x - pC.x, pV.y - pC.y, pC.x, pC.y);
+        ctx.beginPath();
+        ctx.arc(0, 0, 1, 0, Math.PI * 2);
+        ctx.clip();
+
+        ctx.fillStyle = isSub ? '#fef3c7' : (teamIdx === 0 ? '#dbeafe' : '#ffe4e6');
+        ctx.fillRect(-1, -1, 2, 2);
+
+        if (ev.cx) {
+          const imA = getBattleImg(ev.cx.assist.id);
+          const imM = getBattleImg(ev.cx.main.id);
+          const imC = getBattleImg(ev.cx.chip.id);
+          if (imA && imA.complete && imA.naturalWidth) ctx.drawImage(imA, -0.94, -0.94, 1.88, 1.88);
+          if (imM && imM.complete && imM.naturalWidth) ctx.drawImage(imM, -1, -1, 2, 2);
+          if (imC && imC.complete && imC.naturalWidth) ctx.drawImage(imC, -0.42, -0.42, 0.84, 0.84);
+        } else {
+          const im = getBattleImg(ev.blade?.id);
+          if (im && im.complete && im.naturalWidth) {
+            ctx.drawImage(im, -1, -1, 2, 2);
+          } else {
+            ctx.fillStyle = teamColor;
+            ctx.beginPath(); ctx.arc(0, 0, 0.72, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        // High-RPM glossy spin-blur ring highlight
+        if (rpm > 3200) {
+          const spinAlpha = Math.min(0.42, (rpm - 3200) / 14000);
+          ctx.beginPath();
+          ctx.arc(0, 0, 0.86, 0, Math.PI * 2);
+          ctx.strokeStyle = isSub ? `rgba(251, 191, 36, ${spinAlpha + 0.15})` : `rgba(255, 255, 255, ${spinAlpha})`;
+          ctx.lineWidth = 0.18;
+          ctx.stroke();
+        }
+        ctx.restore();
+      };
+
+      // Helper: draw full 3D Multi-Layer Beyblade (Shadow -> Bit -> Ratchet -> Metal Stack -> Top Texture -> Split Upper Layer -> Badge)
+      const drawBey3D = (item) => {
+        const { x, y, zAir, radius, angle, teamIdx, ev, spec, opts } = item;
+        const rPos = Math.hypot(x, y);
+        const zFloor = PHYS.bowlZ(rPos);
+        const zBase = zFloor + (zAir || 0);
+        const teamColor = teamIdx === 0 ? '#2563eb' : '#e11d48';
+        const glowColor = opts.isSub ? '#f59e0b' : (opts.dash ? '#f59e0b' : (teamIdx === 0 ? '#38bdf8' : '#fb7185'));
+        const rpm = opts.rpm || 0;
+
+        // 3D Tilt Normal: leans naturally into bowl slope + gyroscopic wobble precession!
+        let tx = 0, ty = 0;
+        if (rPos > 0.01) {
+          const slopeTilt = Math.min(0.22, (rPos / 0.180) * 0.19);
+          tx = -(x / rPos) * slopeTilt;
+          ty = -(y / rPos) * slopeTilt;
+        }
+        if (opts.wobble > 0) {
+          const wa = (battleSim ? battleSim.t : 0) * 18 + teamIdx * 2.1;
+          tx += Math.cos(wa) * opts.wobble * 0.34;
+          ty += Math.sin(wa) * opts.wobble * 0.34;
+        }
+        if (opts.stopped) { tx += 0.28; ty += 0.15; }
+        const nLen = Math.hypot(tx, ty, 1);
+        const N = { x: tx / nLen, y: ty / nLen, z: 1 / nLen };
+
+        // 3D Trail Ribbon
+        if (opts.trail && opts.trail.length > 1) {
+          for (let i = 1; i < opts.trail.length; i++) {
+            const p0 = opts.trail[i - 1], p1 = opts.trail[i];
+            const s0 = proj(p0.x, p0.y, p0.z ?? (PHYS.bowlZ(Math.hypot(p0.x, p0.y)) + 0.016));
+            const s1 = proj(p1.x, p1.y, p1.z ?? (PHYS.bowlZ(Math.hypot(p1.x, p1.y)) + 0.016));
+            const alpha = (i / opts.trail.length) * (opts.isSub ? 0.68 : (p1.dash ? 0.85 : 0.30));
+            ctx.beginPath();
+            ctx.moveTo(s0.x, s0.y);
+            ctx.lineTo(s1.x, s1.y);
+            ctx.strokeStyle = (opts.isSub || p1.dash) ? `rgba(251, 191, 36, ${alpha})` : (teamIdx === 0 ? `rgba(56, 189, 248, ${alpha})` : `rgba(251, 113, 133, ${alpha})`);
+            ctx.lineWidth = p1.dash ? 5.5 : 3.2;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+          }
+        }
+
+        // 1. Soft 3D ground shadow projected on bowl surface
+        const airScale = Math.max(0.55, 1 - (zAir || 0) * 3.5);
+        draw3DDisc(x, y, zFloor + 0.001, radius * 1.06 * airScale, { x: 0, y: 0, z: 1 }, `rgba(2, 6, 23, ${(0.34 * airScale).toFixed(2)})`, null, 0);
+
+        ctx.save();
+        if (opts.stopped) ctx.globalAlpha = 0.72;
+
+        // Height scaling by real part spec (60/70/80mm) — slightly exaggerated vertically for vivid 3D read!
+        const hRatchet = opts.isSub ? 0.005 : (0.0075 + Math.max(0, ((spec?.heightMm || 6.0) - 5.5) * 0.0020));
+        const zBitTop = zBase + (opts.isSub ? 0.008 : 0.0135);
+        const zRatTop = zBitTop + hRatchet;
+        const zBladeBot = zRatTop + 0.0012;
+        const bladeThick = opts.isSub ? 0.0080 : 0.0095;
+
+        const ptAlong = (h) => ({ x: x + N.x * h, y: y + N.y * h, z: zBase + N.z * h });
+
+        // 2. 3D Bit Tip (vivid cone/cylinder touching stadium floor)
+        const bitColors = { ATK: '#2563eb', STA: '#10b981', DEF: '#f97316', BAL: '#8b5cf6' };
+        const bitCol = opts.isSub ? '#d97706' : (bitColors[spec?.bitType] || '#64748b');
+        const pTip = proj(x, y, zBase + 0.001);
+        const pShaft = ptAlong(zBitTop - zBase);
+        const pShaftS = proj(pShaft.x, pShaft.y, pShaft.z);
+        const shaftR = Math.max(5.0, radius * 0.30 * pShaftS.sc);
+        ctx.beginPath();
+        ctx.moveTo(pTip.x, pTip.y);
+        ctx.lineTo(pShaftS.x - shaftR, pShaftS.y);
+        ctx.lineTo(pShaftS.x + shaftR, pShaftS.y);
+        ctx.closePath();
+        ctx.fillStyle = bitCol;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        // 3. 3D Ratchet Ring (or chunky metallic integrated housing for UX-19~22)
+        if (!opts.isSub) {
+          const rRat = radius * (spec?.isIntegrated ? 0.80 : 0.72);
+          const ratCol = spec?.isIntegrated ? '#475569' : (teamIdx === 0 ? '#1d4ed8' : '#be123c');
+          for (let s = 0; s < 3; s++) {
+            const h = (zBitTop - zBase) + (hRatchet * s) / 2.5;
+            const c = ptAlong(h);
+            draw3DDisc(c.x, c.y, c.z, rRat, N, s === 2 ? (spec?.isIntegrated ? '#94a3b8' : (teamIdx === 0 ? '#60a5fa' : '#fb7185')) : ratCol, 'rgba(15,23,42,0.55)', 1);
+          }
+        }
+
+        // 4. 3D Extruded Metal Blade Stack (5 metallic layers -> real die-cast thickness!)
+        const slices = 5;
+        for (let s = 0; s < slices; s++) {
+          const frac = s / (slices - 1);
+          const h = (zBladeBot - zBase) + bladeThick * frac;
+          const c = ptAlong(h);
+          const rSlice = radius * (0.94 + 0.06 * Math.sin(frac * Math.PI));
+          const shade = Math.round(135 + frac * 95);
+          const metalFill = opts.isSub ? `rgb(${Math.min(255, shade + 25)}, ${Math.round(shade * 0.85)}, ${Math.round(shade * 0.35)})` : `rgb(${shade}, ${shade + 8}, ${Math.min(255, shade + 22)})`;
+          draw3DDisc(c.x, c.y, c.z, rSlice, N, metalFill, s === slices - 1 ? glowColor : 'rgba(15,23,42,0.35)', s === slices - 1 ? 2.4 : 0.8);
+        }
+
+        // 5. Real Official Beyblade Top Photo projected in 3D!
+        let topH = (zBladeBot - zBase) + bladeThick + 0.0008;
+        const cTop = ptAlong(topH);
+        draw3DTopTexture(cTop.x, cTop.y, cTop.z, radius * 0.98, angle, N, ev, teamIdx, opts.isSub, rpm);
+
+        // Glowing rim ring around spinning blade
+        if (opts.dash || opts.isSub) {
+          draw3DDisc(cTop.x, cTop.y, cTop.z + 0.0005, radius * 1.08, N, null, glowColor, 2.8);
+        }
+
+        // 6. UX-19 子彈獅鷲 BEFORE Split: render visible SECOND stacked upper Bullet layer (+8mm higher!)
+        if (spec?.splitGimmick && !opts.hasSplit) {
+          const splitSeamH = topH + 0.0025;
+          const cSeam = ptAlong(splitSeamH);
+          draw3DDisc(cSeam.x, cSeam.y, cSeam.z, radius * 0.92, N, '#d97706', '#fde047', 1.8);
+          for (let s = 1; s <= 3; s++) {
+            const cU = ptAlong(splitSeamH + s * 0.0022);
+            draw3DDisc(cU.x, cU.y, cU.z, radius * 0.93, N, s === 3 ? '#f59e0b' : '#b45309', '#fef08a', 1.2);
+          }
+          topH = splitSeamH + 0.0074;
+          const cBulletTop = ptAlong(topH);
+          draw3DTopTexture(cBulletTop.x, cBulletTop.y, cBulletTop.z, radius * 0.92, angle, N, ev, teamIdx, false, rpm);
+        }
+
+        ctx.restore();
+
+        // 7. 3D Floating Team Tag Pill hovering above the Bey
+        const cTag = ptAlong(topH + 0.018);
+        const pTag = proj(cTag.x, cTag.y, cTag.z);
+        const badgeText = opts.isSub ? (opts.stopped ? '停' : '子') : (opts.hasSplit ? (teamIdx === 0 ? '藍本' : '紅本') : (teamIdx === 0 ? '藍' : '紅'));
+        const pillW = badgeText.length > 1 ? 28 : 20;
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(pTag.x - pillW / 2, pTag.y - 11, pillW, 16, 8) : ctx.rect(pTag.x - pillW / 2, pTag.y - 11, pillW, 16);
+        ctx.fillStyle = opts.isSub ? (opts.stopped ? '#64748b' : '#d97706') : teamColor;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(badgeText, pTag.x, pTag.y + 0.5);
+        ctx.restore();
+      };
+
+      // 7. Depth-Sorted 3D Entities (Beys + Split Bullets + Burst Debris)
+      const renderItems = [];
+      if (battleSim) {
+        battleSim.beys.forEach((b, i) => {
+          if (b.ko && b.koKind === 'BURST') return; // Replaced by 3D flying Burst debris pieces!
+          const pD = proj(b.x, b.y, PHYS.bowlZ(Math.hypot(b.x, b.y)) + (b.zAir || 0));
+          renderItems.push({
+            kind: 'bey', depth: pD.depth,
+            x: b.x, y: b.y, zAir: b.zAir || 0, radius: b.spec.radius, angle: b.angle,
+            teamIdx: i, ev: battleSim.evs[i], spec: b.spec,
+            opts: {
+              trail: b.trail, dash: b.onRail || b.dashBoostTime > 0,
+              wobble: b.wobble, hasSplit: b.hasSplit, rpm: b.omega * PHYS.RAD_TO_RPM
+            }
+          });
+        });
+        if (battleSim.subs) {
+          for (const u of battleSim.subs) {
+            if (u.out) continue;
+            const pD = proj(u.x, u.y, PHYS.bowlZ(Math.hypot(u.x, u.y)) + (u.zAir || 0));
+            renderItems.push({
+              kind: 'bey', depth: pD.depth,
+              x: u.x, y: u.y, zAir: u.zAir || 0, radius: u.spec.radius, angle: u.angle,
+              teamIdx: u.team, ev: battleSim.evs[u.team], spec: u.spec,
+              opts: {
+                trail: u.trail, dash: !u.stopped && (u.onRail || u.dashBoostTime > 0),
+                isSub: true, stopped: u.stopped, wobble: u.wobble, rpm: u.omega * PHYS.RAD_TO_RPM
+              }
+            });
+          }
+        }
+        if (battleSim.debris) {
+          for (const d of battleSim.debris) {
+            const pD = proj(d.x, d.y, d.z);
+            renderItems.push({ kind: 'debris', depth: pD.depth, d });
+          }
+        }
+      } else {
+        const c1 = getBattleCombo(0), c2 = getBattleCombo(1);
+        const ev1 = evalCombo(c1), ev2 = evalCombo(c2);
+        const sp1 = getPhysicsSpec(c1, ev1), sp2 = getPhysicsSpec(c2, ev2);
+        const p1 = proj(-0.082, 0, PHYS.bowlZ(0.082));
+        const p2 = proj(0.082, 0, PHYS.bowlZ(0.082));
+        renderItems.push({ kind: 'bey', depth: p1.depth, x: -0.082, y: 0, zAir: 0, radius: sp1.radius, angle: 0.4, teamIdx: 0, ev: ev1, spec: sp1, opts: { rpm: 0 } });
+        renderItems.push({ kind: 'bey', depth: p2.depth, x: 0.082, y: 0, zAir: 0, radius: sp2.radius, angle: -0.4, teamIdx: 1, ev: ev2, spec: sp2, opts: { rpm: 0 } });
+      }
+
+      renderItems.sort((a, b) => b.depth - a.depth);
+      for (const it of renderItems) {
+        if (it.kind === 'bey') {
+          drawBey3D(it);
+        } else if (it.kind === 'debris') {
+          const d = it.d;
+          const ev = battleSim.evs[d.team];
+          const tiltN = { x: Math.cos(d.rot) * 0.45, y: Math.sin(d.rot) * 0.45, z: 0.85 };
+          const nL = Math.hypot(tiltN.x, tiltN.y, tiltN.z);
+          tiltN.x /= nL; tiltN.y /= nL; tiltN.z /= nL;
+          if (d.kind === 'blade') {
+            draw3DDisc(d.x, d.y, d.z - 0.003, d.radius, tiltN, '#94a3b8', '#f97316', 2);
+            draw3DTopTexture(d.x, d.y, d.z, d.radius, d.rot, tiltN, ev, d.team, false, 0);
+          } else if (d.kind === 'ratchet') {
+            draw3DDisc(d.x, d.y, d.z, d.radius, tiltN, d.team === 0 ? '#3b82f6' : '#f43f5e', '#ffffff', 1.6);
+          } else {
+            draw3DDisc(d.x, d.y, d.z, d.radius, tiltN, '#fbbf24', '#ffffff', 1.4);
+          }
+        }
+      }
+
+      // 8. 3D Gravity Sparks
+      if (battleSim && battleSim.sparks) {
+        for (const sp of battleSim.sparks) {
+          const pHead = proj(sp.x, sp.y, sp.z);
+          const pTail = proj(sp.x - sp.vx * 0.018, sp.y - sp.vy * 0.018, sp.z - sp.vz * 0.018);
+          const alpha = Math.max(0, Math.min(1, sp.life / sp.maxLife));
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.beginPath();
+          ctx.moveTo(pTail.x, pTail.y);
+          ctx.lineTo(pHead.x, pHead.y);
+          ctx.strokeStyle = sp.color;
+          ctx.lineWidth = 3.2 * alpha + 1;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // 9. Front translucent stadium cover lip
+      drawShroudHalf(true);
+
+      // 10. 3D Impact Shockwaves & Floating Callout Texts
+      if (battleSim && battleSim.fx) {
+        for (const f of battleSim.fx) {
+          const zF = PHYS.bowlZ(Math.hypot(f.x, f.y)) + 0.024;
+          const pf = proj(f.x, f.y, zF);
+          const alpha = Math.max(0, Math.min(1, f.life * 2));
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          if (f.kind === 'spark' || f.kind === 'burst' || f.kind === 'split') {
+            const dur = f.kind === 'split' ? 0.9 : (f.kind === 'burst' ? 0.65 : 0.40);
+            const prog = 1 - Math.min(1, f.life / dur);
+            const rWorld = prog * (f.kind === 'split' ? 0.068 : (f.kind === 'burst' ? 0.062 : 0.036)) + 0.012;
+            draw3DDisc(f.x, f.y, zF, rWorld, { x: 0, y: 0, z: 1 }, null, f.color, f.kind === 'spark' ? 3 : 5);
+          }
+          if (f.text) {
+            ctx.font = f.kind === 'go' ? '900 26px sans-serif' : '900 16px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.lineWidth = 4.5;
+            ctx.strokeStyle = 'rgba(2, 6, 23, 0.90)';
+            const ty = f.kind === 'go' ? H * 0.46 : Math.max(38, Math.min(H - 26, pf.y - 26));
+            const tx = f.kind === 'go' ? W * 0.5 : Math.max(85, Math.min(W - 85, pf.x));
+            ctx.strokeText(f.text, tx, ty);
+            ctx.fillStyle = f.color;
+            ctx.fillText(f.text, tx, ty);
+          }
+          ctx.restore();
+        }
+      }
+
+      // Bottom HUD watermark
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.55)';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('BX-10 3D 物理競技場 · Ø 360mm · 可拖曳旋轉視角', W * 0.5, H - 8);
+    }
+
+    function drawBattleCanvas2D(cvs, ctx) {
       const W = cvs.width;
       const H = cvs.height;
       const cx = W / 2;
       const cy = H / 2;
-      const scale = (W * 0.445) / PHYS.R_BOWL;
+      const scale = (Math.min(W, H) * 0.445) / PHYS.R_BOWL;
       const toPx = (m) => m * scale;
 
       ctx.clearRect(0, 0, W, H);
@@ -3466,14 +4350,28 @@
             ${renderActiveTelemetry(1, ev2, sp2)}
           </div>
 
-          <!-- Live 360mm Xtreme Stadium Canvas -->
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-3 sm:p-4 space-y-3">
-            <div id="btTimer" class="text-center text-xs font-mono font-bold text-[var(--muted-foreground)]">
-              ${battleSim ? `第 ${battleSim.roundNum} 場（#${battleSim.slot + 1}）· ${battleSim.t.toFixed(1)} 秒 · 撞擊 ${battleSim.hits} 次` : (is3on3 ? `官方 3對3 正式賽（第 ${battleState.round + 1} 場：藍#${slot + 1} vs 紅#${slot + 1}）· 先拿 4 分勝` : '官方極限盤 360mm · 240Hz 物理')}
+          <!-- Live 360mm Xtreme Stadium Canvas (3D Perspective + 2D Top-Down) -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-3 sm:p-4 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="inline-flex bg-[var(--background)] p-1 rounded-2xl border border-[var(--border)] gap-1 text-xs">
+                <button type="button" data-action="setBattleView" data-val="3d" class="min-h-[32px] px-3 rounded-xl font-black ${battleState.viewMode === '3d' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">🎬 3D 立體</button>
+                <button type="button" data-action="setBattleView" data-val="2d" class="min-h-[32px] px-3 rounded-xl font-black ${battleState.viewMode === '2d' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">🧭 2D 俯視</button>
+              </div>
+              ${battleState.viewMode === '3d' ? `
+                <div class="inline-flex bg-[var(--background)] p-1 rounded-2xl border border-[var(--border)] gap-1 text-[11px]">
+                  <button type="button" data-action="setBattleCam" data-val="std" class="min-h-[30px] px-2.5 rounded-xl font-black ${battleState.camPreset === 'std' ? 'bg-amber-500 text-white' : 'text-[var(--muted-foreground)]'}">🎥 標準</button>
+                  <button type="button" data-action="setBattleCam" data-val="low" class="min-h-[30px] px-2.5 rounded-xl font-black ${battleState.camPreset === 'low' ? 'bg-amber-500 text-white' : 'text-[var(--muted-foreground)]'}">🔥 低角</button>
+                  <button type="button" data-action="setBattleCam" data-val="high" class="min-h-[30px] px-2.5 rounded-xl font-black ${battleState.camPreset === 'high' ? 'bg-amber-500 text-white' : 'text-[var(--muted-foreground)]'}">🦅 高角</button>
+                </div>
+              ` : ''}
             </div>
 
-            <div class="relative max-w-[440px] mx-auto w-full">
-              <canvas id="battleCanvas" width="520" height="520" class="w-full aspect-square block rounded-3xl"></canvas>
+            <div id="btTimer" class="text-center text-xs font-mono font-bold text-[var(--muted-foreground)]">
+              ${battleSim ? `第 ${battleSim.roundNum} 場（#${battleSim.slot + 1}）· ${battleSim.t.toFixed(1)} 秒 · 撞擊 ${battleSim.hits} 次` : (is3on3 ? `官方 3對3 正式賽（第 ${battleState.round + 1} 場：藍#${slot + 1} vs 紅#${slot + 1}）· 先拿 4 分勝` : '官方極限盤 360mm · 240Hz 3D 物理')}
+            </div>
+
+            <div class="relative ${battleState.viewMode === '3d' ? 'max-w-[560px]' : 'max-w-[440px]'} mx-auto w-full">
+              <canvas id="battleCanvas" width="${battleState.viewMode === '3d' ? 640 : 520}" height="520" class="w-full ${battleState.viewMode === '3d' ? 'aspect-[16/13] cursor-grab active:cursor-grabbing' : 'aspect-square'} block rounded-3xl select-none"></canvas>
             </div>
 
             ${battleSim && battleSim.done ? `
@@ -3662,6 +4560,13 @@
         case 'setBattleSpeed':
           battleState.speed = Number(val) || 1;
           render();
+          break;
+        case 'setBattleView':
+          battleState.viewMode = val === '2d' ? '2d' : '3d';
+          render();
+          break;
+        case 'setBattleCam':
+          setBattleCamPreset(val);
           break;
         case 'syncBlueDeck': syncBlueFromMyDeck(); break;
         case 'randBattleDeck': randomizeBattleDeck(Number(val)); break;
