@@ -2278,7 +2278,7 @@
 
     function createBattleState(spec1, spec2, launchOpts) {
       const opts = launchOpts || {};
-      const rpm1 = opts.blueRpm ? Math.max(5800, Math.min(10800, Math.round(opts.blueRpm))) : Math.round(6800 + Math.random() * 3400);
+      const rpm1 = opts.blueRpm ? Math.max(5200, Math.min(11200, Math.round(opts.blueRpm))) : Math.round(6800 + Math.random() * 3400);
       const rpm2 = Math.round(6800 + Math.random() * 3400);
 
       const mkBey = (spec, side, rpm, style) => {
@@ -4442,39 +4442,127 @@
       render();
     }
 
+    function computeRipcordRpm(strokePct, durationSec, peakVel) {
+      const stroke = Math.max(0, Math.min(100, strokePct || 0));
+      const dur = Math.max(0.06, durationSec || 0.5);
+      const avgVel = stroke / dur; // % of track per second
+      const cappedPeak = Math.min(peakVel || avgVel, avgVel * 1.65);
+      const effVel = avgVel * 0.60 + cappedPeak * 0.40;
+      const speedNorm = Math.max(0, Math.min(1, (Math.sqrt(Math.max(0, effVel)) - 5) / 20));
+      const strokeFactor = Math.max(0.32, Math.min(1.0, stroke / 82));
+      const rpm = Math.round(5200 + (0.08 * strokeFactor + 0.92 * speedNorm * (0.45 + 0.55 * strokeFactor)) * 6000);
+      const clamped = Math.max(5200, Math.min(11200, rpm));
+      const tag = clamped >= 10600 ? '💥 極限爆速' : clamped >= 9400 ? '🔥 猛拉強射' : clamped >= 7800 ? '⚡ 快速發射' : clamped >= 6500 ? '👍 穩速發射' : '🐢 慢拉弱射';
+      return { rpm: clamped, speedNorm, effVel: Math.round(effVel), tag };
+    }
+
     function bindRipcordControl() {
-      const sl = document.getElementById('ripcordSlider');
-      if (!sl || sl.dataset.ripBound) return;
-      sl.dataset.ripBound = '1';
+      const track = document.getElementById('ripcordTrack');
+      if (!track || track.dataset.ripBound) return;
+      track.dataset.ripBound = '1';
+
+      let pulling = false;
+      let launched = false;
+      let startVal = 0;
+      let maxVal = 0;
+      let startTs = 0;
+      let lastTs = 0;
+      let emaVel = 0;
+      let peakVel = 0;
       let lastStep = 0;
-      const onPull = () => {
-        const v = Number(sl.value) || 0;
-        const rpm = Math.round(6200 + (v / 100) * 4600);
-        const lbl = document.getElementById('ripcordRpmLbl');
+
+      const setVisual = (pct, speedNorm, labelText) => {
         const fill = document.getElementById('ripcordFill');
-        if (lbl) lbl.textContent = v < 10 ? '👉 往右拉緊放開發射！' : `⚡ 拉力 ${v}% · 約 ${rpm.toLocaleString()} RPM`;
-        if (fill) fill.style.width = `${v}%`;
-        const step = Math.floor(v / 9);
-        if (step > lastStep && typeof BattleSFX !== 'undefined') BattleSFX.playRipcordClick(v / 100);
-        lastStep = step;
+        const handle = document.getElementById('ripcordHandle');
+        const lbl = document.getElementById('ripcordRpmLbl');
+        if (fill) {
+          fill.style.width = `${pct.toFixed(1)}%`;
+          fill.style.background = speedNorm >= 0.80
+            ? 'linear-gradient(90deg, #f59e0b, #ef4444)'
+            : speedNorm >= 0.48
+            ? 'linear-gradient(90deg, #10b981, #f59e0b)'
+            : 'linear-gradient(90deg, #38bdf8, #10b981)';
+        }
+        if (handle) handle.style.left = `calc(${pct.toFixed(1)}% - ${Math.round(pct * 0.44)}px)`;
+        if (lbl && labelText) lbl.textContent = labelText;
       };
-      const onRelease = () => {
-        const v = Number(sl.value) || 0;
-        if (v >= 22) {
-          const rpm = Math.round(6200 + (v / 100) * 4600);
-          sl.value = 0;
-          lastStep = 0;
-          startBattleMatch(true, rpm);
+
+      const resetTrack = (msg) => {
+        pulling = false;
+        launched = false;
+        setVisual(0, 0, msg || '👉 拉住拉環，越快往右拉轉速越高！');
+      };
+
+      const getPct = (clientX) => {
+        const rect = track.getBoundingClientRect();
+        if (!rect.width) return 0;
+        return Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+      };
+
+      const fireLaunch = (stroke, durSec, pkVel) => {
+        launched = true;
+        pulling = false;
+        const res = computeRipcordRpm(stroke, durSec, pkVel);
+        setVisual(100, res.speedNorm, `${res.tag} · ${res.rpm.toLocaleString()} RPM!`);
+        startBattleMatch(true, res.rpm);
+      };
+
+      track.addEventListener('pointerdown', (e) => {
+        if (typeof BattleSFX !== 'undefined') BattleSFX.unlock();
+        const p = getPct(e.clientX);
+        if (p > 45) {
+          resetTrack('👈 請從左邊拉環開始，往右快速拉出！');
+          return;
+        }
+        pulling = true;
+        launched = false;
+        startVal = p;
+        maxVal = p;
+        startTs = performance.now();
+        lastTs = startTs;
+        emaVel = 0;
+        peakVel = 0;
+        lastStep = Math.floor(p / 8);
+        if (track.setPointerCapture) { try { track.setPointerCapture(e.pointerId); } catch (err) {} }
+        setVisual(p, 0.1, '⚡ 用力往右拉出！拉越快轉速越高！');
+      });
+
+      track.addEventListener('pointermove', (e) => {
+        if (!pulling || launched) return;
+        const now = performance.now();
+        const v = getPct(e.clientX);
+        if (v > maxVal) {
+          const dv = v - maxVal;
+          const dt = Math.max(0.008, (now - lastTs) / 1000);
+          const instVel = Math.min(1200, dv / dt);
+          emaVel = emaVel > 0 ? (emaVel * 0.45 + instVel * 0.55) : instVel;
+          maxVal = v;
+          lastTs = now;
+          const stroke = maxVal - startVal;
+          if (stroke >= 8) peakVel = Math.max(peakVel, emaVel);
+          const res = computeRipcordRpm(stroke, (now - startTs) / 1000, peakVel);
+          setVisual(maxVal, res.speedNorm, `${res.tag} · 約 ${res.rpm.toLocaleString()} RPM`);
+          const step = Math.floor(maxVal / 8);
+          if (step > lastStep && typeof BattleSFX !== 'undefined') BattleSFX.playRipcordClick(res.speedNorm);
+          lastStep = step;
+          // Auto-fire the instant the ripcord is pulled all the way out!
+          if (maxVal >= 95 && stroke >= 35) {
+            fireLaunch(stroke, (now - startTs) / 1000, peakVel);
+          }
+        }
+      });
+
+      const onEnd = () => {
+        if (!pulling || launched) return;
+        const stroke = maxVal - startVal;
+        if (stroke >= 22) {
+          fireLaunch(stroke, (performance.now() - startTs) / 1000, peakVel);
         } else {
-          sl.value = 0;
-          lastStep = 0;
-          onPull();
+          resetTrack('👉 拉太短囉！拉住左環往右快速拉到底！');
         }
       };
-      sl.addEventListener('input', onPull);
-      sl.addEventListener('change', onRelease);
-      sl.addEventListener('pointerup', onRelease);
-      sl.addEventListener('touchend', onRelease);
+      track.addEventListener('pointerup', onEnd);
+      track.addEventListener('pointercancel', onEnd);
     }
 
     function bindBattleCanvasOrbit() {
@@ -4640,7 +4728,10 @@
       battleSim.slowMoLeft = 0;
       battleSim.scored = false;
       battleSim.statsSaved = false;
-      battleSim.fx.push({ kind: 'go', x: 0, y: 0, color: '#fbbf24', life: 0.75, text: '🔥 3-2-1 GO SHOOT!' });
+      const launchTxt = (typeof manualRpm === 'number' && manualRpm > 0)
+        ? `🔥 GO SHOOT! ${battleSim.beys[0].launchRpm.toLocaleString()} RPM!`
+        : '🔥 3-2-1 GO SHOOT!';
+      battleSim.fx.push({ kind: 'go', x: 0, y: 0, color: '#fbbf24', life: 0.90, text: launchTxt });
       if (typeof BattleSFX !== 'undefined') BattleSFX.playLaunch(battleSim.beys[0].launchRpm);
       battleRunning = true;
       battlePaused = false;
@@ -6287,13 +6378,20 @@
                 </div>
                 ${battleState.launchMode === 'manual' ? `
                   <div class="space-y-1.5">
-                    <div class="flex items-center justify-between text-xs font-black">
+                    <div class="flex items-center justify-between gap-2 text-xs font-black">
                       <span class="text-blue-500">🔵 藍方拉條發射器</span>
-                      <span id="ripcordRpmLbl" class="font-mono text-amber-500">👉 往右拉緊放開發射！</span>
+                      <span id="ripcordRpmLbl" class="font-mono text-amber-500 truncate">👉 拉住拉環，越快往右拉轉速越高！</span>
                     </div>
-                    <div class="relative h-11 rounded-2xl bg-slate-900 border-2 border-amber-400/70 overflow-hidden flex items-center px-2">
-                      <div id="ripcordFill" class="absolute inset-y-0 left-0 bg-gradient-to-r from-emerald-500 via-amber-400 to-rose-500 opacity-75 pointer-events-none" style="width:0%"></div>
-                      <input id="ripcordSlider" type="range" min="0" max="100" value="0" aria-label="拉條發射力道" class="relative z-10 w-full h-9 opacity-90 accent-amber-400 cursor-grab active:cursor-grabbing" />
+                    <div id="ripcordTrack" style="touch-action:none;" class="relative h-12 rounded-2xl bg-slate-900 border-2 border-amber-400/80 overflow-hidden select-none cursor-grab active:cursor-grabbing flex items-center">
+                      <!-- Ripcord gear teeth marks -->
+                      <div class="pointer-events-none absolute inset-x-3 inset-y-2 opacity-25" style="background-image:repeating-linear-gradient(90deg, #94a3b8 0px, #94a3b8 4px, transparent 4px, transparent 12px);"></div>
+                      <div id="ripcordFill" class="pointer-events-none absolute inset-y-0 left-0 opacity-85" style="width:0%; background:linear-gradient(90deg, #38bdf8, #10b981);"></div>
+                      <div class="pointer-events-none relative z-10 w-full text-center text-[11px] font-black text-slate-300/80 tracking-wider">⚡ 往右猛拉到底 → GO SHOOT! ⚡</div>
+                      <div id="ripcordHandle" class="pointer-events-none absolute top-1 bottom-1 left-1 w-11 rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 border-2 border-white shadow-lg flex items-center justify-center text-slate-950 font-black text-sm z-20">拉▶</div>
+                    </div>
+                    <div class="flex items-center justify-between text-[10px] font-bold text-[var(--muted-foreground)] px-1">
+                      <span>🐢 慢拉 ≈ 6,000 RPM（弱射吸轉）</span>
+                      <span>🔥 猛拉到底 ≈ 11,200 RPM</span>
                     </div>
                   </div>
                 ` : ''}
