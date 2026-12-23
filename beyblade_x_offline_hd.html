@@ -1924,13 +1924,20 @@ Check your Browserslist config to be sure that your targets are set up correctly
       RAD_TO_RPM: 30 / Math.PI,
       MAX_TIME: 55,           // Safety cap in seconds
       STOP_OMEGA: 28,         // ~270 RPM stop threshold
-      RAIL_MIN_A: -2.55,      // Upper-left Xtreme Line exit/entry
-      RAIL_MAX_A: -0.59,      // Upper-right Xtreme Line entry/exit
+      RAIL_HALF_A: 2.02,      // Real CX-16 / BX-10 232° Xtreme Line (±116° centered on back wall -PI/2)
+      RAIL_MIN_A: -Math.PI / 2 - 2.02, // Left-front exit (~8:10 o'clock)
+      RAIL_MAX_A: -Math.PI / 2 + 2.02, // Right-front exit (~3:50 o'clock)
       POCKETS: [
-        { id: 'over_l', name: '左超頻口', kind: 'OVER', pts: 2, a0: 1.94, a1: 2.40, lipV: 1.05 },
-        { id: 'xtreme', name: '極限淘汰口', kind: 'XTREME', pts: 3, a0: 1.34, a1: 1.80, lipV: 1.44 },
-        { id: 'over_r', name: '右超頻口', kind: 'OVER', pts: 2, a0: 0.74, a1: 1.20, lipV: 1.05 }
+        { id: 'over_l', name: '左超頻區', kind: 'OVER', pts: 2, a0: 2.04, a1: 2.52, lipV: 1.06 },
+        { id: 'xtreme', name: '極限區', kind: 'XTREME', pts: 3, a0: 1.32, a1: 1.82, lipV: 1.44 },
+        { id: 'over_r', name: '右超頻區', kind: 'OVER', pts: 2, a0: 0.62, a1: 1.10, lipV: 1.06 }
       ],
+      angleFromBack(a) {
+        let d = a + Math.PI / 2;
+        while (d > Math.PI) d -= Math.PI * 2;
+        while (d < -Math.PI) d += Math.PI * 2;
+        return d;
+      },
       bowlZ(r) {
         const u = Math.min(1.12, Math.max(0, r / 0.180));
         return 0.036 * Math.pow(u, 2.15);
@@ -2304,32 +2311,33 @@ Check your Browserslist config to be sure that your targets are set up correctly
         const ty = nx * orbitDir;
         const a = Math.atan2(b.y, b.x);
 
-        const inRailArc = (a >= PHYS.RAIL_MIN_A && a <= PHYS.RAIL_MAX_A);
+        const dBack = PHYS.angleFromBack(a);
+        const inRailArc = Math.abs(dBack) <= PHYS.RAIL_HALF_A;
         if (!b.onRail && b.railCooldown <= 0 && inRailArc && r >= 0.130 && b.omega > 280) {
           const vTang = b.vx * tx + b.vy * ty;
           if (vTang > 0.08) {
-            const pLatch = s.railGrip * 9.0 * dt;
+            const pLatch = s.railGrip * 8.2 * dt;
             if (Math.random() < pLatch) {
               b.onRail = true;
               b.dashCount++;
               if (recordFx && !st.fx.some(f => f.kind === 'dash' && f.life > 0.25)) {
-                st.fx.push({ kind: 'dash', x: b.x, y: b.y, color: b.isSubUnit ? '#f59e0b' : (b.team === 0 ? '#38bdf8' : '#fb7185'), life: 0.58, text: b.isSubUnit ? '⚡ 子彈衝刺!' : '⚡ 極限衝刺!' });
+                st.fx.push({ kind: 'dash', x: b.x, y: b.y, color: b.isSubUnit ? '#f59e0b' : '#4ade80', life: 0.58, text: b.isSubUnit ? '⚡ 子彈衝刺!' : '⚡ 極限衝刺!' });
               }
             }
           }
         }
 
         if (b.onRail) {
-          const targetV = Math.min(2.30, (0.00210 * b.omega) * s.dashMult);
-          const curTang = Math.max(0.85, b.vx * tx + b.vy * ty);
+          const targetV = Math.min(2.35, (0.00215 * b.omega) * s.dashMult);
+          const curTang = Math.max(0.88, b.vx * tx + b.vy * ty);
           const nextV = curTang + (targetV - curTang) * Math.min(1, 22 * dt);
           b.x = nx * PHYS.R_RAIL;
           b.y = ny * PHYS.R_RAIL;
           b.vx = tx * nextV;
           b.vy = ty * nextV;
-          b.omega = Math.max(0, b.omega - (135 * s.railCost / s.inertiaRel) * dt);
+          b.omega = Math.max(0, b.omega - (125 * s.railCost / s.inertiaRel) * dt);
 
-          const exited = (orbitDir < 0 && a <= PHYS.RAIL_MIN_A + 0.08) || (orbitDir > 0 && a >= PHYS.RAIL_MAX_A - 0.08) || b.omega < 220;
+          const exited = (orbitDir < 0 && dBack <= -(PHYS.RAIL_HALF_A - 0.10)) || (orbitDir > 0 && dBack >= (PHYS.RAIL_HALF_A - 0.10)) || !inRailArc || b.omega < 220;
           if (exited) {
             b.onRail = false;
             b.railCooldown = 2.0 + Math.random() * 0.8;
@@ -3189,53 +3197,65 @@ Check your Browserslist config to be sure that your targets are set up correctly
         return { x: cx + rx * sc, y: cy + (ry * sinP - rz * cosP) * sc, depth, sc, ry };
       };
 
-      // 1. Arena stage background with overhead tournament spotlight
-      const bg = ctx.createRadialGradient(W * 0.5, H * 0.34, 18, W * 0.5, H * 0.52, W * 0.66);
-      bg.addColorStop(0, '#1e293b');
-      bg.addColorStop(0.55, '#0f172a');
+      // 1. Arena tabletop background (dark matte table so CX-16 Clear translucent shell pops!)
+      const bg = ctx.createRadialGradient(W * 0.5, H * 0.36, 18, W * 0.5, H * 0.54, W * 0.68);
+      bg.addColorStop(0, '#182436');
+      bg.addColorStop(0.55, '#0b1322');
       bg.addColorStop(1, '#020617');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
 
-      // Subtle arena floor reflection glow under stadium
+      // Subtle CX-16 neon-green tabletop underglow
       const glowC = proj(0, 0, -0.028);
-      const gFloor = ctx.createRadialGradient(glowC.x, glowC.y, 12, glowC.x, glowC.y, 260);
-      gFloor.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
-      gFloor.addColorStop(0.65, 'rgba(37, 99, 235, 0.08)');
+      const gFloor = ctx.createRadialGradient(glowC.x, glowC.y, 12, glowC.x, glowC.y, 275);
+      gFloor.addColorStop(0, 'rgba(74, 222, 128, 0.22)');
+      gFloor.addColorStop(0.55, 'rgba(34, 197, 94, 0.08)');
       gFloor.addColorStop(1, 'rgba(15, 23, 42, 0)');
       ctx.fillStyle = gFloor;
       ctx.fillRect(0, 0, W, H);
 
-      // 2. 3D Outer Stadium Pedestal Skirt (z from +0.038 rim down to -0.028 table base)
-      const N_SEG = 64;
-      const rOuterTop = 0.200;
-      const rOuterBot = 0.214;
-      const zRim = 0.038;
+      // Helper: Real CX-16 / BX-10 rounded-square chamfered outer shell radius + front Xtreme Zone catch box
+      const cx16ShellR = (a, baseR) => {
+        const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
+        let r = baseR / Math.pow(Math.pow(c, 3.4) + Math.pow(s, 3.4), 1 / 3.4);
+        const dFront = Math.abs(Math.atan2(Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2)));
+        if (dFront < 0.36) r += 0.015 * Math.cos((dFront / 0.36) * (Math.PI / 2));
+        return r;
+      };
+
+      // 2. CX-16 Clear Translucent Outer Shell Skirt (rounded-square molded polycarbonate base!)
+      const N_SEG = 72;
+      const rShellTop = 0.194;
+      const rShellBot = 0.205;
+      const zRim = 0.039;
       const zBot = -0.028;
 
-      // Pedestal shadow ellipse
+      // Tabletop shadow under CX-16 rounded-square shell
       ctx.beginPath();
       for (let i = 0; i <= N_SEG; i++) {
         const a = (Math.PI * 2 * i) / N_SEG;
-        const p = proj(Math.cos(a) * (rOuterBot + 0.010), Math.sin(a) * (rOuterBot + 0.010), zBot - 0.002);
+        const r = cx16ShellR(a, rShellBot + 0.008);
+        const p = proj(Math.cos(a) * r, Math.sin(a) * r, zBot - 0.002);
         if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
       }
       ctx.closePath();
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
       ctx.fill();
 
-      // Exterior cylindrical pedestal quads (front-facing quads sorted back-to-front)
+      // Translucent clear-acrylic outer wall quads sorted back-to-front
       const skirtQuads = [];
       for (let i = 0; i < N_SEG; i++) {
         const a0 = (Math.PI * 2 * i) / N_SEG;
         const a1 = (Math.PI * 2 * (i + 1)) / N_SEG;
         const midA = (a0 + a1) * 0.5;
-        const pT0 = proj(Math.cos(a0) * rOuterTop, Math.sin(a0) * rOuterTop, zRim);
-        const pT1 = proj(Math.cos(a1) * rOuterTop, Math.sin(a1) * rOuterTop, zRim);
-        const pB1 = proj(Math.cos(a1) * rOuterBot, Math.sin(a1) * rOuterBot, zBot);
-        const pB0 = proj(Math.cos(a0) * rOuterBot, Math.sin(a0) * rOuterBot, zBot);
+        const rt0 = cx16ShellR(a0, rShellTop), rt1 = cx16ShellR(a1, rShellTop);
+        const rb0 = cx16ShellR(a0, rShellBot), rb1 = cx16ShellR(a1, rShellBot);
+        const pT0 = proj(Math.cos(a0) * rt0, Math.sin(a0) * rt0, zRim);
+        const pT1 = proj(Math.cos(a1) * rt1, Math.sin(a1) * rt1, zRim);
+        const pB1 = proj(Math.cos(a1) * rb1, Math.sin(a1) * rb1, zBot);
+        const pB0 = proj(Math.cos(a0) * rb0, Math.sin(a0) * rb0, zBot);
         const depth = (pT0.depth + pT1.depth + pB0.depth + pB1.depth) * 0.25;
-        const light = 0.5 + 0.5 * Math.cos(midA + yaw - 0.9);
+        const light = 0.5 + 0.5 * Math.cos(midA + yaw - 0.85);
         skirtQuads.push({ pT0, pT1, pB1, pB0, depth, light });
       }
       skirtQuads.sort((a, b) => b.depth - a.depth);
@@ -3246,30 +3266,32 @@ Check your Browserslist config to be sure that your targets are set up correctly
         ctx.lineTo(q.pB1.x, q.pB1.y);
         ctx.lineTo(q.pB0.x, q.pB0.y);
         ctx.closePath();
-        const v = Math.round(22 + q.light * 36);
-        const col = `rgb(${v}, ${v + 10}, ${v + 28})`;
+        // Translucent frosted clear polycarbonate shading
+        const v = Math.round(130 + q.light * 78);
+        const col = `rgba(${v}, ${Math.min(255, v + 14)}, ${Math.min(255, v + 22)}, 0.42)`;
         ctx.fillStyle = col;
         ctx.fill();
-        ctx.strokeStyle = col;
-        ctx.lineWidth = 0.9;
+        ctx.strokeStyle = 'rgba(226, 242, 255, 0.16)';
+        ctx.lineWidth = 0.6;
         ctx.stroke();
       }
 
-      // Top dark rim bezel ring (r from R_BOWL to rOuterTop)
+      // Clear translucent top deck collar (between circular bowl & rounded-square outer shell)
       ctx.beginPath();
       for (let i = 0; i <= N_SEG; i++) {
         const a = (Math.PI * 2 * i) / N_SEG;
-        const p = proj(Math.cos(a) * rOuterTop, Math.sin(a) * rOuterTop, zRim);
+        const r = cx16ShellR(a, rShellTop);
+        const p = proj(Math.cos(a) * r, Math.sin(a) * r, zRim);
         if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
       }
       ctx.closePath();
-      ctx.fillStyle = '#1e293b';
+      ctx.fillStyle = 'rgba(203, 232, 240, 0.30)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(226, 248, 255, 0.65)';
+      ctx.lineWidth = 2.2;
       ctx.stroke();
 
-      // 3. 3D Parabolic Stadium Bowl Surface (concentric depth-lit rings from rim down to center!)
+      // 3. CX-16 Clear Crystal Parabolic Stadium Dish (frosted transparent white-ice bowl)
       const RINGS = [0.180, 0.155, 0.125, 0.092, 0.056, 0.024, 0.0];
       for (let ri = 0; ri < RINGS.length - 1; ri++) {
         const rA = RINGS[ri], rB = RINGS[ri + 1];
@@ -3283,10 +3305,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
           const p1 = proj(Math.cos(a1) * rA, Math.sin(a1) * rA, zA);
           const p2 = proj(Math.cos(a1) * rB, Math.sin(a1) * rB, zB);
           const p3 = proj(Math.cos(a0) * rB, Math.sin(a0) * rB, zB);
-          // Overhead-front-left lighting on concave dish normal
-          const slopeShade = (rA / 0.180) * 26 * (-Math.sin(midA + yaw) * 0.85 - Math.cos(midA + yaw) * 0.3);
-          const baseL = 228 - (rA / 0.180) * 22 + slopeShade;
-          bowlQuads.push({ p0, p1, p2, p3, depth: (p0.depth + p1.depth + p2.depth + p3.depth) * 0.25, lum: Math.max(150, Math.min(250, Math.round(baseL))) });
+          const slopeShade = (rA / 0.180) * 28 * (-Math.sin(midA + yaw) * 0.85 - Math.cos(midA + yaw) * 0.3);
+          const baseL = 224 - (rA / 0.180) * 18 + slopeShade;
+          bowlQuads.push({ p0, p1, p2, p3, depth: (p0.depth + p1.depth + p2.depth + p3.depth) * 0.25, lum: Math.max(168, Math.min(252, Math.round(baseL))) });
         }
         bowlQuads.sort((a, b) => b.depth - a.depth);
         for (const q of bowlQuads) {
@@ -3296,7 +3317,8 @@ Check your Browserslist config to be sure that your targets are set up correctly
           ctx.lineTo(q.p2.x, q.p2.y);
           ctx.lineTo(q.p3.x, q.p3.y);
           ctx.closePath();
-          const col = `rgb(${q.lum - 5}, ${q.lum}, ${Math.min(255, q.lum + 10)})`;
+          // Crisp translucent clear-white acrylic dish tint
+          const col = `rgba(${q.lum}, ${Math.min(255, q.lum + 5)}, ${Math.min(255, q.lum + 8)}, 0.86)`;
           ctx.fillStyle = col;
           ctx.fill();
           ctx.strokeStyle = col;
@@ -3305,10 +3327,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
         }
       }
 
-      // 3D Bowl Contour Guide Rings & Center Beyblade X Cross
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.12)';
-      ctx.lineWidth = 1.4;
-      for (const rm of [0.050, 0.105, 0.145, 0.180]) {
+      // Clear molded dish contour rings & CX-16 green-accent center BEYBLADE X emblem
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.11)';
+      ctx.lineWidth = 1.3;
+      for (const rm of [0.048, 0.102, 0.146, 0.180]) {
         const zm = PHYS.bowlZ(rm);
         ctx.beginPath();
         for (let i = 0; i <= N_SEG; i++) {
@@ -3318,30 +3340,31 @@ Check your Browserslist config to be sure that your targets are set up correctly
         }
         ctx.stroke();
       }
-      ctx.strokeStyle = 'rgba(37, 99, 235, 0.30)';
-      ctx.lineWidth = 2.6;
-      const x1a = proj(-0.016, -0.016, PHYS.bowlZ(0.022));
-      const x1b = proj(0.016, 0.016, PHYS.bowlZ(0.022));
-      const x2a = proj(0.016, -0.016, PHYS.bowlZ(0.022));
-      const x2b = proj(-0.016, 0.016, PHYS.bowlZ(0.022));
+      ctx.strokeStyle = 'rgba(34, 197, 94, 0.42)';
+      ctx.lineWidth = 3.2;
+      const x1a = proj(-0.018, -0.018, PHYS.bowlZ(0.025));
+      const x1b = proj(0.018, 0.018, PHYS.bowlZ(0.025));
+      const x2a = proj(0.018, -0.018, PHYS.bowlZ(0.025));
+      const x2b = proj(-0.018, 0.018, PHYS.bowlZ(0.025));
       ctx.beginPath();
       ctx.moveTo(x1a.x, x1a.y); ctx.lineTo(x1b.x, x1b.y);
       ctx.moveTo(x2a.x, x2a.y); ctx.lineTo(x2b.x, x2b.y);
       ctx.stroke();
 
-      // 4. Connected 3D Recessed Pockets carved cleanly into the rim (Over L, Xtreme Center, Over R)
+      // 4. Real CX-16 3-Pocket Layout: 2 Front-Corner Over Zones + 1 Front-Center Xtreme Zone!
       for (const pk of PHYS.POCKETS) {
         const isX = pk.kind === 'XTREME';
         const segs = 12;
-        const rIn = 0.172, rOut = 0.198;
+        const rIn = 0.172;
         const zIn = PHYS.bowlZ(rIn) + 0.001;
-        const zPit = zRim - 0.013; // Cleanly recessed inside rim thickness (no detachment!)
+        const zPit = zRim - 0.014;
 
-        // Recessed trough floor
+        // Recessed catch tray floor following real outer corner contour
         ctx.beginPath();
         for (let i = 0; i <= segs; i++) {
           const a = pk.a0 + (pk.a1 - pk.a0) * (i / segs);
-          const p = proj(Math.cos(a) * rOut, Math.sin(a) * rOut, zPit);
+          const ro = cx16ShellR(a, rShellTop - 0.004);
+          const p = proj(Math.cos(a) * ro, Math.sin(a) * ro, zPit);
           if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
         }
         for (let i = segs; i >= 0; i--) {
@@ -3350,10 +3373,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
           ctx.lineTo(p.x, p.y);
         }
         ctx.closePath();
-        ctx.fillStyle = isX ? '#451a03' : '#450a0a';
+        ctx.fillStyle = isX ? 'rgba(6, 78, 59, 0.88)' : 'rgba(15, 23, 42, 0.82)';
         ctx.fill();
 
-        // Inner drop wall (bowl lip -> pit floor)
+        // Inner drop wall from bowl lip to pocket floor
         ctx.beginPath();
         for (let i = 0; i <= segs; i++) {
           const a = pk.a0 + (pk.a1 - pk.a0) * (i / segs);
@@ -3366,27 +3389,29 @@ Check your Browserslist config to be sure that your targets are set up correctly
           ctx.lineTo(p.x, p.y);
         }
         ctx.closePath();
-        ctx.fillStyle = isX ? '#92400e' : '#991b1b';
+        ctx.fillStyle = isX ? '#15803d' : '#475569';
         ctx.fill();
 
-        // Side drop walls connecting rim lip down to pit floor
+        // Side drop walls connecting rim down into corner tray
         for (const ea of [pk.a0, pk.a1]) {
+          const ro = cx16ShellR(ea, rShellTop - 0.004);
           const pIT = proj(Math.cos(ea) * rIn, Math.sin(ea) * rIn, zIn);
-          const pOT = proj(Math.cos(ea) * rOut, Math.sin(ea) * rOut, zRim + 0.002);
-          const pOB = proj(Math.cos(ea) * rOut, Math.sin(ea) * rOut, zPit);
+          const pOT = proj(Math.cos(ea) * ro, Math.sin(ea) * ro, zRim + 0.002);
+          const pOB = proj(Math.cos(ea) * ro, Math.sin(ea) * ro, zPit);
           const pIB = proj(Math.cos(ea) * rIn, Math.sin(ea) * rIn, zPit);
           ctx.beginPath();
           ctx.moveTo(pIT.x, pIT.y); ctx.lineTo(pOT.x, pOT.y); ctx.lineTo(pOB.x, pOB.y); ctx.lineTo(pIB.x, pIB.y);
           ctx.closePath();
-          ctx.fillStyle = isX ? '#b45309' : '#b91c1c';
+          ctx.fillStyle = isX ? '#16a34a' : '#64748b';
           ctx.fill();
         }
 
-        // Glowing top pocket rim border around the mouth
+        // Crisp glowing mouth outline (Neon Green/Gold for Xtreme Zone, Red/Clear for Over Zones)
         ctx.beginPath();
         for (let i = 0; i <= segs; i++) {
           const a = pk.a0 + (pk.a1 - pk.a0) * (i / segs);
-          const p = proj(Math.cos(a) * rOut, Math.sin(a) * rOut, zRim + 0.002);
+          const ro = cx16ShellR(a, rShellTop - 0.004);
+          const p = proj(Math.cos(a) * ro, Math.sin(a) * ro, zRim + 0.002);
           if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
         }
         for (let i = segs; i >= 0; i--) {
@@ -3395,32 +3420,35 @@ Check your Browserslist config to be sure that your targets are set up correctly
           ctx.lineTo(p.x, p.y);
         }
         ctx.closePath();
-        ctx.strokeStyle = isX ? '#fbbf24' : '#f87171';
+        ctx.strokeStyle = isX ? '#4ade80' : '#f87171';
         ctx.lineWidth = 2.6;
         ctx.stroke();
 
         const midA = (pk.a0 + pk.a1) * 0.5;
-        const lbl = proj(Math.cos(midA) * 0.186, Math.sin(midA) * 0.186, zRim + 0.005);
+        const rLbl = (rIn + cx16ShellR(midA, rShellTop - 0.004)) * 0.5;
+        const lbl = proj(Math.cos(midA) * rLbl, Math.sin(midA) * rLbl, zRim + 0.006);
         ctx.save();
         ctx.font = '900 11px sans-serif';
         ctx.textAlign = 'center';
         ctx.lineWidth = 3.2;
-        ctx.strokeStyle = 'rgba(15, 23, 42, 0.92)';
-        ctx.strokeText(isX ? '⚡極限+3' : '出界+2', lbl.x, lbl.y);
-        ctx.fillStyle = isX ? '#fde047' : '#fecaca';
-        ctx.fillText(isX ? '⚡極限+3' : '出界+2', lbl.x, lbl.y);
+        ctx.strokeStyle = 'rgba(2, 6, 23, 0.92)';
+        ctx.strokeText(isX ? '⚡極限區+3' : '超頻區+2', lbl.x, lbl.y);
+        ctx.fillStyle = isX ? '#86efac' : '#fecaca';
+        ctx.fillText(isX ? '⚡極限區+3' : '超頻區+2', lbl.x, lbl.y);
         ctx.restore();
       }
 
-      // 5. 3D Extruded Xtreme Line Gear Rail with 38 physical 3D teeth!
+      // 5. CX-16 Signature 232° NEON-GREEN Xtreme Line Gear Rail (56 physical 3D teeth!)
       const anyOnRail = battleSim && (battleSim.beys.some(b => b.onRail) || (battleSim.subs && battleSim.subs.some(u => !u.out && u.onRail)));
-      const railSegs = 38;
+      const railSegs = 56;
       const zRailBase = PHYS.bowlZ(PHYS.R_RAIL);
-      const zRailTop = zRailBase + 0.010;
-      const railWallColor = anyOnRail ? '#f59e0b' : '#0284c7';
-      const railTopColor = anyOnRail ? '#fde047' : '#38bdf8';
+      const zRailTop = zRailBase + 0.011;
+      const railWallA = anyOnRail ? '#bef264' : '#22c55e';
+      const railWallB = anyOnRail ? '#84cc16' : '#16a34a';
+      const railTopColor = anyOnRail ? '#fef08a' : '#4ade80';
 
-      // Extruded vertical rail ribbon wall
+      // Extruded vertical neon-green rail ribbon wall (depth-sorted segments!)
+      const railQuads = [];
       for (let i = 0; i < railSegs; i++) {
         const a0 = PHYS.RAIL_MIN_A + (PHYS.RAIL_MAX_A - PHYS.RAIL_MIN_A) * (i / railSegs);
         const a1 = PHYS.RAIL_MIN_A + (PHYS.RAIL_MAX_A - PHYS.RAIL_MIN_A) * ((i + 1) / railSegs);
@@ -3428,13 +3456,17 @@ Check your Browserslist config to be sure that your targets are set up correctly
         const b1 = proj(Math.cos(a1) * PHYS.R_RAIL, Math.sin(a1) * PHYS.R_RAIL, zRailBase);
         const t1 = proj(Math.cos(a1) * PHYS.R_RAIL, Math.sin(a1) * PHYS.R_RAIL, zRailTop);
         const t0 = proj(Math.cos(a0) * PHYS.R_RAIL, Math.sin(a0) * PHYS.R_RAIL, zRailTop);
+        railQuads.push({ b0, b1, t1, t0, i, depth: (b0.depth + b1.depth) * 0.5 });
+      }
+      railQuads.sort((a, b) => b.depth - a.depth);
+      for (const rq of railQuads) {
         ctx.beginPath();
-        ctx.moveTo(b0.x, b0.y); ctx.lineTo(b1.x, b1.y); ctx.lineTo(t1.x, t1.y); ctx.lineTo(t0.x, t0.y);
+        ctx.moveTo(rq.b0.x, rq.b0.y); ctx.lineTo(rq.b1.x, rq.b1.y); ctx.lineTo(rq.t1.x, rq.t1.y); ctx.lineTo(rq.t0.x, rq.t0.y);
         ctx.closePath();
-        ctx.fillStyle = i % 2 === 0 ? railWallColor : (anyOnRail ? '#d97706' : '#0369a1');
+        ctx.fillStyle = rq.i % 2 === 0 ? railWallA : railWallB;
         ctx.fill();
       }
-      // Top glowing gear track edge & 3D teeth
+      // Top neon-green glowing gear track edge & 56 3D teeth
       ctx.beginPath();
       for (let i = 0; i <= railSegs; i++) {
         const a = PHYS.RAIL_MIN_A + (PHYS.RAIL_MAX_A - PHYS.RAIL_MIN_A) * (i / railSegs);
@@ -3442,44 +3474,65 @@ Check your Browserslist config to be sure that your targets are set up correctly
         if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
       }
       ctx.strokeStyle = railTopColor;
-      ctx.lineWidth = anyOnRail ? 4.5 : 3.2;
+      ctx.lineWidth = anyOnRail ? 5.0 : 3.6;
       ctx.stroke();
 
-      ctx.strokeStyle = anyOnRail ? '#ffffff' : '#bae6fd';
-      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = anyOnRail ? '#ffffff' : '#bbf7d0';
+      ctx.lineWidth = 1.9;
       for (let i = 0; i <= railSegs; i++) {
         const a = PHYS.RAIL_MIN_A + (PHYS.RAIL_MAX_A - PHYS.RAIL_MIN_A) * (i / railSegs);
-        const pIn = proj(Math.cos(a) * (PHYS.R_RAIL - 0.005), Math.sin(a) * (PHYS.R_RAIL - 0.005), zRailTop);
+        const pIn = proj(Math.cos(a) * (PHYS.R_RAIL - 0.0055), Math.sin(a) * (PHYS.R_RAIL - 0.0055), zRailTop);
         const pOut = proj(Math.cos(a) * (PHYS.R_RAIL + 0.003), Math.sin(a) * (PHYS.R_RAIL + 0.003), zRailTop);
         ctx.beginPath();
         ctx.moveTo(pIn.x, pIn.y); ctx.lineTo(pOut.x, pOut.y);
         ctx.stroke();
       }
 
-      // 6. Back Half of Translucent BX-10 Clear Shroud Dome (behind Beys)
+      // 5B. CX-16 Signature 4 Neon-Green Corner Locking Clips (留め具) on the 4 chamfered corners!
+      const clipAngles = [-Math.PI * 0.75, -Math.PI * 0.25, Math.PI * 0.25, Math.PI * 0.75];
+      for (const ca of clipAngles) {
+        const da = 0.09;
+        const rA = cx16ShellR(ca - da, rShellTop + 0.002), rB = cx16ShellR(ca + da, rShellTop + 0.002);
+        const p0 = proj(Math.cos(ca - da) * rA, Math.sin(ca - da) * rA, zRim - 0.004);
+        const p1 = proj(Math.cos(ca + da) * rB, Math.sin(ca + da) * rB, zRim - 0.004);
+        const p2 = proj(Math.cos(ca + da) * rB, Math.sin(ca + da) * rB, zRim + 0.011);
+        const p3 = proj(Math.cos(ca - da) * rA, Math.sin(ca - da) * rA, zRim + 0.011);
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y);
+        ctx.closePath();
+        ctx.fillStyle = '#22c55e';
+        ctx.fill();
+        ctx.strokeStyle = '#bbf7d0';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+
+      // 6. CX-16 Translucent Clear Polycarbonate Dome Cover (follows rounded-square shell to open top oval!)
       const drawShroudHalf = (isFront) => {
-        const zDomeTop = 0.074;
-        const rDomeTop = 0.186;
+        const zDomeTop = 0.078;
         for (let i = 0; i < N_SEG; i++) {
           const a0 = (Math.PI * 2 * i) / N_SEG;
           const a1 = (Math.PI * 2 * (i + 1)) / N_SEG;
           const midA = (a0 + a1) * 0.5;
           const ry = Math.cos(midA) * sinY + Math.sin(midA) * cosY;
           if (isFront ? ry < 0 : ry >= 0) continue;
-          // Leave clear open viewing gap at front lower-center lip like real BX-10 stadium
-          const pB0 = proj(Math.cos(a0) * rOuterTop, Math.sin(a0) * rOuterTop, zRim);
-          const pB1 = proj(Math.cos(a1) * rOuterTop, Math.sin(a1) * rOuterTop, zRim);
-          const pT1 = proj(Math.cos(a1) * rDomeTop, Math.sin(a1) * rDomeTop, isFront ? zRim + 0.018 : zDomeTop);
-          const pT0 = proj(Math.cos(a0) * rDomeTop, Math.sin(a0) * rDomeTop, isFront ? zRim + 0.018 : zDomeTop);
+          const rb0 = cx16ShellR(a0, rShellTop), rb1 = cx16ShellR(a1, rShellTop);
+          // Dome tapers inward toward the open circular/oval launch opening
+          const rt0 = 0.172, rt1 = 0.172;
+          const zT = isFront ? zRim + 0.022 : zDomeTop;
+          const pB0 = proj(Math.cos(a0) * rb0, Math.sin(a0) * rb0, zRim);
+          const pB1 = proj(Math.cos(a1) * rb1, Math.sin(a1) * rb1, zRim);
+          const pT1 = proj(Math.cos(a1) * rt1, Math.sin(a1) * rt1, zT);
+          const pT0 = proj(Math.cos(a0) * rt0, Math.sin(a0) * rt0, zT);
           ctx.beginPath();
           ctx.moveTo(pB0.x, pB0.y); ctx.lineTo(pB1.x, pB1.y); ctx.lineTo(pT1.x, pT1.y); ctx.lineTo(pT0.x, pT0.y);
           ctx.closePath();
-          ctx.fillStyle = isFront ? 'rgba(186, 230, 253, 0.09)' : 'rgba(186, 230, 253, 0.14)';
+          ctx.fillStyle = isFront ? 'rgba(226, 248, 255, 0.10)' : 'rgba(226, 248, 255, 0.16)';
           ctx.fill();
           ctx.beginPath();
           ctx.moveTo(pT0.x, pT0.y); ctx.lineTo(pT1.x, pT1.y);
-          ctx.strokeStyle = isFront ? 'rgba(224, 242, 254, 0.24)' : 'rgba(224, 242, 254, 0.42)';
-          ctx.lineWidth = isFront ? 1.5 : 2.2;
+          ctx.strokeStyle = isFront ? 'rgba(240, 253, 250, 0.28)' : 'rgba(240, 253, 250, 0.52)';
+          ctx.lineWidth = isFront ? 1.5 : 2.3;
           ctx.stroke();
         }
       };
@@ -3827,10 +3880,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
       }
 
       // Bottom HUD watermark
-      ctx.fillStyle = 'rgba(203, 213, 225, 0.55)';
+      ctx.fillStyle = 'rgba(187, 247, 208, 0.72)';
       ctx.font = 'bold 11px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('BX-10 3D 物理競技場 · Ø 360mm · 可拖曳旋轉視角', W * 0.5, H - 8);
+      ctx.fillText('CX-16 極限衝擊戰鬥盤（透明×螢光綠）· Ø 360mm · 可拖曳旋轉視角', W * 0.5, H - 8);
     }
 
     function drawBattleCanvas2D(cvs, ctx) {
@@ -3838,27 +3891,57 @@ Check your Browserslist config to be sure that your targets are set up correctly
       const H = cvs.height;
       const cx = W / 2;
       const cy = H / 2;
-      const scale = (Math.min(W, H) * 0.445) / PHYS.R_BOWL;
+      const scale = (Math.min(W, H) * 0.415) / PHYS.R_BOWL;
       const toPx = (m) => m * scale;
 
       ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#0b1322';
+      ctx.fillRect(0, 0, W, H);
 
-      const outerR = toPx(PHYS.R_BOWL) + 18;
+      // CX-16 Rounded-Square Clear Shell silhouette
+      const cx16ShellR2D = (a, baseR) => {
+        const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
+        let r = baseR / Math.pow(Math.pow(c, 3.4) + Math.pow(s, 3.4), 1 / 3.4);
+        const dFront = Math.abs(Math.atan2(Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2)));
+        if (dFront < 0.36) r += 0.015 * Math.cos((dFront / 0.36) * (Math.PI / 2));
+        return r;
+      };
+
       ctx.save();
       ctx.beginPath();
-      ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
-      ctx.fillStyle = '#0f172a';
+      for (let i = 0; i <= 72; i++) {
+        const a = (Math.PI * 2 * i) / 72;
+        const r = toPx(cx16ShellR2D(a, 0.198));
+        if (i === 0) ctx.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+        else ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(203, 232, 240, 0.24)';
       ctx.fill();
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(226, 248, 255, 0.65)';
       ctx.stroke();
+
+      // 4 Neon-Green Corner Locking Clips
+      for (const ca of [-Math.PI * 0.75, -Math.PI * 0.25, Math.PI * 0.25, Math.PI * 0.75]) {
+        const r = toPx(cx16ShellR2D(ca, 0.198));
+        ctx.save();
+        ctx.translate(cx + Math.cos(ca) * r, cy + Math.sin(ca) * r);
+        ctx.rotate(ca + Math.PI / 2);
+        ctx.fillStyle = '#22c55e';
+        ctx.strokeStyle = '#bbf7d0';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(-14, -5, 28, 10);
+        ctx.strokeRect(-14, -5, 28, 10);
+        ctx.restore();
+      }
 
       const bowlR = toPx(PHYS.R_BOWL);
       const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, bowlR);
-      grad.addColorStop(0, '#f8fafc');
-      grad.addColorStop(0.32, '#e2e8f0');
-      grad.addColorStop(0.78, '#cbd5e1');
-      grad.addColorStop(1, '#94a3b8');
+      grad.addColorStop(0, 'rgba(248, 253, 255, 0.94)');
+      grad.addColorStop(0.36, 'rgba(226, 240, 246, 0.90)');
+      grad.addColorStop(0.78, 'rgba(203, 224, 234, 0.86)');
+      grad.addColorStop(1, 'rgba(176, 202, 218, 0.82)');
       ctx.beginPath();
       ctx.arc(cx, cy, bowlR, 0, Math.PI * 2);
       ctx.fillStyle = grad;
@@ -3866,67 +3949,73 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
       ctx.strokeStyle = 'rgba(15, 23, 42, 0.11)';
       ctx.lineWidth = 1.5;
-      for (const rm of [0.050, 0.105, 0.145]) {
+      for (const rm of [0.048, 0.102, 0.146]) {
         ctx.beginPath();
         ctx.arc(cx, cy, toPx(rm), 0, Math.PI * 2);
         ctx.stroke();
       }
-      ctx.strokeStyle = 'rgba(37, 99, 235, 0.18)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(34, 197, 94, 0.35)';
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
       ctx.moveTo(cx - 12, cy - 12); ctx.lineTo(cx + 12, cy + 12);
       ctx.moveTo(cx + 12, cy - 12); ctx.lineTo(cx - 12, cy + 12);
       ctx.stroke();
 
+      // CX-16 232° Neon-Green Xtreme Line
       const anyOnRail = battleSim && (battleSim.beys.some(b => b.onRail) || (battleSim.subs && battleSim.subs.some(u => !u.out && u.onRail)));
       const railR = toPx(PHYS.R_RAIL);
       ctx.beginPath();
       ctx.arc(cx, cy, railR, PHYS.RAIL_MIN_A, PHYS.RAIL_MAX_A);
-      ctx.strokeStyle = anyOnRail ? '#f59e0b' : '#0ea5e9';
-      ctx.lineWidth = anyOnRail ? 9 : 7;
+      ctx.strokeStyle = anyOnRail ? '#bef264' : '#22c55e';
+      ctx.lineWidth = anyOnRail ? 9.5 : 7.5;
       ctx.lineCap = 'round';
       ctx.stroke();
 
-      const teeth = 36;
-      ctx.strokeStyle = anyOnRail ? '#fef08a' : '#e0f2fe';
+      const teeth = 56;
+      ctx.strokeStyle = anyOnRail ? '#fef08a' : '#bbf7d0';
       ctx.lineWidth = 2;
       for (let i = 0; i <= teeth; i++) {
         const a = PHYS.RAIL_MIN_A + (PHYS.RAIL_MAX_A - PHYS.RAIL_MIN_A) * (i / teeth);
         ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(a) * (railR - 4), cy + Math.sin(a) * (railR - 4));
-        ctx.lineTo(cx + Math.cos(a) * (railR + 4), cy + Math.sin(a) * (railR + 4));
+        ctx.moveTo(cx + Math.cos(a) * (railR - 4.5), cy + Math.sin(a) * (railR - 4.5));
+        ctx.lineTo(cx + Math.cos(a) * (railR + 4.5), cy + Math.sin(a) * (railR + 4.5));
         ctx.stroke();
       }
-      ctx.fillStyle = anyOnRail ? '#d97706' : '#0369a1';
+      ctx.fillStyle = anyOnRail ? '#65a30d' : '#15803d';
       ctx.font = 'bold 12px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('⚡ XTREME LINE 極限軌道', cx, cy - railR + 22);
+      ctx.fillText('⚡ CX-16 螢光綠極限軌道（232°）', cx, cy - railR + 22);
 
       for (const pk of PHYS.POCKETS) {
         const isX = pk.kind === 'XTREME';
         ctx.beginPath();
-        ctx.arc(cx, cy, bowlR + 12, pk.a0, pk.a1);
-        ctx.arc(cx, cy, bowlR - 10, pk.a1, pk.a0, true);
+        for (let i = 0; i <= 12; i++) {
+          const a = pk.a0 + (pk.a1 - pk.a0) * (i / 12);
+          const ro = toPx(cx16ShellR2D(a, 0.194));
+          if (i === 0) ctx.moveTo(cx + Math.cos(a) * ro, cy + Math.sin(a) * ro);
+          else ctx.lineTo(cx + Math.cos(a) * ro, cy + Math.sin(a) * ro);
+        }
+        ctx.arc(cx, cy, bowlR - 6, pk.a1, pk.a0, true);
         ctx.closePath();
-        ctx.fillStyle = isX ? 'rgba(245, 158, 11, 0.92)' : 'rgba(239, 68, 68, 0.85)';
+        ctx.fillStyle = isX ? 'rgba(22, 163, 74, 0.85)' : 'rgba(239, 68, 68, 0.78)';
         ctx.fill();
-        ctx.strokeStyle = '#ffffff';
+        ctx.strokeStyle = isX ? '#86efac' : '#fecaca';
         ctx.lineWidth = 2;
         ctx.stroke();
 
         const midA = (pk.a0 + pk.a1) / 2;
-        const lx = cx + Math.cos(midA) * (bowlR - 25);
-        const ly = cy + Math.sin(midA) * (bowlR - 25);
-        ctx.fillStyle = isX ? '#b45309' : '#b91c1c';
+        const lx = cx + Math.cos(midA) * (bowlR - 22);
+        const ly = cy + Math.sin(midA) * (bowlR - 22);
+        ctx.fillStyle = isX ? '#14532d' : '#991b1b';
         ctx.font = 'bold 11px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(isX ? '極限+3' : '出界+2', lx, ly + 4);
+        ctx.fillText(isX ? '⚡極限+3' : '超頻+2', lx, ly + 4);
       }
 
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+      ctx.fillStyle = 'rgba(187, 247, 208, 0.72)';
       ctx.font = 'bold 11px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('BX-10 官方戰鬥盤比例 · Ø 360mm', cx, H - 6);
+      ctx.fillText('CX-16 極限衝擊戰鬥盤（透明×螢光綠）· Ø 360mm', cx, H - 6);
 
       const drawOneBey = (x, y, radiusM, angle, teamIdx, ev, opts) => {
         const px = cx + toPx(x);
@@ -4540,7 +4629,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
           })() : ''}
 
           <div class="text-center text-xs text-[var(--muted-foreground)] pb-4 px-2">
-            官方 3on3 規則：雙方各排 3 隻依序上場（持久 +1 / 擊飛 +2 / 爆裂 +2 / 極限 +3），先達 4 分勝。物理模型依 BX-10 戰鬥盤（360mm）與零件真實克重、高度、旋向、軸心與防爆計算，每場發射轉速隨機（6,800–10,200 RPM）。UX-19 子彈獅鷲還原真實分身：60.7g 合體受擊後拆成子彈 (32.6g) 與本體 (28.1g) 進行 2 打 1（官方規則：僅本體判輸，兩者皆可得分）。
+            官方 3on3 規則：雙方各排 3 隻依序上場（持久 +1 / 超頻擊飛 +2 / 爆裂 +2 / 極限擊飛 +3），先達 4 分勝。場地依真實 <b>CX-16 極限衝擊對戰組C 透明×螢光綠戰鬥盤</b>（Ø 360mm 競技規格、232° 螢光綠極限軌道、前角雙超頻區＋前中極限區）與零件真實克重、高度、旋向、軸心與防爆計算，每場發射轉速隨機（6,800–10,200 RPM）。UX-19 子彈獅鷲還原真實分身：60.7g 合體受擊後拆成子彈 (32.6g) 與本體 (28.1g) 2 打 1。
           </div>
         </div>
       `;
