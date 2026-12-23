@@ -1,10 +1,8 @@
-# Beyblade X 陀螺配裝盒（家人私用版）
+# Beyblade X 陀螺配裝盒（iPad / 手機 PWA）
 
-此倉庫已設為 **Private（私人）**，未對外公開。
+給小朋友用的 Beyblade X 零件配裝與大會熱門配法網頁 App（支援 BX / UX / CX 全系列零件、119 組大會熱門配法、固定 T 級表、官方 3on3 真實物理 PK 與 UX-19 子彈獅鷲分身機制）。
 
-## 純本機離線高畫質單檔版（`beyblade_x_offline_hd.html`）
-- 單一檔案約 6.86 MB，內嵌全部 239 張 256px 清晰零件圖片與完整樣式，**完全不需連線**。
-- **iPad 使用方式**：
-  1. 下載 `beyblade_x_offline_hd.html`（寄到家人的 Gmail、傳到 Google 雲端硬碟或 AirDrop 到 iPad）。
-  2. 在 iPad 上安裝免費 App：**Documents (by Readdle)** 或 **HTML Viewer Q**（不要直接用內建「檔案」App 預覽，因為內建預覽會擋掉互動按鈕）。
-  3. 用該 App 打開 `beyblade_x_offline_hd.html` 即可全功能離線使用。
+## 在 iPad 上安裝（免 Mac、免 App Store）
+1. 用 iPad 的 **Safari** 開啟：https://curtiswu.github.io/beyblade-x-studio/
+2. 點右上角「分享」按鈕（方框加向上箭頭）
+3. 選「**加入主畫面**」→ 按「新增」即可像一般 App 一樣全螢幕使用（也支援離線開啟）。
