@@ -2179,7 +2179,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
     const PHYS = {
       R_BOWL: 0.180,          // 180mm inner stadium radius (360mm diameter)
       R_WALL: 0.176,          // Inner shroud contact radius
-      R_RAIL: 0.153,          // Xtreme Line gear track radius
+      R_RAIL: 0.148,          // Xtreme Line gear track radius (clears R_WALL for all blades)
       G: 9.81,                // Gravity m/s^2
       DT: 1 / 240,            // 240Hz fixed physics timestep
       RPM_TO_RAD: Math.PI / 30,
@@ -2607,13 +2607,14 @@ Check your Browserslist config to be sure that your targets are set up correctly
         const a = Math.atan2(b.y, b.x);
 
         const dBack = PHYS.angleFromBack(a);
-        const inRailArc = Math.abs(dBack) <= PHYS.RAIL_HALF_A;
-        if (!b.onRail && b.railCooldown <= 0 && inRailArc && r >= 0.130 && b.omega > 280) {
+        const inRailArc = Math.abs(dBack) <= (PHYS.RAIL_HALF_A - 0.18);
+        if (!b.onRail && b.railCooldown <= 0 && inRailArc && r >= 0.128 && b.omega > 280) {
           const vTang = b.vx * tx + b.vy * ty;
           if (vTang > 0.08) {
             const pLatch = s.railGrip * 8.2 * dt;
             if (Math.random() < pLatch) {
               b.onRail = true;
+              b.railTime = 0;
               b.dashCount++;
               if (recordFx) {
                 if (st.sfxQueue) st.sfxQueue.push({ type: 'dash' });
@@ -2626,21 +2627,33 @@ Check your Browserslist config to be sure that your targets are set up correctly
         }
 
         if (b.onRail) {
-          const targetV = Math.min(2.35, (0.00215 * b.omega) * s.dashMult);
-          const curTang = Math.max(0.88, b.vx * tx + b.vy * ty);
-          const nextV = curTang + (targetV - curTang) * Math.min(1, 22 * dt);
-          b.x = nx * PHYS.R_RAIL;
-          b.y = ny * PHYS.R_RAIL;
-          b.vx = tx * nextV;
-          b.vy = ty * nextV;
+          const targetV = Math.min(2.35, Math.max(1.25, (0.00225 * b.omega) * s.dashMult));
+          const curTang = Math.max(1.05, b.vx * tx + b.vy * ty);
+          const nextV = curTang + (targetV - curTang) * Math.min(1, 24 * dt);
+
+          // Actually advance the Beyblade along the 232° Xtreme Line arc!
+          const dTheta = (nextV / PHYS.R_RAIL) * orbitDir * dt;
+          const aNext = a + dTheta;
+          b.x = Math.cos(aNext) * PHYS.R_RAIL;
+          b.y = Math.sin(aNext) * PHYS.R_RAIL;
+          b.vx = -Math.sin(aNext) * orbitDir * nextV;
+          b.vy = Math.cos(aNext) * orbitDir * nextV;
+          b.railTime = (b.railTime || 0) + dt;
           b.omega = Math.max(0, b.omega - (125 * s.railCost / s.inertiaRel) * dt);
 
-          const exited = (orbitDir < 0 && dBack <= -(PHYS.RAIL_HALF_A - 0.10)) || (orbitDir > 0 && dBack >= (PHYS.RAIL_HALF_A - 0.10)) || !inRailArc || b.omega < 220;
+          const dBackNext = PHYS.angleFromBack(aNext);
+          const exited =
+            (orbitDir < 0 && dBackNext <= -(PHYS.RAIL_HALF_A - 0.08)) ||
+            (orbitDir > 0 && dBackNext >= (PHYS.RAIL_HALF_A - 0.08)) ||
+            Math.abs(dBackNext) > PHYS.RAIL_HALF_A ||
+            b.railTime >= 0.72 ||
+            b.omega < 220;
           if (exited) {
             b.onRail = false;
+            b.railTime = 0;
             b.railCooldown = 2.0 + Math.random() * 0.8;
             b.dashBoostTime = 0.65;
-            const exitSpeed = Math.hypot(b.vx, b.vy) * 1.02;
+            const exitSpeed = Math.max(1.45, Math.hypot(b.vx, b.vy) * 1.04);
             const targetX = opp.x * 0.90 + (Math.random() - 0.5) * 0.022;
             const targetY = opp.y * 0.90 + (Math.random() - 0.5) * 0.022;
             const dx = targetX - b.x;
@@ -2648,6 +2661,10 @@ Check your Browserslist config to be sure that your targets are set up correctly
             const dn = Math.hypot(dx, dy) || 1;
             b.vx = (dx / dn) * exitSpeed;
             b.vy = (dy / dn) * exitSpeed;
+            // Nudge slightly inward off the gear track so it launches cleanly into the dish
+            const rn = Math.hypot(b.x, b.y) || 1;
+            b.x = (b.x / rn) * (PHYS.R_RAIL - 0.006);
+            b.y = (b.y / rn) * (PHYS.R_RAIL - 0.006);
           }
         } else {
           const slope = r < 0.040 ? (r * 2.4) : Math.min(0.36, 0.096 + (r - 0.040) * 1.85);
@@ -2853,6 +2870,8 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
           a.onRail = false;
           b.onRail = false;
+          a.railTime = 0;
+          b.railTime = 0;
           if (!sameTeam) {
             a.lastHitTime = st.t;
             b.lastHitTime = st.t;
