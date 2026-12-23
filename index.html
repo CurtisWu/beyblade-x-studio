@@ -138,21 +138,21 @@
 
   <!-- Clean Top Bar -->
   <header class="sticky top-0 z-30 bg-[var(--sidebar)] border-b border-[var(--border)]">
-    <div class="max-w-[1200px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
-        <div class="w-10 h-10 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-black text-base">X</div>
-        <h1 class="text-base sm:text-lg font-black tracking-tight">陀螺配裝盒</h1>
+    <div class="max-w-[1200px] mx-auto px-2.5 sm:px-5 py-1.5 sm:py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2">
+      <div class="hidden sm:flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-black text-base">X</div>
+        <h1 class="text-lg font-black tracking-tight">陀螺配裝盒</h1>
       </div>
 
-      <nav aria-label="主選單" class="flex items-center gap-1.5 bg-[var(--background)] p-1.5 rounded-2xl border border-[var(--border)] overflow-x-auto no-scrollbar max-w-full">
-        <button type="button" data-action="setTab" data-val="builder" data-tab="builder" class="nav-btn min-h-[42px] px-4 rounded-xl text-sm font-black whitespace-nowrap">🔧 配陀螺</button>
-        <button type="button" data-action="setTab" data-val="battle" data-tab="battle" class="nav-btn min-h-[42px] px-4 rounded-xl text-sm font-black whitespace-nowrap">💥 真實PK</button>
-        <button type="button" data-action="setTab" data-val="meta" data-tab="meta" class="nav-btn min-h-[42px] px-4 rounded-xl text-sm font-black whitespace-nowrap">🔥 熱門配法</button>
-        <button type="button" data-action="setTab" data-val="stock" data-tab="stock" class="nav-btn min-h-[42px] px-4 rounded-xl text-sm font-black whitespace-nowrap">📦 原裝盒</button>
-        <button type="button" data-action="setTab" data-val="tiers" data-tab="tiers" class="nav-btn min-h-[42px] px-4 rounded-xl text-sm font-black whitespace-nowrap">🏆 T級表</button>
-        <button type="button" data-action="setTab" data-val="decks" data-tab="decks" class="nav-btn min-h-[42px] px-4 rounded-xl text-sm font-black whitespace-nowrap flex items-center gap-1.5">
+      <nav aria-label="主選單" class="grid grid-cols-3 sm:flex items-center gap-1 sm:gap-1.5 bg-[var(--background)] p-1 sm:p-1.5 rounded-2xl border border-[var(--border)] w-full sm:w-auto">
+        <button type="button" data-action="setTab" data-val="builder" data-tab="builder" class="nav-btn min-h-[34px] sm:min-h-[40px] px-2 sm:px-3.5 rounded-xl text-xs sm:text-sm font-black whitespace-nowrap justify-center">🔧 配陀螺</button>
+        <button type="button" data-action="setTab" data-val="battle" data-tab="battle" class="nav-btn min-h-[34px] sm:min-h-[40px] px-2 sm:px-3.5 rounded-xl text-xs sm:text-sm font-black whitespace-nowrap justify-center">💥 真實PK</button>
+        <button type="button" data-action="setTab" data-val="meta" data-tab="meta" class="nav-btn min-h-[34px] sm:min-h-[40px] px-2 sm:px-3.5 rounded-xl text-xs sm:text-sm font-black whitespace-nowrap justify-center">🔥 熱門配法</button>
+        <button type="button" data-action="setTab" data-val="stock" data-tab="stock" class="nav-btn min-h-[34px] sm:min-h-[40px] px-2 sm:px-3.5 rounded-xl text-xs sm:text-sm font-black whitespace-nowrap justify-center">📦 原裝盒</button>
+        <button type="button" data-action="setTab" data-val="tiers" data-tab="tiers" class="nav-btn min-h-[34px] sm:min-h-[40px] px-2 sm:px-3.5 rounded-xl text-xs sm:text-sm font-black whitespace-nowrap justify-center">🏆 T級表</button>
+        <button type="button" data-action="setTab" data-val="decks" data-tab="decks" class="nav-btn min-h-[34px] sm:min-h-[40px] px-2 sm:px-3.5 rounded-xl text-xs sm:text-sm font-black whitespace-nowrap flex items-center justify-center gap-1">
           <span>⚔️ 我的3隻</span>
-          <span id="navDeckBadge" class="px-1.5 py-0.5 rounded-lg text-xs font-black bg-[var(--secondary)] text-[var(--secondary-foreground)]">3/3</span>
+          <span id="navDeckBadge" class="px-1 py-0.5 rounded-md text-[10px] sm:text-xs font-black bg-[var(--secondary)] text-[var(--secondary-foreground)]">3/3</span>
         </button>
       </nav>
     </div>
@@ -196,7 +196,7 @@
   <div id="toast" style="display:none; position:fixed; bottom:24px; left:50%; transform:translateX(-50%); z-index:70;"></div>
 
   <script>
-    window.__showErr = function (m) { var b = document.getElementById("errBox"); if (b) { b.style.display = "block"; b.textContent = "⚠️ " + m; } };
+    window.__showErr = function (m) { var b = document.getElementById("errBox"); if (b) { b.style.display = "block"; b.innerHTML = ""; var s = document.createElement("span"); s.textContent = "⚠️ " + m + " "; var x = document.createElement("button"); x.type = "button"; x.textContent = "✕"; x.style.cssText = "float:right;font-weight:900;padding:0 6px;"; x.onclick = function(){ b.style.display = "none"; }; b.appendChild(x); b.appendChild(s); } };
     window.addEventListener("error", function (e) { window.__showErr((e.message || "error") + " @" + (e.lineno || "?")); });
   </script>
   <script>
@@ -960,7 +960,7 @@
             <h3 class="text-base font-black">${r.kind === 'meta' ? '🏆 大會熱門配法' : '💡 可以這樣配'}</h3>
             <button type="button" data-action="setTab" data-val="meta" class="px-3 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-black">🔥 看全部</button>
           </div>
-          ${r.kind === 'generic' ? `<div class="text-xs font-bold text-[var(--muted-foreground)]">這個上蓋比賽比較少人用，這是一般建議</div>` : ''}
+          ${r.kind === 'generic' ? `<div class="text-xs font-bold text-[var(--muted-foreground)]">${(ev.tier === 'T0' || ev.tier === 'T1') ? '💡 強勢上蓋推薦配法（可自由微調固鎖與軸心）' : '💡 通用推薦配法（可自由微調固鎖與軸心）'}</div>` : ''}
           <div class="space-y-2">${r.list.map(renderRecoCard).join('')}</div>
         </section>
       `;
@@ -3978,6 +3978,26 @@
 
       let camFocusX = 0, camFocusY = 0.016, camFocusZ = 0.010, camZoomMult = 1.0;
 
+      function mountInto(hostEl) {
+        if (webglFailed || typeof THREE === 'undefined' || !hostEl) return null;
+        if (!canvasEl) {
+          const cvs = document.createElement('canvas');
+          cvs.id = 'battleCanvas';
+          cvs.width = 680;
+          cvs.height = 540;
+          cvs.className = 'w-full aspect-[17/13.5] cursor-grab active:cursor-grabbing block rounded-3xl select-none shadow-inner';
+          cvs.style.touchAction = 'none';
+          cvs.addEventListener('webglcontextlost', (e) => { e.preventDefault(); }, false);
+          cvs.addEventListener('webglcontextrestored', () => { renderFrame(); }, false);
+          canvasEl = cvs;
+        }
+        if (canvasEl.parentNode !== hostEl) {
+          hostEl.innerHTML = '';
+          hostEl.appendChild(canvasEl);
+        }
+        return canvasEl;
+      }
+
       function ensureScene(cvs) {
         if (webglFailed || typeof THREE === 'undefined') return false;
         if (renderer && canvasEl === cvs) return true;
@@ -3988,7 +4008,13 @@
             renderer = null;
           }
           canvasEl = cvs;
-          renderer = new THREE.WebGLRenderer({ canvas: cvs, antialias: true, alpha: false, powerPreference: 'high-performance' });
+          renderer = new THREE.WebGLRenderer({
+            canvas: cvs,
+            antialias: true,
+            alpha: false,
+            preserveDrawingBuffer: true,
+            powerPreference: 'high-performance'
+          });
           renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
           renderer.setSize(cvs.width, cvs.height, false);
           renderer.shadowMap.enabled = true;
@@ -4058,6 +4084,7 @@
         } catch (err) {
           webglFailed = true;
           renderer = null;
+          canvasEl = null;
           return false;
         }
       }
@@ -4093,7 +4120,8 @@
       }
 
       function renderFrame() {
-        const cvs = document.getElementById('battleCanvas');
+        const host = document.getElementById('battleCanvasHost');
+        const cvs = host ? mountInto(host) : document.getElementById('battleCanvas');
         if (!cvs) return false;
         if (!ensureScene(cvs)) return false;
 
@@ -4317,15 +4345,16 @@
       }
 
       function dispose() {
-        if (renderer) {
-          renderer.dispose();
-          renderer = null;
+        // Keep single persistent WebGL context alive to prevent iOS Safari context exhaustion & 30s re-init stalls;
+        // simply detach canvas from DOM when switching to 2D view or another tab.
+        if (canvasEl && canvasEl.parentNode) {
+          canvasEl.parentNode.removeChild(canvasEl);
         }
-        canvasEl = null;
       }
 
       return {
         renderFrame,
+        mountInto,
         dispose,
         extractAlphaContour,
         isSupported: () => !webglFailed && typeof THREE !== 'undefined'
@@ -4507,12 +4536,12 @@
         startBattleMatch(true, res.rpm);
       };
 
-      track.addEventListener('pointerdown', (e) => {
+      const onStart = (clientX, pointerId) => {
         if (typeof BattleSFX !== 'undefined') BattleSFX.unlock();
-        const p = getPct(e.clientX);
-        if (p > 45) {
-          resetTrack('👈 請從左邊拉環開始，往右快速拉出！');
-          return;
+        const p = getPct(clientX);
+        if (p > 60) {
+          resetTrack('👈 請從左邊拉環往右拉出！');
+          return false;
         }
         pulling = true;
         launched = false;
@@ -4523,14 +4552,17 @@
         emaVel = 0;
         peakVel = 0;
         lastStep = Math.floor(p / 8);
-        if (track.setPointerCapture) { try { track.setPointerCapture(e.pointerId); } catch (err) {} }
-        setVisual(p, 0.1, '⚡ 用力往右拉出！拉越快轉速越高！');
-      });
+        if (pointerId !== undefined && track.setPointerCapture) {
+          try { track.setPointerCapture(pointerId); } catch (err) {}
+        }
+        setVisual(p, 0.1, '⚡ 用力往右拉！拉越快轉速越高！');
+        return true;
+      };
 
-      track.addEventListener('pointermove', (e) => {
+      const onMove = (clientX) => {
         if (!pulling || launched) return;
         const now = performance.now();
-        const v = getPct(e.clientX);
+        const v = getPct(clientX);
         if (v > maxVal) {
           const dv = v - maxVal;
           const dt = Math.max(0.008, (now - lastTs) / 1000);
@@ -4541,28 +4573,55 @@
           const stroke = maxVal - startVal;
           if (stroke >= 8) peakVel = Math.max(peakVel, emaVel);
           const res = computeRipcordRpm(stroke, (now - startTs) / 1000, peakVel);
-          setVisual(maxVal, res.speedNorm, `${res.tag} · 約 ${res.rpm.toLocaleString()} RPM`);
+          setVisual(maxVal, res.speedNorm, `${res.tag} · ${res.rpm.toLocaleString()} RPM`);
           const step = Math.floor(maxVal / 8);
           if (step > lastStep && typeof BattleSFX !== 'undefined') BattleSFX.playRipcordClick(res.speedNorm);
           lastStep = step;
-          // Auto-fire the instant the ripcord is pulled all the way out!
-          if (maxVal >= 95 && stroke >= 35) {
+          if (maxVal >= 94 && stroke >= 32) {
             fireLaunch(stroke, (now - startTs) / 1000, peakVel);
           }
         }
-      });
+      };
 
       const onEnd = () => {
         if (!pulling || launched) return;
         const stroke = maxVal - startVal;
-        if (stroke >= 22) {
+        if (stroke >= 20) {
           fireLaunch(stroke, (performance.now() - startTs) / 1000, peakVel);
         } else {
-          resetTrack('👉 拉太短囉！拉住左環往右快速拉到底！');
+          resetTrack('👉 拉太短囉！拉住左環往右拉到底！');
         }
       };
-      track.addEventListener('pointerup', onEnd);
-      track.addEventListener('pointercancel', onEnd);
+
+      track.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch') return; // Handled natively by touchstart with passive:false for iOS Safari reliability
+        onStart(e.clientX, e.pointerId);
+      });
+      track.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch') return;
+        onMove(e.clientX);
+      });
+      track.addEventListener('pointerup', (e) => {
+        if (e.pointerType === 'touch') return;
+        onEnd();
+      });
+      track.addEventListener('pointercancel', (e) => {
+        if (e.pointerType === 'touch') return;
+        onEnd();
+      });
+
+      // Explicit non-passive touch listeners so iOS Safari / Android Chrome NEVER hijack horizontal ripcord drags!
+      track.addEventListener('touchstart', (e) => {
+        if (!e.touches || !e.touches.length) return;
+        if (onStart(e.touches[0].clientX)) e.preventDefault();
+      }, { passive: false });
+      track.addEventListener('touchmove', (e) => {
+        if (!pulling || !e.touches || !e.touches.length) return;
+        e.preventDefault();
+        onMove(e.touches[0].clientX);
+      }, { passive: false });
+      track.addEventListener('touchend', () => { onEnd(); }, { passive: true });
+      track.addEventListener('touchcancel', () => { onEnd(); }, { passive: true });
     }
 
     function bindBattleCanvasOrbit() {
@@ -4688,7 +4747,7 @@
       const card = document.getElementById('battleArenaCard');
       if (!card || !card.getBoundingClientRect) return;
       const rect = card.getBoundingClientRect();
-      if (rect.top < 72 || rect.bottom > window.innerHeight + 60) {
+      if (rect.top < 52 || rect.top > window.innerHeight * 0.55) {
         try { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
       }
     }
@@ -4697,11 +4756,29 @@
       if (typeof BattleSFX !== 'undefined') BattleSFX.unlock();
       stopBattleLoop();
       const seriesOver = battleState.rule === '3on3' && (battleState.score[0] >= 4 || battleState.score[1] >= 4);
+      const hadFinishedRound = Boolean(battleSim && battleSim.done);
+
+      // In Manual Ripcord mode, clicking "Next Round" advances to the next Bey & shows the ripcord ready to pull
+      // instead of silently launching at a random RPM!
+      if (advanceIfPrevDone && battleState.launchMode === 'manual' && !(typeof manualRpm === 'number' && manualRpm > 0) && (seriesOver || hadFinishedRound)) {
+        if (seriesOver) {
+          battleState.score = [0, 0];
+          battleState.round = 0;
+          battleState.roundLog = [];
+        } else if (battleState.rule === '3on3') {
+          battleState.round++;
+        }
+        battleSim = null;
+        render();
+        toast(`🎯 第 ${battleState.round + 1} 場就位！拉動拉條發射！`);
+        return;
+      }
+
       if (seriesOver) {
         battleState.score = [0, 0];
         battleState.round = 0;
         battleState.roundLog = [];
-      } else if (advanceIfPrevDone && battleState.rule === '3on3' && battleSim && battleSim.done) {
+      } else if (advanceIfPrevDone && battleState.rule === '3on3' && hadFinishedRound) {
         battleState.round++;
       }
 
@@ -4940,7 +5017,49 @@
       });
     }
 
+    let battle2DCanvas = null;
+
+    function getOrMount2DCanvas(host, is3dFallback) {
+      if (!battle2DCanvas) {
+        battle2DCanvas = document.createElement('canvas');
+        battle2DCanvas.id = 'battleCanvas';
+      }
+      const w = is3dFallback ? 680 : 520;
+      const h = is3dFallback ? 540 : 520;
+      if (battle2DCanvas.width !== w) battle2DCanvas.width = w;
+      if (battle2DCanvas.height !== h) battle2DCanvas.height = h;
+      battle2DCanvas.className = is3dFallback
+        ? 'w-full aspect-[17/13.5] cursor-grab active:cursor-grabbing block rounded-3xl select-none shadow-inner'
+        : 'w-full aspect-square block rounded-3xl select-none shadow-inner';
+      if (battle2DCanvas.parentNode !== host) {
+        host.innerHTML = '';
+        host.appendChild(battle2DCanvas);
+      }
+      return battle2DCanvas;
+    }
+
     function drawBattleCanvas() {
+      const host = document.getElementById('battleCanvasHost');
+      if (host) {
+        if (battleState.viewMode === '3d') {
+          if (typeof Arena3D !== 'undefined' && Arena3D.renderFrame()) {
+            bindBattleCanvasOrbit();
+            return;
+          }
+          const cvs = getOrMount2DCanvas(host, true);
+          bindBattleCanvasOrbit();
+          const ctx = cvs.getContext('2d');
+          if (ctx) drawBattleCanvas3D(cvs, ctx);
+          return;
+        } else {
+          if (typeof Arena3D !== 'undefined') Arena3D.dispose();
+          const cvs = getOrMount2DCanvas(host, false);
+          bindBattleCanvasOrbit();
+          const ctx = cvs.getContext('2d');
+          if (ctx) drawBattleCanvas2D(cvs, ctx);
+          return;
+        }
+      }
       const cvs = document.getElementById('battleCanvas');
       if (!cvs) return;
       bindBattleCanvasOrbit();
@@ -6261,11 +6380,16 @@
         `;
       };
 
+      const isManual = battleState.launchMode === 'manual';
       const nextRoundLabel = isSeriesOver
-        ? '🏆 再開一局 3對3 正式賽'
+        ? (isManual ? '🏆 再開一局 3對3（準備拉條）' : '🏆 再開一局 3對3 正式賽')
         : (is3on3
-          ? (battleSim && battleSim.done ? `▶️ 下一場！（藍#${((battleState.round + 1) % 3) + 1} vs 紅#${((battleState.round + 1) % 3) + 1}）` : `▶️ 第 ${battleState.round + 1} 場開戰！（#${slot + 1}）`)
-          : (battleSim ? '🔥 再戰一場！' : '▶️ 開始 PK！'));
+          ? (battleSim && battleSim.done
+            ? (isManual ? `⏭️ 準備下一場（藍#${((battleState.round + 1) % 3) + 1} vs 紅#${((battleState.round + 1) % 3) + 1}）` : `▶️ 下一場！（藍#${((battleState.round + 1) % 3) + 1} vs 紅#${((battleState.round + 1) % 3) + 1}）`)
+            : (isManual ? `🎲 隨機發射（#${slot + 1}）` : `▶️ 第 ${battleState.round + 1} 場開戰！（#${slot + 1}）`))
+          : (battleSim && battleSim.done
+            ? (isManual ? '⏭️ 準備下一場（拉條）' : '🔥 再戰一場！')
+            : (isManual ? '🎲 改用隨機發射' : '▶️ 開始 PK！')));
 
       const sfxMuted = typeof BattleSFX !== 'undefined' && BattleSFX.isMuted();
       const recordsMap = loadBattleRecords();
@@ -6280,10 +6404,10 @@
       return `
         <div class="max-w-2xl mx-auto space-y-3">
           <!-- Mode & Official Scoreboard Bar -->
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2">
             <div class="inline-flex bg-[var(--background)] p-1 rounded-2xl border border-[var(--border)] gap-1 text-xs">
-              <button type="button" data-action="setBattleRule" data-val="3on3" class="min-h-[34px] px-3 rounded-xl font-black ${is3on3 ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">🏆 官方 3對3（4分）</button>
-              <button type="button" data-action="setBattleRule" data-val="1v1" class="min-h-[34px] px-3 rounded-xl font-black ${!is3on3 ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">⚔️ 單場 1v1</button>
+              <button type="button" data-action="setBattleRule" data-val="3on3" class="min-h-[34px] px-2.5 sm:px-3 rounded-xl font-black ${is3on3 ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">🏆 3對3（4分）</button>
+              <button type="button" data-action="setBattleRule" data-val="1v1" class="min-h-[34px] px-2.5 sm:px-3 rounded-xl font-black ${!is3on3 ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">⚔️ 1v1</button>
             </div>
 
             ${is3on3 ? `
@@ -6296,102 +6420,87 @@
             ` : ''}
 
             <div class="flex items-center gap-1.5">
-              <button type="button" data-action="toggleBattleSfx" class="min-h-[36px] px-2.5 rounded-2xl border text-xs font-black ${sfxMuted ? 'bg-[var(--background)] border-[var(--border)] text-[var(--muted-foreground)]' : 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600'}">
+              <button type="button" data-action="toggleBattleSfx" class="min-h-[34px] px-2.5 rounded-2xl border text-xs font-black whitespace-nowrap ${sfxMuted ? 'bg-[var(--background)] border-[var(--border)] text-[var(--muted-foreground)]' : 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600'}">
                 ${sfxMuted ? '🔇 靜音' : '🔊 音效'}
               </button>
               <div class="inline-flex bg-[var(--background)] p-1 rounded-2xl border border-[var(--border)] gap-1 text-xs">
-                <button type="button" data-action="setBattleSpeed" data-val="1" class="min-h-[32px] px-2.5 rounded-xl font-black ${battleState.speed === 1 ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">1×</button>
-                <button type="button" data-action="setBattleSpeed" data-val="1.5" class="min-h-[32px] px-2.5 rounded-xl font-black ${battleState.speed === 1.5 ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">1.5×</button>
+                <button type="button" data-action="setBattleSpeed" data-val="1" class="min-h-[30px] px-2 rounded-xl font-black ${battleState.speed === 1 ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">1×</button>
+                <button type="button" data-action="setBattleSpeed" data-val="1.5" class="min-h-[30px] px-2 rounded-xl font-black ${battleState.speed === 1.5 ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">1.5×</button>
               </div>
             </div>
           </div>
 
-          <!-- Official 3on3 Lineups (Both Sides Pick & Customize 3 Beys!) -->
-          ${is3on3 ? `
-            <div class="space-y-2.5">
-              ${renderDeckRow(0)}
-              ${renderDeckRow(1)}
-            </div>
-          ` : ''}
-
-          <!-- Current Round Matchup Telemetry -->
-          <div class="grid grid-cols-2 gap-2.5">
-            ${renderActiveTelemetry(0, ev1, sp1)}
-            ${renderActiveTelemetry(1, ev2, sp2)}
-          </div>
-
-          <!-- Live 360mm Xtreme Stadium Canvas (3D Perspective + 2D Top-Down) -->
-          <div id="battleArenaCard" class="scroll-mt-20 bg-[var(--card)] border border-[var(--border)] rounded-3xl p-3 sm:p-4 space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
+          <!-- Live 360mm Xtreme Stadium Canvas (FIRST on screen for Mobile & iPad!) -->
+          <div id="battleArenaCard" class="scroll-mt-24 bg-[var(--card)] border border-[var(--border)] rounded-3xl p-3 sm:p-4 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
               <div class="inline-flex bg-[var(--background)] p-1 rounded-2xl border border-[var(--border)] gap-1 text-xs">
-                <button type="button" data-action="setBattleView" data-val="3d" class="min-h-[32px] px-3 rounded-xl font-black ${battleState.viewMode === '3d' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">🎬 3D 立體</button>
-                <button type="button" data-action="setBattleView" data-val="2d" class="min-h-[32px] px-3 rounded-xl font-black ${battleState.viewMode === '2d' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">🧭 2D 俯視</button>
+                <button type="button" data-action="setBattleView" data-val="3d" class="min-h-[30px] px-2.5 rounded-xl font-black whitespace-nowrap ${battleState.viewMode === '3d' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">🎬 3D</button>
+                <button type="button" data-action="setBattleView" data-val="2d" class="min-h-[30px] px-2.5 rounded-xl font-black whitespace-nowrap ${battleState.viewMode === '2d' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">🧭 2D</button>
               </div>
               ${battleState.viewMode === '3d' ? `
                 <div class="inline-flex bg-[var(--background)] p-1 rounded-2xl border border-[var(--border)] gap-1 text-[11px]">
-                  <button type="button" data-action="setBattleCam" data-val="std" class="min-h-[30px] px-2.5 rounded-xl font-black ${battleState.camPreset === 'std' ? 'bg-emerald-600 text-white' : 'text-[var(--muted-foreground)]'}">🎥 標準</button>
-                  <button type="button" data-action="setBattleCam" data-val="low" class="min-h-[30px] px-2.5 rounded-xl font-black ${battleState.camPreset === 'low' ? 'bg-emerald-600 text-white' : 'text-[var(--muted-foreground)]'}">🔥 低角</button>
-                  <button type="button" data-action="setBattleCam" data-val="close" class="min-h-[30px] px-2.5 rounded-xl font-black ${battleState.camPreset === 'close' ? 'bg-emerald-600 text-white' : 'text-[var(--muted-foreground)]'}">🔍 特寫</button>
-                  <button type="button" data-action="setBattleCam" data-val="high" class="min-h-[30px] px-2.5 rounded-xl font-black ${battleState.camPreset === 'high' ? 'bg-emerald-600 text-white' : 'text-[var(--muted-foreground)]'}">🦅 高角</button>
+                  <button type="button" data-action="setBattleCam" data-val="std" class="min-h-[28px] px-2 rounded-xl font-black whitespace-nowrap ${battleState.camPreset === 'std' ? 'bg-emerald-600 text-white' : 'text-[var(--muted-foreground)]'}">🎥 標準</button>
+                  <button type="button" data-action="setBattleCam" data-val="low" class="min-h-[28px] px-2 rounded-xl font-black whitespace-nowrap ${battleState.camPreset === 'low' ? 'bg-emerald-600 text-white' : 'text-[var(--muted-foreground)]'}">🔥 低角</button>
+                  <button type="button" data-action="setBattleCam" data-val="close" class="min-h-[28px] px-2 rounded-xl font-black whitespace-nowrap ${battleState.camPreset === 'close' ? 'bg-emerald-600 text-white' : 'text-[var(--muted-foreground)]'}">🔍 特寫</button>
+                  <button type="button" data-action="setBattleCam" data-val="high" class="min-h-[28px] px-2 rounded-xl font-black whitespace-nowrap ${battleState.camPreset === 'high' ? 'bg-emerald-600 text-white' : 'text-[var(--muted-foreground)]'}">🦅 高角</button>
                 </div>
               ` : ''}
             </div>
 
             <div id="btTimer" class="text-center text-xs font-mono font-bold text-[var(--muted-foreground)]">
-              ${battleSim ? `第 ${battleSim.roundNum} 場（#${battleSim.slot + 1}）· ${battleSim.t.toFixed(1)} 秒 · 撞擊 ${battleSim.hits} 次` : (is3on3 ? `官方 3對3 正式賽（第 ${battleState.round + 1} 場：藍#${slot + 1} vs 紅#${slot + 1}）· 先拿 4 分勝` : 'CX-16 透明×螢光綠極限盤 · 3D PBR 物理')}
+              ${battleSim ? `第 ${battleSim.roundNum} 場（#${battleSim.slot + 1}）· ${battleSim.t.toFixed(1)} 秒 · 撞擊 ${battleSim.hits} 次` : (is3on3 ? `第 ${battleState.round + 1} 場（藍#${slot + 1} ${ev1.bladeName} vs 紅#${slot + 1} ${ev2.bladeName}）· 先拿 4 分勝` : 'CX-16 透明×螢光綠極限盤 · 3D PBR 物理')}
             </div>
 
             <div class="relative ${battleState.viewMode === '3d' ? 'max-w-[580px]' : 'max-w-[440px]'} mx-auto w-full">
-              <canvas id="battleCanvas" width="${battleState.viewMode === '3d' ? 680 : 520}" height="${battleState.viewMode === '3d' ? 540 : 520}" class="w-full ${battleState.viewMode === '3d' ? 'aspect-[17/13.5] cursor-grab active:cursor-grabbing' : 'aspect-square'} block rounded-3xl select-none shadow-inner"></canvas>
+              <div id="battleCanvasHost" class="w-full ${battleState.viewMode === '3d' ? 'aspect-[17/13.5]' : 'aspect-square'} rounded-3xl overflow-hidden bg-slate-900"></div>
               <div id="bt3dFxOverlay" style="opacity:0; transition:opacity 0.12s;" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-slate-950/75 backdrop-blur-sm text-sm sm:text-base font-black tracking-wide whitespace-nowrap shadow-lg"></div>
               ${battleState.viewMode === '3d' ? `<div class="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-slate-950/55 text-[10px] font-bold text-emerald-200 whitespace-nowrap">CX-16 透明×螢光綠 · 拖曳旋轉 360° 視角</div>` : ''}
             </div>
 
             ${battleSim && battleSim.done ? `
-              <div class="p-3.5 rounded-2xl border-2 ${battleSim.winner === 0 ? 'bg-blue-500/10 border-blue-500/50' : 'bg-rose-500/10 border-rose-500/50'} text-center space-y-1">
-                <div class="text-lg font-black">
+              <div class="p-3 rounded-2xl border-2 ${battleSim.winner === 0 ? 'bg-blue-500/10 border-blue-500/50' : 'bg-rose-500/10 border-rose-500/50'} text-center space-y-1">
+                <div class="text-base sm:text-lg font-black">
                   ${isSeriesOver
                     ? `🏆 ${battleState.score[0] >= 4 ? '🔵 藍方' : '🔴 紅方'} 拿下 ${battleState.score[0]}:${battleState.score[1]} 正式賽總冠軍！`
                     : `${battleSim.winner === 0 ? '🔵 藍方勝！' : '🔴 紅方勝！'} ${finLabel[battleSim.finishKind] || ''} +${battleSim.points} 分`}
                 </div>
-                <div class="text-xs font-bold text-[var(--muted-foreground)]">
-                  時長 ${battleSim.t.toFixed(1)} 秒 · 撞擊 ${battleSim.hits} 次${battleSim.splitEvents ? ` · ⚡ 分身 ${battleSim.splitEvents} 次` : ''} · 藍發射 ${battleSim.beys[0].launchRpm.toLocaleString()} RPM / 紅發射 ${battleSim.beys[1].launchRpm.toLocaleString()} RPM
+                <div class="text-[11px] font-bold text-[var(--muted-foreground)]">
+                  ${battleSim.t.toFixed(1)}秒 · 撞擊${battleSim.hits}次${battleSim.splitEvents ? ` · ⚡分身${battleSim.splitEvents}次` : ''} · 藍 ${battleSim.beys[0].launchRpm.toLocaleString()} / 紅 ${battleSim.beys[1].launchRpm.toLocaleString()} RPM
                 </div>
               </div>
             ` : ''}
 
-            <!-- Launch Mode & Interactive Ripcord Pull Bar (Manual vs Auto) -->
+            <!-- Launch Mode & Interactive Velocity Ripcord Pull Bar -->
             ${!battleRunning ? `
               <div class="p-2.5 rounded-2xl bg-[var(--background)] border border-[var(--border)] space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-1.5 text-xs">
                   <div class="inline-flex bg-[var(--card)] p-0.5 rounded-xl border border-[var(--border)] gap-0.5">
-                    <button type="button" data-action="setLaunchMode" data-val="auto" class="min-h-[30px] px-2.5 rounded-lg font-black ${battleState.launchMode === 'auto' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">🎲 自動隨機發射</button>
-                    <button type="button" data-action="setLaunchMode" data-val="manual" class="min-h-[30px] px-2.5 rounded-lg font-black ${battleState.launchMode === 'manual' ? 'bg-amber-500 text-white' : 'text-[var(--muted-foreground)]'}">🎯 手動拉條發射</button>
+                    <button type="button" data-action="setLaunchMode" data-val="auto" class="min-h-[30px] px-2.5 rounded-lg font-black whitespace-nowrap ${!isManual ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">🎲 自動發射</button>
+                    <button type="button" data-action="setLaunchMode" data-val="manual" class="min-h-[30px] px-2.5 rounded-lg font-black whitespace-nowrap ${isManual ? 'bg-amber-500 text-white' : 'text-[var(--muted-foreground)]'}">🎯 手動拉條</button>
                   </div>
-                  ${battleState.launchMode === 'manual' ? `
+                  ${isManual ? `
                     <div class="inline-flex bg-[var(--card)] p-0.5 rounded-xl border border-[var(--border)] gap-0.5 text-[11px]">
-                      <button type="button" data-action="setLaunchStyle" data-val="flat" class="min-h-[28px] px-2 rounded-lg font-black ${battleState.launchStyle === 'flat' ? 'bg-blue-600 text-white' : 'text-[var(--muted-foreground)]'}">⚖️ 平射穩守</button>
-                      <button type="button" data-action="setLaunchStyle" data-val="tilt" class="min-h-[28px] px-2 rounded-lg font-black ${battleState.launchStyle === 'tilt' ? 'bg-rose-600 text-white' : 'text-[var(--muted-foreground)]'}">⚡ 斜射衝鋒</button>
-                      <button type="button" data-action="setLaunchStyle" data-val="reverse" class="min-h-[28px] px-2 rounded-lg font-black ${battleState.launchStyle === 'reverse' ? 'bg-emerald-600 text-white' : 'text-[var(--muted-foreground)]'}">🛡️ 外圈反擊</button>
+                      <button type="button" data-action="setLaunchStyle" data-val="flat" class="min-h-[28px] px-2 rounded-lg font-black whitespace-nowrap ${battleState.launchStyle === 'flat' ? 'bg-sky-600 text-white shadow-sm' : 'text-[var(--muted-foreground)]'}">📐 平射</button>
+                      <button type="button" data-action="setLaunchStyle" data-val="tilt" class="min-h-[28px] px-2 rounded-lg font-black whitespace-nowrap ${battleState.launchStyle === 'tilt' ? 'bg-rose-600 text-white shadow-sm' : 'text-[var(--muted-foreground)]'}">⚡ 斜射</button>
+                      <button type="button" data-action="setLaunchStyle" data-val="reverse" class="min-h-[28px] px-2 rounded-lg font-black whitespace-nowrap ${battleState.launchStyle === 'reverse' ? 'bg-emerald-600 text-white shadow-sm' : 'text-[var(--muted-foreground)]'}">🛡️ 外圈</button>
                     </div>
-                  ` : `<span class="text-[11px] font-bold text-[var(--muted-foreground)]">點下方開始或切手動拉條自己發射！</span>`}
+                  ` : `<span class="text-[11px] font-bold text-[var(--muted-foreground)]">點下方開戰或切「🎯 手動拉條」自己拉！</span>`}
                 </div>
-                ${battleState.launchMode === 'manual' ? `
+                ${isManual ? `
                   <div class="space-y-1.5">
-                    <div class="flex items-center justify-between gap-2 text-xs font-black">
-                      <span class="text-blue-500">🔵 藍方拉條發射器</span>
-                      <span id="ripcordRpmLbl" class="font-mono text-amber-500 truncate">👉 拉住拉環，越快往右拉轉速越高！</span>
+                    <div class="flex flex-wrap items-center justify-between gap-1 text-xs font-black">
+                      <span class="text-blue-500 whitespace-nowrap">🔵 藍方拉條</span>
+                      <span id="ripcordRpmLbl" class="font-mono text-[11px] sm:text-xs text-amber-500">👉 拉住左環往右拉，越快轉速越高！</span>
                     </div>
                     <div id="ripcordTrack" style="touch-action:none;" class="relative h-12 rounded-2xl bg-slate-900 border-2 border-amber-400/80 overflow-hidden select-none cursor-grab active:cursor-grabbing flex items-center">
-                      <!-- Ripcord gear teeth marks -->
                       <div class="pointer-events-none absolute inset-x-3 inset-y-2 opacity-25" style="background-image:repeating-linear-gradient(90deg, #94a3b8 0px, #94a3b8 4px, transparent 4px, transparent 12px);"></div>
                       <div id="ripcordFill" class="pointer-events-none absolute inset-y-0 left-0 opacity-85" style="width:0%; background:linear-gradient(90deg, #38bdf8, #10b981);"></div>
-                      <div class="pointer-events-none relative z-10 w-full text-center text-[11px] font-black text-slate-300/80 tracking-wider">⚡ 往右猛拉到底 → GO SHOOT! ⚡</div>
+                      <div class="pointer-events-none relative z-10 w-full pl-12 pr-2 text-center text-[11px] font-black text-slate-200/85 tracking-wide whitespace-nowrap">⚡ 往右猛拉 → GO SHOOT!</div>
                       <div id="ripcordHandle" class="pointer-events-none absolute top-1 bottom-1 left-1 w-11 rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 border-2 border-white shadow-lg flex items-center justify-center text-slate-950 font-black text-sm z-20">拉▶</div>
                     </div>
-                    <div class="flex items-center justify-between text-[10px] font-bold text-[var(--muted-foreground)] px-1">
-                      <span>🐢 慢拉 ≈ 6,000 RPM（弱射吸轉）</span>
-                      <span>🔥 猛拉到底 ≈ 11,200 RPM</span>
+                    <div class="flex items-center justify-between gap-2 text-[10px] font-bold text-[var(--muted-foreground)] px-0.5">
+                      <span class="whitespace-nowrap">🐢 慢拉 ~6,000 RPM</span>
+                      <span class="whitespace-nowrap">🔥 猛拉到底 ~11,200 RPM</span>
                     </div>
                   </div>
                 ` : ''}
@@ -6399,15 +6508,15 @@
             ` : ''}
 
             <!-- Action Buttons -->
-            <div class="grid grid-cols-2 gap-2.5">
+            <div class="grid grid-cols-2 gap-2">
               ${battleRunning ? `
-                <button id="btPauseBtn" type="button" data-action="toggleBattlePause" class="tap-card min-h-[54px] rounded-2xl bg-amber-500 text-white text-base font-black">${battlePaused ? '▶️ 繼續' : '⏸ 暫停'}</button>
-                <button type="button" data-action="rematchBattle" class="tap-card min-h-[54px] rounded-2xl bg-[var(--secondary)] text-[var(--secondary-foreground)] text-base font-black">🔄 重新發射</button>
+                <button id="btPauseBtn" type="button" data-action="toggleBattlePause" class="tap-card min-h-[50px] rounded-2xl bg-amber-500 text-white text-sm sm:text-base font-black">${battlePaused ? '▶️ 繼續' : '⏸ 暫停'}</button>
+                <button type="button" data-action="rematchBattle" class="tap-card min-h-[50px] rounded-2xl bg-[var(--secondary)] text-[var(--secondary-foreground)] text-sm sm:text-base font-black">🔄 重新發射</button>
               ` : `
-                <button type="button" data-action="startBattle" class="tap-card min-h-[54px] rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm sm:text-base font-black shadow">
+                <button type="button" data-action="startBattle" class="tap-card min-h-[50px] px-2 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-base font-black shadow">
                   ${nextRoundLabel}
                 </button>
-                <button type="button" data-action="runBatch10" class="tap-card min-h-[54px] rounded-2xl bg-[var(--background)] border-2 border-[var(--border)] text-sm sm:text-base font-black">📊 模擬 10 ${is3on3 ? '局3on3' : '場'}勝率</button>
+                <button type="button" data-action="runBatch10" class="tap-card min-h-[50px] px-2 rounded-2xl bg-[var(--background)] border-2 border-[var(--border)] text-xs sm:text-base font-black">📊 模擬 10 ${is3on3 ? '局' : '場'}勝率</button>
               `}
             </div>
 
@@ -6424,13 +6533,27 @@
             ` : ''}
           </div>
 
+          <!-- Current Round Matchup Telemetry -->
+          <div class="grid grid-cols-2 gap-2.5">
+            ${renderActiveTelemetry(0, ev1, sp1)}
+            ${renderActiveTelemetry(1, ev2, sp2)}
+          </div>
+
+          <!-- Official 3on3 Lineups (Both Sides Pick & Customize 3 Beys!) -->
+          ${is3on3 ? `
+            <div class="space-y-2.5">
+              ${renderDeckRow(0)}
+              ${renderDeckRow(1)}
+            </div>
+          ` : ''}
+
           ${battleState.simStats ? (() => {
             const st = battleState.simStats;
             const p1Pct = Math.round((st.w1 / st.N) * 100);
             const p2Pct = 100 - p1Pct;
             return `
               <section class="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-4 space-y-3">
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
                   <h3 class="text-base font-black">📊 10 ${st.mode === '3on3' ? '局官方 3on3 實測' : '場隨機轉速實測'}</h3>
                   <span class="text-xs font-bold text-[var(--muted-foreground)]">平均單場 ${st.avgT} 秒 · 撞擊 ${st.avgHits} 次</span>
                 </div>
@@ -6470,11 +6593,11 @@
           <!-- Persistent Family Battle Leaderboard -->
           <section class="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-3.5 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
-              <button type="button" data-action="toggleBattleRecords" class="flex-1 flex items-center justify-between text-left">
-                <span class="text-sm font-black">🏆 歷史對戰戰績排行榜（累計 ${totalLogged} 場）</span>
-                <span class="text-xs font-black text-[var(--primary)]">${battleState.showRecords ? '收合 ▲' : '展開 ▾'}</span>
+              <button type="button" data-action="toggleBattleRecords" class="flex-1 min-w-0 flex items-center justify-between gap-2 text-left">
+                <span class="text-sm font-black truncate">🏆 歷史對戰戰績排行榜（累計 ${totalLogged} 場）</span>
+                <span class="text-xs font-black text-[var(--primary)] whitespace-nowrap shrink-0">${battleState.showRecords ? '收合 ▲' : '展開 ▾'}</span>
               </button>
-              ${battleState.showRecords && recordList.length ? `<button type="button" data-action="clearBattleRecords" class="px-2.5 py-1 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[11px] font-black text-red-500">🗑️ 清空</button>` : ''}
+              ${battleState.showRecords && recordList.length ? `<button type="button" data-action="clearBattleRecords" class="px-2.5 py-1 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[11px] font-black text-red-500 whitespace-nowrap shrink-0">🗑️ 清空</button>` : ''}
             </div>
             ${battleState.showRecords ? (recordList.length ? `
               <div class="space-y-1.5 max-h-64 overflow-y-auto">
@@ -6503,7 +6626,7 @@
           </section>
 
           <div class="text-center text-xs text-[var(--muted-foreground)] pb-4 px-2">
-            官方 3on3 規則：雙方各排 3 隻依序上場（持久 +1 / 超頻擊飛 +2 / 爆裂 +2 / 極限擊飛 +3），先達 4 分勝。場地依真實 <b>CX-16 極限衝擊對戰組C 透明×螢光綠戰鬥盤</b>（Ø 360mm、232° 螢光綠極限軌道、前角雙超頻區＋前中極限區）與零件克重、高度、旋向與防爆計算。支援 <b>UX-19 子彈獅鷲分身 2 打 1</b>、<b>UX-22 消逝路西法結界減震</b>、<b>手動拉條發射</b>與 <b>0.3× 慢動作特寫</b>。
+            官方 3on3 規則：雙方各排 3 隻依序上場（持久 +1 / 超頻擊飛 +2 / 爆裂 +2 / 極限擊飛 +3），先達 4 分勝。場地依真實 <b>CX-16 極限衝擊對戰組C 透明×螢光綠戰鬥盤</b>（Ø 360mm、232° 螢光綠極限軌道、前角雙超頻區＋前中極限區）與零件克重、高度、旋向與防爆計算。支援 <b>UX-19 子彈獅鷲分身 2 打 1</b>、<b>UX-22 消逝路西法結界減震</b>、<b>拉條速度發射</b>與 <b>0.3× 慢動作特寫</b>。
           </div>
         </div>
       `;
@@ -6649,7 +6772,7 @@
         toast('✨ 已用你 ⭐ 擁有的零件自動組出最強藍方 3 隻（零重複）！');
       } else {
         state.deck = res.deck.map(cloneCombo);
-        saveState();
+        persist();
         render();
         toast('✨ 已用你 ⭐ 擁有的零件自動組出最強 3 隻比賽隊（零重複）！');
       }
@@ -6816,12 +6939,17 @@
       } catch (e) {}
     }
 
+    let _lastRenderedTab = '';
     function render() {
+      const sameTab = _lastRenderedTab === state.activeTab;
+      const savedScrollY = (sameTab && typeof window !== 'undefined') ? (window.scrollY || window.pageYOffset || 0) : 0;
+      _lastRenderedTab = state.activeTab;
+
       document.querySelectorAll('.nav-btn').forEach(btn => {
         const act = btn.dataset.tab === state.activeTab;
         btn.className = act
-          ? 'nav-btn min-h-[42px] px-4 rounded-xl text-sm font-black whitespace-nowrap flex items-center gap-1.5 bg-[var(--primary)] text-[var(--primary-foreground)]'
-          : 'nav-btn min-h-[42px] px-4 rounded-xl text-sm font-black whitespace-nowrap flex items-center gap-1.5 text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+          ? 'nav-btn min-h-[34px] sm:min-h-[40px] px-2 sm:px-3.5 rounded-xl text-xs sm:text-sm font-black whitespace-nowrap flex items-center justify-center gap-1 bg-[var(--primary)] text-[var(--primary-foreground)]'
+          : 'nav-btn min-h-[34px] sm:min-h-[40px] px-2 sm:px-3.5 rounded-xl text-xs sm:text-sm font-black whitespace-nowrap flex items-center justify-center gap-1 text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
       });
 
       const root = document.getElementById('appRoot');
@@ -6833,7 +6961,12 @@
       else root.innerHTML = renderDecks();
 
       updateHeader();
-      if (state.activeTab === 'battle') requestAnimationFrame(drawBattleCanvas);
+      if (state.activeTab === 'battle') {
+        drawBattleCanvas();
+        if (sameTab && savedScrollY > 0) {
+          try { window.scrollTo(0, savedScrollY); } catch (e) {}
+        }
+      }
     }
 
     // =========================================================================
