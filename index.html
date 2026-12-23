@@ -15,6 +15,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="manifest" href="manifest.webmanifest" />
   <script src="vendor/tailwindcss.min.js"></script>
+  <script src="vendor/three.min.js"></script>
   <style>
     :root {
       --background: #f1f5f9;
@@ -1273,7 +1274,7 @@
     }
 
     function setTab(t) {
-      if (state.activeTab === 'battle' && t !== 'battle') stopBattleLoop();
+      if (state.activeTab === 'battle' && t !== 'battle') { stopBattleLoop(); if (typeof Arena3D !== 'undefined') Arena3D.dispose(); }
       state.activeTab = t;
       state.showDeckPick = false;
       render();
@@ -2688,6 +2689,1147 @@
     }
 
     // =========================================================================
+    // PHOTOREALISTIC THREE.JS WEBGL PBR 3D ENGINE — CX-16 CLEAR x NEON-GREEN STADIUM
+    // Real 3D extruded Metal Blades (official art), N-wing translucent Ratchets,
+    // 12/16-tooth geared Bits with exact tip shapes, and Clear x Neon-Green CX-16 Stadium!
+    // =========================================================================
+
+    const Arena3D = (() => {
+      let renderer = null;
+      let scene = null;
+      let camera = null;
+      let envRT = null;
+      let canvasEl = null;
+      let webglFailed = false;
+
+      // Dynamic scene groups
+      let railTeethMat = null;
+      let railBaseMat = null;
+      let beyRig = [null, null];     // Main Bey 3D groups (Blue, Red)
+      let beyKeys = ['', ''];        // Cache key to rebuild only when parts change
+      let subRigs = new Map();       // Detached UX-19 Bullet 3D groups
+      let debrisRigs = new Map();    // Burst flying 3D part meshes (real Blade / Ratchet / Bit!)
+      let sparkMesh = null;          // Instanced glowing 3D metal sparks
+      let trailLines = [null, null, null, null]; // 3D glowing Xtreme Dash trails
+      let activeShockwaves = [];     // 3D expanding clash / split rings
+
+      // Texture & color extraction caches
+      const texCache = {};           // key -> { topTex, edgeTex, ready, colorHex }
+      const partColorCache = {};     // partId -> hex integer sampled from real official photo
+
+      // World coordinate mapping: Physics (x, y, zUp) -> Three.js (x, zUp, y)
+      // Physics +y is Front (toward viewer, pockets); Three.js +z is toward viewer!
+      const toV3 = (x, y, z) => new THREE.Vector3(x, z, y);
+
+      // Real CX-16 / BX-10 43cm x 44cm boxy rounded-square outer shell contour + front Xtreme Zone catch box
+      function cx16ShellR(a, baseR) {
+        const c = Math.abs(Math.cos(a));
+        const s = Math.abs(Math.sin(a));
+        let r = baseR / Math.pow(Math.pow(c, 3.6) + Math.pow(s, 3.6), 1 / 3.6);
+        const dFront = Math.abs(Math.atan2(Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2)));
+        if (dFront < 0.36) r += 0.017 * Math.cos((dFront / 0.36) * (Math.PI / 2));
+        return r;
+      }
+
+      // Build high-contrast studio softbox HDRI environment (dark room + bright softboxes = REAL gleaming chrome!)
+      function buildStudioEnv(rend) {
+        const pmrem = new THREE.PMREMGenerator(rend);
+        pmrem.compileEquirectangularShader();
+        const envScene = new THREE.Scene();
+        envScene.background = new THREE.Color(0x1b2434);
+
+        const addBox = (w, h, d, x, y, z, col) => {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: col }));
+          m.position.set(x, y, z);
+          envScene.add(m);
+        };
+        addBox(6.5, 0.2, 4.5, 0, 6.2, -0.5, 0xffffff);  // Crisp overhead studio softbox
+        addBox(4.5, 2.8, 0.2, -6.5, 3.2, -4.5, 0xfff3e0); // Warm left-back rim panel
+        addBox(4.5, 2.8, 0.2, 6.5, 3.2, -3.5, 0xdbeafe);  // Cool right-back rim panel
+        addBox(5.0, 1.4, 0.2, 0, 2.0, 7.5, 0x94a3b8);     // Subtle front fill strip
+        addBox(14, 0.2, 14, 0, -4.2, 0, 0x3b2819);        // Warm dark walnut desk bounce
+
+        const rt = pmrem.fromScene(envScene, 0.04);
+        pmrem.dispose();
+        return rt;
+      }
+
+      // Rich warm walnut wood desk texture (real-life tournament table under crystal-clear CX-16 stadium!)
+      function buildTableTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const g = c.getContext('2d');
+        const bg = g.createLinearGradient(0, 0, 512, 512);
+        bg.addColorStop(0, '#5a3d28');
+        bg.addColorStop(0.5, '#4b311e');
+        bg.addColorStop(1, '#3b2516');
+        g.fillStyle = bg;
+        g.fillRect(0, 0, 512, 512);
+
+        // Rich walnut wood grain planks & fibers
+        for (let p = 0; p < 6; p++) {
+          const py = Math.round((p / 6) * 512);
+          g.fillStyle = p % 2 === 0 ? 'rgba(0,0,0,0.08)' : 'rgba(255,220,180,0.04)';
+          g.fillRect(0, py, 512, 86);
+          g.fillStyle = 'rgba(20,10,4,0.32)';
+          g.fillRect(0, py, 512, 1.5);
+        }
+        for (let i = 0; i < 200; i++) {
+          const y = (i / 200) * 512;
+          g.strokeStyle = i % 3 === 0 ? 'rgba(28, 15, 6, 0.22)' : 'rgba(180, 130, 88, 0.11)';
+          g.lineWidth = 1 + (i % 3);
+          g.beginPath();
+          g.moveTo(0, y);
+          for (let x = 0; x <= 512; x += 48) {
+            g.lineTo(x, y + Math.sin(x * 0.016 + i * 0.37) * 3.0);
+          }
+          g.stroke();
+        }
+        // Overhead studio table pool of warm light
+        const vig = g.createRadialGradient(256, 256, 40, 256, 256, 330);
+        vig.addColorStop(0, 'rgba(255, 232, 200, 0.16)');
+        vig.addColorStop(0.65, 'rgba(0, 0, 0, 0.0)');
+        vig.addColorStop(1, 'rgba(10, 6, 4, 0.42)');
+        g.fillStyle = vig;
+        g.fillRect(0, 0, 512, 512);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.anisotropy = 4;
+        return tex;
+      }
+
+      // Sample real dominant saturated color from an official Ratchet or Bit WebP photo!
+      function samplePartColor(partId, fallbackHex, onReady) {
+        if (!partId) return fallbackHex;
+        if (partColorCache[partId] !== undefined) return partColorCache[partId];
+        partColorCache[partId] = fallbackHex;
+        const src = typeof getImg === 'function' ? getImg(partId) : '';
+        if (!src) return fallbackHex;
+
+        const im = new Image();
+        im.onload = () => {
+          try {
+            const cv = document.createElement('canvas');
+            cv.width = 48; cv.height = 48;
+            const ctx = cv.getContext('2d');
+            ctx.drawImage(im, 0, 0, 48, 48);
+            const data = ctx.getImageData(0, 0, 48, 48).data;
+            let bestR = 0, bestG = 0, bestB = 0, bestW = 0;
+            for (let i = 0; i < data.length; i += 4) {
+              const a = data[i + 3];
+              if (a < 180) continue;
+              const r = data[i], g = data[i + 1], b = data[i + 2];
+              const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+              const sat = mx > 0 ? (mx - mn) / mx : 0;
+              // Prioritize vibrant outer plastic pixels over white/gray inner core!
+              const w = 0.08 + sat * sat * 6.0;
+              bestR += r * w; bestG += g * w; bestB += b * w; bestW += w;
+            }
+            if (bestW > 1) {
+              const hex = (Math.round(bestR / bestW) << 16) | (Math.round(bestG / bestW) << 8) | Math.round(bestB / bestW);
+              partColorCache[partId] = hex;
+              if (onReady) onReady(hex);
+            }
+          } catch (e) {}
+        };
+        im.src = src;
+        return fallbackHex;
+      }
+
+      // Build crisp Blade top artwork texture + gleaming chrome die-cast silhouette edge texture from official WebP!
+      function getBladeTextures(ev, onReady) {
+        const key = ev.cx
+          ? `cx:${ev.cx.chip.id}:${ev.cx.main.id}:${ev.cx.assist.id}:${ev.cx.over.id}`
+          : `std:${ev.blade?.id || 'none'}`;
+        if (texCache[key]) return texCache[key];
+
+        const topCvs = document.createElement('canvas');
+        topCvs.width = 256; topCvs.height = 256;
+        const edgeCvs = document.createElement('canvas');
+        edgeCvs.width = 256; edgeCvs.height = 256;
+
+        const topTex = new THREE.CanvasTexture(topCvs);
+        topTex.encoding = THREE.sRGBEncoding;
+        topTex.anisotropy = 4;
+        const edgeTex = new THREE.CanvasTexture(edgeCvs);
+        edgeTex.encoding = THREE.sRGBEncoding;
+        edgeTex.anisotropy = 4;
+
+        const entry = { topTex, edgeTex, ready: false };
+        texCache[key] = entry;
+
+        const ids = ev.cx
+          ? [ev.cx.assist.id, ev.cx.main.id, ev.cx.over.id !== 'co_none' ? ev.cx.over.id : null, ev.cx.chip.id].filter(Boolean)
+          : [ev.blade?.id].filter(Boolean);
+
+        const imgs = [];
+        let loaded = 0;
+
+        const finalize = () => {
+          const ctx = topCvs.getContext('2d');
+          ctx.clearRect(0, 0, 256, 256);
+          let drewAny = false;
+          if (ev.cx) {
+            imgs.forEach((im, idx) => {
+              if (!im || !im.naturalWidth) return;
+              drewAny = true;
+              const isChip = idx === imgs.length - 1;
+              const isAssist = idx === 0;
+              const s = isChip ? 108 : (isAssist ? 236 : 252);
+              const o = (256 - s) / 2;
+              ctx.drawImage(im, o, o, s, s);
+            });
+          } else if (imgs[0] && imgs[0].naturalWidth) {
+            drewAny = true;
+            ctx.drawImage(imgs[0], 2, 2, 252, 252);
+          }
+
+          if (!drewAny) {
+            // High-detail metallic fallback if image unavailable
+            const g = ctx.createRadialGradient(128, 128, 16, 128, 128, 124);
+            g.addColorStop(0, '#1e293b');
+            g.addColorStop(0.42, '#3b82f6');
+            g.addColorStop(0.55, '#e2e8f0');
+            g.addColorStop(0.88, '#94a3b8');
+            g.addColorStop(1, '#475569');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            for (let k = 0; k < 24; k++) {
+              const a = (Math.PI * 2 * k) / 24;
+              const rr = k % 4 === 0 ? 124 : (k % 4 === 2 ? 108 : 118);
+              if (k === 0) ctx.moveTo(128 + Math.cos(a) * rr, 128 + Math.sin(a) * rr);
+              else ctx.lineTo(128 + Math.cos(a) * rr, 128 + Math.sin(a) * rr);
+            }
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          // Generate chrome die-cast silhouette texture for extruded side walls!
+          const ectx = edgeCvs.getContext('2d');
+          ectx.clearRect(0, 0, 256, 256);
+          ectx.drawImage(topCvs, 0, 0);
+          const idata = ectx.getImageData(0, 0, 256, 256);
+          const d = idata.data;
+          for (let i = 0; i < d.length; i += 4) {
+            if (d[i + 3] < 45) { d[i + 3] = 0; continue; }
+            // Blend original blade metal paint with gleaming silver-chrome zinc alloy!
+            const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            const boost = Math.min(248, 138 + lum * 0.45);
+            d[i] = Math.round(d[i] * 0.28 + boost * 0.72);
+            d[i + 1] = Math.round(d[i + 1] * 0.28 + boost * 0.72);
+            d[i + 2] = Math.round(d[i + 2] * 0.28 + Math.min(255, boost + 8) * 0.72);
+            d[i + 3] = 255;
+          }
+          ectx.putImageData(idata, 0, 0);
+
+          topTex.needsUpdate = true;
+          edgeTex.needsUpdate = true;
+          entry.ready = true;
+          if (onReady) onReady();
+        };
+
+        if (!ids.length) { finalize(); return entry; }
+        ids.forEach((id, idx) => {
+          const src = typeof getImg === 'function' ? getImg(id) : '';
+          const im = new Image();
+          imgs[idx] = im;
+          const doneOne = () => {
+            loaded++;
+            if (loaded >= ids.length) finalize();
+          };
+          im.onload = doneOne;
+          im.onerror = doneOne;
+          if (src) im.src = src; else doneOne();
+        });
+        return entry;
+      }
+
+      // Build REAL 3D Sculpted CX-16 Clear x Neon-Green Xtreme Stadium!
+      function buildCX16Stadium() {
+        const group = new THREE.Group();
+
+        // 1. Bright realistic light-wood tabletop surface receiving real soft shadows
+        const tableMat = new THREE.MeshStandardMaterial({
+          map: buildTableTexture(),
+          roughness: 0.72,
+          metalness: 0.04
+        });
+        const table = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), tableMat);
+        table.rotation.x = -Math.PI / 2;
+        table.position.y = -0.028;
+        table.receiveShadow = true;
+        group.add(table);
+
+        // 2. Crystal-Clear Molded Parabolic Battle Dish (Ø 365mm) with real Tornado Ridge at Ø 210mm!
+        const dishPts = [];
+        const dishSteps = 34;
+        for (let i = 0; i <= dishSteps; i++) {
+          const r = (i / dishSteps) * 0.181;
+          let y = PHYS.bowlZ(r);
+          // Real Takara Tomy BX-10 / CX-16 subtle circular Tornado Ridge step at r = 0.105m (Ø210mm)
+          const dRidge = Math.abs(r - 0.105);
+          if (dRidge < 0.006) {
+            y += 0.0014 * Math.cos((dRidge / 0.006) * (Math.PI / 2));
+          }
+          dishPts.push(new THREE.Vector2(r, y));
+        }
+        const dishGeo = new THREE.LatheGeometry(dishPts, 80);
+        const dishMat = new THREE.MeshPhysicalMaterial({
+          color: 0xdbeeff,
+          transparent: true,
+          opacity: 0.26,
+          roughness: 0.06,
+          metalness: 0.04,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.05,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        const dishMesh = new THREE.Mesh(dishGeo, dishMat);
+        dishMesh.receiveShadow = true;
+        group.add(dishMesh);
+
+        // Crisp acrylic shadow catcher directly on dish surface so Bey shadows read realistically!
+        const shadowCatchMat = new THREE.ShadowMaterial({ opacity: 0.45 });
+        const shadowDish = new THREE.Mesh(dishGeo, shadowCatchMat);
+        shadowDish.position.y = 0.0005;
+        shadowDish.receiveShadow = true;
+        group.add(shadowDish);
+
+        // Real subtle frosted molded Tornado Ridge ring & center BEYBLADE X etched emblem (no ugly grid!)
+        const ridgeRing = new THREE.Mesh(
+          new THREE.RingGeometry(0.1035, 0.1065, 72),
+          new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.34, side: THREE.DoubleSide })
+        );
+        ridgeRing.rotation.x = -Math.PI / 2;
+        ridgeRing.position.y = PHYS.bowlZ(0.105) + 0.0016;
+        group.add(ridgeRing);
+
+        // Subtle frosted center X mark molded into clear dish
+        const xMat = new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.42 });
+        const bar1 = new THREE.Mesh(new THREE.PlaneGeometry(0.042, 0.0055), xMat);
+        bar1.rotation.set(-Math.PI / 2, 0, Math.PI / 4);
+        bar1.position.y = 0.0012;
+        const bar2 = new THREE.Mesh(new THREE.PlaneGeometry(0.042, 0.0055), xMat);
+        bar2.rotation.set(-Math.PI / 2, 0, -Math.PI / 4);
+        bar2.position.y = 0.0012;
+        group.add(bar1, bar2);
+
+        // 3. Real CX-16 Boxy Rounded-Square Clear Outer Base (43cm x 44cm, crystal clear molded resin!)
+        const clearBaseMat = new THREE.MeshPhysicalMaterial({
+          color: 0xd8eefc,
+          transparent: true,
+          opacity: 0.24,
+          roughness: 0.09,
+          metalness: 0.04,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.05,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        const clearEdgeMat = new THREE.LineBasicMaterial({ color: 0xe2f4ff, transparent: true, opacity: 0.62 });
+
+        // Build real 3D outer clear shell skirt + top flat deck with circular dish cutout!
+        const zRim = 0.039;
+        const zBot = -0.028;
+        const outerShape = new THREE.Shape();
+        const N = 84;
+        for (let i = 0; i <= N; i++) {
+          const a = (Math.PI * 2 * i) / N;
+          const r = cx16ShellR(a, 0.200);
+          const x = Math.cos(a) * r, y = Math.sin(a) * r;
+          if (i === 0) outerShape.moveTo(x, y); else outerShape.lineTo(x, y);
+        }
+        const innerHole = new THREE.Path();
+        for (let i = 0; i <= N; i++) {
+          const a = (Math.PI * 2 * i) / N;
+          const x = Math.cos(a) * 0.178, y = Math.sin(a) * 0.178;
+          if (i === 0) innerHole.moveTo(x, y); else innerHole.lineTo(x, y);
+        }
+        outerShape.holes.push(innerHole);
+
+        // Top deck collar connecting circular bowl rim to square-cornered clear shell
+        const collarGeo = new THREE.ExtrudeGeometry(outerShape, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.0015, bevelSize: 0.0015, bevelSegments: 2 });
+        collarGeo.rotateX(Math.PI / 2);
+        const collarMesh = new THREE.Mesh(collarGeo, clearBaseMat);
+        collarMesh.position.y = zRim;
+        group.add(collarMesh);
+
+        // Outer translucent skirt walls around the 43x44cm rounded-square base
+        const skirtVerts = [];
+        const skirtIdx = [];
+        const rimLinePts = [];
+        const botLinePts = [];
+        for (let i = 0; i <= N; i++) {
+          const a = (Math.PI * 2 * i) / N;
+          const rt = cx16ShellR(a, 0.200);
+          const rb = cx16ShellR(a, 0.212);
+          skirtVerts.push(Math.cos(a) * rt, zRim, Math.sin(a) * rt);
+          skirtVerts.push(Math.cos(a) * rb, zBot, Math.sin(a) * rb);
+          rimLinePts.push(new THREE.Vector3(Math.cos(a) * rt, zRim + 0.001, Math.sin(a) * rt));
+          botLinePts.push(new THREE.Vector3(Math.cos(a) * rb, zBot + 0.001, Math.sin(a) * rb));
+          if (i < N) {
+            const k = i * 2;
+            skirtIdx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+          }
+        }
+        const skirtGeo = new THREE.BufferGeometry();
+        skirtGeo.setAttribute('position', new THREE.Float32BufferAttribute(skirtVerts, 3));
+        skirtGeo.setIndex(skirtIdx);
+        skirtGeo.computeVertexNormals();
+        group.add(new THREE.Mesh(skirtGeo, clearBaseMat));
+        group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(rimLinePts), clearEdgeMat));
+        group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(botLinePts), new THREE.LineBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.45 })));
+
+        // 4. Real 3D Recessed Over Zones (2 Front Corners) & Wide Xtreme Zone (Front Center)
+        for (const pk of PHYS.POCKETS) {
+          const isX = pk.kind === 'XTREME';
+          const segs = 16;
+          const rIn = 0.174;
+          const zPit = 0.011;
+          const pkShape = new THREE.Shape();
+          for (let i = 0; i <= segs; i++) {
+            const a = pk.a0 + (pk.a1 - pk.a0) * (i / segs);
+            const ro = cx16ShellR(a, 0.197);
+            const x = Math.cos(a) * ro, y = Math.sin(a) * ro;
+            if (i === 0) pkShape.moveTo(x, y); else pkShape.lineTo(x, y);
+          }
+          for (let i = segs; i >= 0; i--) {
+            const a = pk.a0 + (pk.a1 - pk.a0) * (i / segs);
+            pkShape.lineTo(Math.cos(a) * rIn, Math.sin(a) * rIn);
+          }
+          pkShape.closePath();
+
+          // Shaded recessed catch bin floor
+          const floorGeo = new THREE.ShapeGeometry(pkShape);
+          floorGeo.rotateX(Math.PI / 2);
+          const floorMat = new THREE.MeshStandardMaterial({
+            color: isX ? 0x064e3b : 0x1e293b,
+            transparent: true,
+            opacity: isX ? 0.68 : 0.58,
+            roughness: 0.40,
+            side: THREE.DoubleSide
+          });
+          const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+          floorMesh.position.y = zPit;
+          group.add(floorMesh);
+
+          // Subtle glowing mouth trim so Over (+2) and Xtreme (+3) pockets read cleanly
+          const lipPts = [];
+          for (let i = 0; i <= segs; i++) {
+            const a = pk.a0 + (pk.a1 - pk.a0) * (i / segs);
+            lipPts.push(new THREE.Vector3(Math.cos(a) * rIn, PHYS.bowlZ(rIn) + (isX ? 0.0055 : 0.0025), Math.sin(a) * rIn));
+          }
+          group.add(new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints(lipPts),
+            new THREE.LineBasicMaterial({ color: isX ? 0x22e65c : 0xef4444, transparent: true, opacity: 0.90 })
+          ));
+        }
+
+        // 5. CX-16 SIGNATURE VIBRANT NEON-GREEN 232° XTREME LINE (Solid Beveled Rail + 64 3D Molded Gear Teeth!)
+        railBaseMat = new THREE.MeshStandardMaterial({
+          color: 0x00c844,
+          emissive: 0x003d14,
+          emissiveIntensity: 0.35,
+          roughness: 0.28,
+          metalness: 0.08
+        });
+        railTeethMat = new THREE.MeshStandardMaterial({
+          color: 0x16e85a,
+          emissive: 0x044f1c,
+          emissiveIntensity: 0.30,
+          roughness: 0.24,
+          metalness: 0.06
+        });
+
+        const railCurvePts = [];
+        const railSamples = 72;
+        const zRail = PHYS.bowlZ(PHYS.R_RAIL) + 0.0055;
+        for (let i = 0; i <= railSamples; i++) {
+          const a = PHYS.RAIL_MIN_A + (PHYS.RAIL_MAX_A - PHYS.RAIL_MIN_A) * (i / railSamples);
+          railCurvePts.push(new THREE.Vector3(Math.cos(a) * (PHYS.R_RAIL + 0.003), zRail, Math.sin(a) * (PHYS.R_RAIL + 0.003)));
+        }
+        const railCurve = new THREE.CatmullRomCurve3(railCurvePts);
+        const railTube = new THREE.Mesh(new THREE.TubeGeometry(railCurve, 72, 0.0052, 10, false), railBaseMat);
+        railTube.castShadow = true;
+        railTube.receiveShadow = true;
+        group.add(railTube);
+
+        // 64 Real 3D Beveled Gear Teeth protruding inward from the neon-green rail!
+        const nTeeth = 64;
+        const toothGeo = new THREE.BoxGeometry(0.0058, 0.0092, 0.0042);
+        const teethInst = new THREE.InstancedMesh(toothGeo, railTeethMat, nTeeth);
+        const dummy = new THREE.Object3D();
+        for (let i = 0; i < nTeeth; i++) {
+          const a = PHYS.RAIL_MIN_A + (PHYS.RAIL_MAX_A - PHYS.RAIL_MIN_A) * (i / (nTeeth - 1));
+          dummy.position.set(Math.cos(a) * (PHYS.R_RAIL - 0.0015), zRail + 0.0005, Math.sin(a) * (PHYS.R_RAIL - 0.0015));
+          dummy.rotation.set(0, -a, 0);
+          dummy.updateMatrix();
+          teethInst.setMatrixAt(i, dummy.matrix);
+        }
+        teethInst.castShadow = true;
+        teethInst.receiveShadow = true;
+        group.add(teethInst);
+
+        // 6. CX-16 SIGNATURE 4 NEON-GREEN CORNER LOCKING FASTENER CLIPS (留め具)
+        const clipMat = new THREE.MeshStandardMaterial({
+          color: 0x00cc46,
+          emissive: 0x023b14,
+          emissiveIntensity: 0.25,
+          roughness: 0.26,
+          metalness: 0.08
+        });
+        const clipAngles = [-Math.PI * 0.75, -Math.PI * 0.25, Math.PI * 0.25, Math.PI * 0.75];
+        for (const ca of clipAngles) {
+          const rC = cx16ShellR(ca, 0.200);
+          const clipGroup = new THREE.Group();
+          const body = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.022, 0.015), clipMat);
+          body.castShadow = true;
+          const topTab = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.005, 0.020), clipMat);
+          topTab.position.set(0, 0.010, -0.002);
+          clipGroup.add(body, topTab);
+          clipGroup.position.set(Math.cos(ca) * rC, zRim + 0.006, Math.sin(ca) * rC);
+          clipGroup.rotation.y = -ca + Math.PI / 2;
+          group.add(clipGroup);
+        }
+
+        // 7. Authentic Crystal-Clear Curved Polycarbonate Dome Cover (透明防飛上蓋)
+        const domeVerts = [];
+        const domeIdx = [];
+        const topRimPts = [];
+        const zDomeMax = 0.088;
+        for (let i = 0; i <= N; i++) {
+          const a = (Math.PI * 2 * i) / N;
+          const rB = cx16ShellR(a, 0.200);
+          const isFrontDip = Math.max(0, Math.sin(a));
+          const zT = zDomeMax - isFrontDip * 0.032;
+          const rT = 0.168 + isFrontDip * 0.016;
+          domeVerts.push(Math.cos(a) * rB, zRim + 0.003, Math.sin(a) * rB);
+          domeVerts.push(Math.cos(a) * rT, zT, Math.sin(a) * rT);
+          topRimPts.push(new THREE.Vector3(Math.cos(a) * rT, zT, Math.sin(a) * rT));
+          if (i < N) {
+            const k = i * 2;
+            domeIdx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+          }
+        }
+        const domeGeo = new THREE.BufferGeometry();
+        domeGeo.setAttribute('position', new THREE.Float32BufferAttribute(domeVerts, 3));
+        domeGeo.setIndex(domeIdx);
+        domeGeo.computeVertexNormals();
+        const domeMat = new THREE.MeshPhysicalMaterial({
+          color: 0xeaf6ff,
+          transparent: true,
+          opacity: 0.11,
+          roughness: 0.05,
+          metalness: 0.04,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.04,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        group.add(new THREE.Mesh(domeGeo, domeMat));
+        group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(topRimPts), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.58 })));
+
+        return group;
+      }
+
+      // Build REAL 3D Molded Ratchet (exact N wings from name like 1-60, 3-60, 5-60, 7-60, 9-60, 0-70!)
+      function buildReal3DRatchet(ratchetObj, isIntegrated, radius, heightMm) {
+        const g = new THREE.Group();
+        const h = Math.max(0.0062, (heightMm / 1000) * 1.25);
+
+        if (isIntegrated) {
+          const shape = new THREE.Shape();
+          const segs = 36;
+          for (let i = 0; i <= segs; i++) {
+            const a = (Math.PI * 2 * i) / segs;
+            const r = radius * (0.76 + 0.04 * Math.cos(a * 6));
+            if (i === 0) shape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+            else shape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+          }
+          const geo = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0008, bevelSegments: 2 });
+          geo.rotateX(-Math.PI / 2);
+          const mat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.80, roughness: 0.26 });
+          const m = new THREE.Mesh(geo, mat);
+          m.castShadow = true;
+          g.add(m);
+          return g;
+        }
+
+        const rName = ratchetObj?.name || '9-60';
+        const first = rName.split('-')[0];
+        const sides = first === 'M' ? 0 : (parseInt(first, 10) || 0);
+        const outerCol = samplePartColor(ratchetObj?.id, 0xb91c1c, (hex) => {
+          if (outerMat) outerMat.color.setHex(hex).multiplyScalar(0.84);
+        });
+
+        // Sculpted N-blade Ratchet silhouette (real 1-60 single lobe, 3-60 3-wing, 9-60 9 jagged teeth, etc.!)
+        const shape = new THREE.Shape();
+        const steps = Math.max(54, sides * 12);
+        const rBase = radius * 0.67;
+        for (let i = 0; i <= steps; i++) {
+          const a = (Math.PI * 2 * i) / steps;
+          let bump = 0;
+          if (sides === 1) {
+            const d = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+            bump = d < 0.78 ? radius * 0.22 * Math.pow(Math.cos((d / 0.78) * (Math.PI / 2)), 1.25) : 0;
+          } else if (sides >= 2) {
+            const wave = Math.cos(a * sides);
+            const amp = sides <= 4 ? 0.16 : (sides <= 6 ? 0.13 : 0.11);
+            bump = radius * amp * Math.pow(Math.max(0, wave), 1.5);
+          }
+          const r = rBase + bump;
+          if (i === 0) shape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else shape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        const hole = new THREE.Path();
+        hole.absarc(0, 0, radius * 0.44, 0, Math.PI * 2, true);
+        shape.holes.push(hole);
+
+        const outerGeo = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0008, bevelSegments: 2 });
+        outerGeo.rotateX(-Math.PI / 2);
+        const outerMat = new THREE.MeshPhysicalMaterial({
+          color: new THREE.Color(outerCol).multiplyScalar(0.84),
+          transparent: true,
+          opacity: 0.90,
+          roughness: 0.18,
+          metalness: 0.08,
+          clearcoat: 0.9,
+          clearcoatRoughness: 0.10
+        });
+        const outerMesh = new THREE.Mesh(outerGeo, outerMat);
+        outerMesh.castShadow = true;
+        g.add(outerMesh);
+
+        // Real frosted translucent white inner lock core (just like r_9_60.webp!)
+        const coreMat = new THREE.MeshStandardMaterial({
+          color: 0xe2e8f0,
+          roughness: 0.28,
+          metalness: 0.08
+        });
+        const core = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.45, radius * 0.43, h * 0.96, 24), coreMat);
+        core.position.y = h * 0.5;
+        g.add(core);
+        return g;
+      }
+
+      // Build REAL 3D Geared Bit (12/16-tooth Xtreme Dash Gear + exact real tip shape matching b_H, b_B, b_LR, etc.!)
+      function buildReal3DBit(bitObj, isSubUnit) {
+        const g = new THREE.Group();
+        const code = bitObj?.code || 'H';
+        const typeFallback = { ATK: 0x1d4ed8, STA: 0xca8a04, DEF: 0x15803d, BAL: 0xd9480f };
+        const colHex = isSubUnit
+          ? 0xd97706
+          : samplePartColor(bitObj?.id, typeFallback[bitObj?.type] || 0xd9480f, (hex) => {
+              if (bitMat) bitMat.color.setHex(hex).multiplyScalar(0.88);
+            });
+
+        const bitMat = new THREE.MeshStandardMaterial({
+          color: new THREE.Color(colHex).multiplyScalar(0.88),
+          roughness: 0.26,
+          metalness: 0.12
+        });
+
+        if (isSubUnit) {
+          const flat = new THREE.Mesh(new THREE.CylinderGeometry(0.0054, 0.0044, 0.0055, 18), bitMat);
+          flat.position.y = 0.0028;
+          g.add(flat);
+          return g;
+        }
+
+        // 1. Exact tip geometry touching y = 0!
+        let tipH = 0.0044;
+        if (code === 'H') {
+          const hexTip = new THREE.Mesh(new THREE.CylinderGeometry(0.0048, 0.0038, 0.0044, 6), bitMat);
+          hexTip.position.y = 0.0022;
+          g.add(hexTip);
+        } else if (['B', 'FB', 'O', 'LO', 'MO', 'Nr', 'WB', 'DB', 'G', 'Y', 'GB'].includes(code)) {
+          const ball = new THREE.Mesh(new THREE.SphereGeometry(0.0044, 16, 12), bitMat);
+          ball.position.y = 0.0040;
+          g.add(ball);
+          if (code === 'FB' || code === 'DB' || code === 'WB') {
+            const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.0078, 0.0072, 0.0020, 20), bitMat);
+            ring.position.y = 0.0048;
+            g.add(ring);
+          }
+          tipH = 0.0048;
+        } else if (['N', 'HN', 'UN', 'S', 'BS', 'DS', 'W', 'WW', 'MN', 'GN', 'D'].includes(code)) {
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(0.0044, 0.0052, 16), bitMat);
+          cone.rotation.x = Math.PI;
+          cone.position.y = 0.0026;
+          g.add(cone);
+          tipH = 0.0050;
+        } else if (['F', 'LF', 'UF', 'GF', 'R', 'LR', 'GR', 'A', 'RA', 'J', 'V', 'C', 'LC', 'FF', 'I', 'Tr', 'Q'].includes(code)) {
+          const flat = new THREE.Mesh(new THREE.CylinderGeometry(0.0050, 0.0046, 0.0040, 20), bitMat);
+          flat.position.y = 0.0020;
+          g.add(flat);
+          tipH = 0.0040;
+        } else {
+          const taper = new THREE.Mesh(new THREE.CylinderGeometry(0.0054, 0.0025, 0.0046, 18), bitMat);
+          taper.position.y = 0.0023;
+          g.add(taper);
+          tipH = 0.0046;
+        }
+
+        // 2. REAL SCULPTED 12/16-TOOTH 3D XTREME DASH GEAR (just like b_H.webp!)
+        const nGear = (code === 'A' || code === 'H') ? 16 : (code === 'R' || code === 'LR') ? 10 : 12;
+        const gearShape = new THREE.Shape();
+        const gPts = nGear * 2;
+        for (let i = 0; i <= gPts; i++) {
+          const a = (Math.PI * 2 * i) / gPts;
+          const r = i % 2 === 0 ? 0.0074 : 0.0054;
+          if (i === 0) gearShape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else gearShape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        const gearGeo = new THREE.ExtrudeGeometry(gearShape, { depth: 0.0058, bevelEnabled: false });
+        gearGeo.rotateX(-Math.PI / 2);
+        const gearMesh = new THREE.Mesh(gearGeo, bitMat);
+        gearMesh.position.y = tipH;
+        gearMesh.castShadow = true;
+        g.add(gearMesh);
+
+        // 3. Flanged collar + upper locking shaft connecting up into Ratchet
+        const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.0080, 0.0076, 0.0020, 20), bitMat);
+        collar.position.y = tipH + 0.0062;
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0042, 0.0042, 0.0046, 14), bitMat);
+        shaft.position.y = tipH + 0.0088;
+        g.add(collar, shaft);
+
+        return g;
+      }
+
+      // Build REAL 3D Volumetric Extruded Die-Cast Metal Blade from exact official transparent WebP!
+      function buildReal3DBlade(ev, radius, thickness, isSubUnit) {
+        const g = new THREE.Group();
+        const { topTex, edgeTex } = getBladeTextures(ev, () => {
+          if (!battleRunning && canvasEl) renderFrame();
+        });
+        const size = radius * 2.04;
+        const planeGeo = new THREE.PlaneGeometry(size, size);
+        planeGeo.rotateX(-Math.PI / 2);
+
+        // Stack 15 closely-spaced alpha-tested layers for silky-smooth real die-cast metal 3D thickness!
+        const nSlices = 15;
+        const underMat = new THREE.MeshStandardMaterial({
+          map: edgeTex, color: 0x334155, alphaTest: 0.25, metalness: 0.85, roughness: 0.36, side: THREE.DoubleSide
+        });
+        const chromeEdgeMat = new THREE.MeshStandardMaterial({
+          map: edgeTex, color: isSubUnit ? 0xf59e0b : 0xdbe4ee, alphaTest: 0.25, metalness: 0.94, roughness: 0.16, envMapIntensity: 1.55, side: THREE.DoubleSide
+        });
+        const topArtMat = new THREE.MeshPhysicalMaterial({
+          map: topTex, alphaTest: 0.22, metalness: 0.28, roughness: 0.22, clearcoat: 0.65, clearcoatRoughness: 0.14, envMapIntensity: 1.1, side: THREE.DoubleSide
+        });
+
+        for (let s = 0; s < nSlices; s++) {
+          const frac = s / (nSlices - 1);
+          const mat = s < 2 ? underMat : (s < nSlices - 1 ? chromeEdgeMat : topArtMat);
+          const m = new THREE.Mesh(planeGeo, mat);
+          m.position.y = frac * thickness;
+          const bevelScale = s === 0 ? 0.965 : (s === nSlices - 1 ? 1.0 : (0.985 + 0.015 * Math.sin(frac * Math.PI)));
+          m.scale.set(bevelScale, 1, bevelScale);
+          if (s === Math.floor(nSlices / 2) || s === nSlices - 1) m.castShadow = true;
+          g.add(m);
+        }
+
+        // Center glossy transparent polycarbonate Gear Chip prism dome!
+        const chipDome = new THREE.Mesh(
+          new THREE.SphereGeometry(radius * 0.36, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.38),
+          new THREE.MeshPhysicalMaterial({
+            color: 0xffffff, transparent: true, opacity: 0.22, roughness: 0.04, clearcoat: 1.0, depthWrite: false
+          })
+        );
+        chipDome.scale.set(1, 0.38, 1);
+        chipDome.position.y = thickness - 0.0012;
+        g.add(chipDome);
+
+        // Subtle metallic high-RPM spin-blur shimmer ring (animated by RPM!)
+        const blurMat = new THREE.MeshBasicMaterial({
+          color: isSubUnit ? 0xfde047 : 0xffffff,
+          transparent: true,
+          opacity: 0.0,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        const blurRing = new THREE.Mesh(new THREE.RingGeometry(radius * 0.72, radius * 1.06, 36), blurMat);
+        blurRing.rotation.x = -Math.PI / 2;
+        blurRing.position.y = thickness * 0.65;
+        blurRing.name = 'spinBlur';
+        g.add(blurRing);
+
+        return g;
+      }
+
+      // Assemble complete 3D Beyblade (Bit + Ratchet + Metal Blade + optional UX-19 stacked Bullet + contact shadow)
+      function build3DBeyRig(combo, ev, spec, teamIdx, isSubUnit) {
+        const root = new THREE.Group();
+        const tiltPivot = new THREE.Group();
+        const spinPivot = new THREE.Group();
+        tiltPivot.add(spinPivot);
+        root.add(tiltPivot);
+
+        // Soft dark contact ambient-occlusion disc directly beneath Bit tip for instant physical grounding
+        const aoShadow = new THREE.Mesh(
+          new THREE.CircleGeometry(spec.radius * 0.92, 28),
+          new THREE.MeshBasicMaterial({ color: 0x05080f, transparent: true, opacity: 0.28, depthWrite: false })
+        );
+        aoShadow.rotation.x = -Math.PI / 2;
+        aoShadow.position.y = 0.0008;
+        root.add(aoShadow);
+
+        // 1. Real 3D Geared Bit touching y = 0
+        const bitGroup = buildReal3DBit(ev.bit, isSubUnit);
+        spinPivot.add(bitGroup);
+
+        // 2. Real 3D Molded Ratchet (or Integrated Expand Housing)
+        const yRat = isSubUnit ? 0.005 : 0.0115;
+        let yBlade = yRat;
+        if (!isSubUnit) {
+          const ratGroup = buildReal3DRatchet(ev.ratchet, spec.isIntegrated, spec.radius, spec.heightMm);
+          ratGroup.position.y = yRat;
+          spinPivot.add(ratGroup);
+          yBlade = yRat + Math.max(0.0062, (spec.heightMm / 1000) * 1.25);
+        }
+
+        // 3. Real 3D Volumetric Die-Cast Metal Blade
+        const bladeThick = isSubUnit ? 0.0068 : 0.0082;
+        const bladeGroup = buildReal3DBlade(ev, spec.radius, bladeThick, isSubUnit);
+        bladeGroup.position.y = yBlade;
+        spinPivot.add(bladeGroup);
+
+        // 4. Special UX-19 子彈獅鷲 BEFORE Split: second stacked upper Bullet blade sitting right on top!
+        let upperBullet = null;
+        if (spec.splitGimmick && !isSubUnit) {
+          upperBullet = buildReal3DBlade(ev, spec.radius * 0.94, 0.0066, true);
+          upperBullet.position.y = yBlade + bladeThick + 0.0014;
+          spinPivot.add(upperBullet);
+        }
+
+        // Subtle team indicator ring on dish
+        const ringCol = isSubUnit ? 0xf59e0b : (teamIdx === 0 ? 0x2563eb : 0xe11d48);
+        const idRing = new THREE.Mesh(
+          new THREE.RingGeometry(spec.radius * 1.08, spec.radius * 1.18, 32),
+          new THREE.MeshBasicMaterial({ color: ringCol, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false })
+        );
+        idRing.rotation.x = -Math.PI / 2;
+        idRing.position.y = 0.0016;
+        root.add(idRing);
+
+        return { root, tiltPivot, spinPivot, bladeGroup, upperBullet, idRing };
+      }
+
+      function clearDynamicPools() {
+        if (!scene) return;
+        subRigs.forEach(r => scene.remove(r.root));
+        subRigs.clear();
+        debrisRigs.forEach(m => scene.remove(m));
+        debrisRigs.clear();
+        activeShockwaves.forEach(sw => scene.remove(sw.mesh));
+        activeShockwaves = [];
+      }
+
+      function ensureScene(cvs) {
+        if (webglFailed || typeof THREE === 'undefined') return false;
+        if (renderer && canvasEl === cvs) return true;
+
+        try {
+          if (renderer) {
+            renderer.dispose();
+            renderer = null;
+          }
+          canvasEl = cvs;
+          renderer = new THREE.WebGLRenderer({ canvas: cvs, antialias: true, alpha: false, powerPreference: 'high-performance' });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setSize(cvs.width, cvs.height, false);
+          renderer.shadowMap.enabled = true;
+          renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          renderer.toneMappingExposure = 0.96;
+          renderer.outputEncoding = THREE.sRGBEncoding;
+
+          scene = new THREE.Scene();
+          scene.background = new THREE.Color(0x1e293b);
+          envRT = buildStudioEnv(renderer);
+          scene.environment = envRT.texture;
+
+          camera = new THREE.PerspectiveCamera(32, cvs.width / cvs.height, 0.03, 5.0);
+
+          // Calibrated Studio 3-Point Lighting (rich shadows, zero white washout!)
+          const hemi = new THREE.HemisphereLight(0xf8fafc, 0x3b2616, 0.44);
+          scene.add(hemi);
+
+          const keyLight = new THREE.DirectionalLight(0xfff5e4, 1.18);
+          keyLight.position.set(0.36, 0.76, 0.40);
+          keyLight.castShadow = true;
+          keyLight.shadow.mapSize.set(1024, 1024);
+          keyLight.shadow.camera.near = 0.15;
+          keyLight.shadow.camera.far = 2.2;
+          keyLight.shadow.camera.left = -0.28;
+          keyLight.shadow.camera.right = 0.28;
+          keyLight.shadow.camera.top = 0.28;
+          keyLight.shadow.camera.bottom = -0.28;
+          keyLight.shadow.bias = -0.0005;
+          scene.add(keyLight);
+
+          const rimLight = new THREE.DirectionalLight(0xbae6fd, 0.56);
+          rimLight.position.set(-0.45, 0.42, -0.52);
+          scene.add(rimLight);
+
+          // Add real 3D CX-16 Clear x Neon-Green Stadium!
+          scene.add(buildCX16Stadium());
+
+          // Pre-allocate Instanced 3D Sparks pool (up to 96 glowing metal spark streaks)
+          const spGeo = new THREE.BoxGeometry(0.0020, 0.0020, 0.016);
+          const spMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+          sparkMesh = new THREE.InstancedMesh(spGeo, spMat, 96);
+          sparkMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+          sparkMesh.frustumCulled = false;
+          sparkMesh.count = 0;
+          scene.add(sparkMesh);
+
+          // Pre-allocate glowing 3D Trail Ribbons (2 main Beys + up to 2 split Bullets)
+          const tCols = [0x38bdf8, 0xfb7185, 0xfbbf24, 0xfbbf24];
+          for (let i = 0; i < 4; i++) {
+            const tg = new THREE.BufferGeometry();
+            tg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(24 * 3), 3));
+            const tm = new THREE.LineBasicMaterial({ color: tCols[i], transparent: true, opacity: 0.72 });
+            const tl = new THREE.Line(tg, tm);
+            tl.frustumCulled = false;
+            tl.visible = false;
+            scene.add(tl);
+            trailLines[i] = tl;
+          }
+
+          beyRig = [null, null];
+          beyKeys = ['', ''];
+          clearDynamicPools();
+          return true;
+        } catch (err) {
+          webglFailed = true;
+          renderer = null;
+          return false;
+        }
+      }
+
+      function syncBeyRigs(combos, evs, specs) {
+        for (let i = 0; i < 2; i++) {
+          const k = `${evs[i].fullCode}|${evs[i].bladeCode}|${combos[i].mode}|${combos[i].chip || ''}|${combos[i].assist || ''}`;
+          if (beyKeys[i] !== k || !beyRig[i]) {
+            if (beyRig[i]) scene.remove(beyRig[i].root);
+            beyRig[i] = build3DBeyRig(combos[i], evs[i], specs[i], i, false);
+            beyKeys[i] = k;
+            scene.add(beyRig[i].root);
+          }
+        }
+      }
+
+      function updateTrailLine(idx, trailArr, isDash) {
+        const tl = trailLines[idx];
+        if (!tl) return;
+        if (!trailArr || trailArr.length < 2) { tl.visible = false; return; }
+        const pos = tl.geometry.attributes.position;
+        const n = Math.min(24, trailArr.length);
+        for (let i = 0; i < n; i++) {
+          const pt = trailArr[trailArr.length - n + i];
+          const z = pt.z ?? (PHYS.bowlZ(Math.hypot(pt.x, pt.y)) + 0.018);
+          pos.setXYZ(i, pt.x, z, pt.y);
+        }
+        pos.needsUpdate = true;
+        tl.geometry.setDrawRange(0, n);
+        tl.material.color.setHex(isDash ? 0x84cc16 : (idx === 0 ? 0x38bdf8 : idx === 1 ? 0xfb7185 : 0xfbbf24));
+        tl.material.opacity = isDash ? 0.92 : 0.42;
+        tl.visible = true;
+      }
+
+      function renderFrame() {
+        const cvs = document.getElementById('battleCanvas');
+        if (!cvs) return false;
+        if (!ensureScene(cvs)) return false;
+
+        // 1. Update Camera Orbit + Preset Zoom + Impact Shake
+        const yaw = battleState.camYaw || 0;
+        const pitch = battleState.camPitch || 0.72;
+        const dist = battleState.camPreset === 'close' ? 0.34 : (battleState.camPreset === 'low' ? 0.50 : 0.62);
+        const shake = (battleSim && battleSim.camShake > 0) ? battleSim.camShake * 0.008 : 0;
+        const camX = Math.sin(yaw) * Math.cos(pitch) * dist + (Math.random() - 0.5) * shake;
+        const camY = Math.sin(pitch) * dist + 0.02 + (Math.random() - 0.5) * shake;
+        const camZ = Math.cos(yaw) * Math.cos(pitch) * dist;
+        camera.position.set(camX, camY, camZ);
+        camera.lookAt(0, 0.016, 0.010);
+
+        // 2. Sync Main Bey 3D Models
+        const c1 = battleSim ? battleSim.combos[0] : getBattleCombo(0);
+        const c2 = battleSim ? battleSim.combos[1] : getBattleCombo(1);
+        const ev1 = battleSim ? battleSim.evs[0] : evalCombo(c1);
+        const ev2 = battleSim ? battleSim.evs[1] : evalCombo(c2);
+        const sp1 = battleSim ? battleSim.beys[0].spec : getPhysicsSpec(c1, ev1);
+        const sp2 = battleSim ? battleSim.beys[1].spec : getPhysicsSpec(c2, ev2);
+        syncBeyRigs([c1, c2], [ev1, ev2], [sp1, sp2]);
+
+        // 3. Position Main Beys, Split Bullets, Burst Debris, Trails, and Sparks
+        const anyOnRail = battleSim && (battleSim.beys.some(b => b.onRail) || (battleSim.subs && battleSim.subs.some(u => !u.out && u.onRail)));
+        if (railBaseMat && railTeethMat) {
+          railBaseMat.emissiveIntensity = anyOnRail ? 0.95 : 0.22;
+          railTeethMat.emissiveIntensity = anyOnRail ? 1.15 : 0.20;
+        }
+
+        const placeRig = (rig, x, y, zAir, angle, wobble, stopped, rpm, tNow, teamIdx) => {
+          const rPos = Math.hypot(x, y);
+          const zFloor = PHYS.bowlZ(rPos);
+          rig.root.position.set(x, zFloor + (zAir || 0), y);
+
+          // Real physical tilt: leans into dish slope + gyroscopic wobble precession at low RPM!
+          let tiltX = 0, tiltZ = 0;
+          if (rPos > 0.01) {
+            const st = Math.min(0.24, (rPos / 0.180) * 0.21);
+            tiltZ = (x / rPos) * st;
+            tiltX = -(y / rPos) * st;
+          }
+          if (wobble > 0) {
+            const wa = tNow * 19 + teamIdx * 2.1;
+            tiltX += Math.cos(wa) * wobble * 0.36;
+            tiltZ += Math.sin(wa) * wobble * 0.36;
+          }
+          if (stopped) { tiltX += 0.42; tiltZ += 0.22; }
+          rig.tiltPivot.rotation.set(tiltX, 0, tiltZ);
+          rig.spinPivot.rotation.y = -angle;
+
+          // High-RPM metallic spin blur halo
+          const blur = rig.bladeGroup.getObjectByName('spinBlur');
+          if (blur) blur.material.opacity = rpm > 3600 ? Math.min(0.32, (rpm - 3600) / 18000) : 0;
+        };
+
+        if (battleSim) {
+          battleSim.beys.forEach((b, i) => {
+            const rig = beyRig[i];
+            if (!rig) return;
+            const bursted = b.ko && b.koKind === 'BURST';
+            rig.root.visible = !bursted;
+            if (rig.upperBullet) rig.upperBullet.visible = !b.hasSplit;
+            if (!bursted) {
+              placeRig(rig, b.x, b.y, b.zAir || 0, b.angle, b.wobble, b.stopped, b.omega * PHYS.RAD_TO_RPM, battleSim.t, i);
+              updateTrailLine(i, b.trail, b.onRail || b.dashBoostTime > 0);
+            } else {
+              updateTrailLine(i, null, false);
+            }
+          });
+
+          // Sync UX-19 detached Bullet 3D units!
+          const liveSubIds = new Set();
+          (battleSim.subs || []).forEach((u, idx) => {
+            if (u.out) return;
+            const sid = `sub_${u.team}_${idx}`;
+            liveSubIds.add(sid);
+            if (!subRigs.has(sid)) {
+              const sr = build3DBeyRig(battleSim.combos[u.team], battleSim.evs[u.team], u.spec, u.team, true);
+              scene.add(sr.root);
+              subRigs.set(sid, sr);
+            }
+            const sr = subRigs.get(sid);
+            placeRig(sr, u.x, u.y, u.zAir || 0, u.angle, u.wobble, u.stopped, u.omega * PHYS.RAD_TO_RPM, battleSim.t, u.team + 2);
+            if (idx < 2) updateTrailLine(2 + idx, u.stopped ? null : u.trail, true);
+          });
+          subRigs.forEach((sr, sid) => {
+            if (!liveSubIds.has(sid)) { scene.remove(sr.root); subRigs.delete(sid); }
+          });
+          if (!battleSim.subs || battleSim.subs.length === 0) {
+            updateTrailLine(2, null, false);
+            updateTrailLine(3, null, false);
+          }
+
+          // Sync 3D Burst flying debris (REAL Blade + REAL Ratchet + REAL Geared Bit flying apart!)
+          const liveDebris = new Set();
+          (battleSim.debris || []).forEach((d, idx) => {
+            const did = `deb_${d.team}_${d.kind}_${idx}`;
+            liveDebris.add(did);
+            if (!debrisRigs.has(did)) {
+              const ev = battleSim.evs[d.team];
+              const sp = battleSim.beys[d.team].spec;
+              let mesh;
+              if (d.kind === 'blade') mesh = buildReal3DBlade(ev, sp.radius, 0.008, false);
+              else if (d.kind === 'ratchet') mesh = buildReal3DRatchet(ev.ratchet, sp.isIntegrated, sp.radius, sp.heightMm);
+              else mesh = buildReal3DBit(ev.bit, false);
+              scene.add(mesh);
+              debrisRigs.set(did, mesh);
+            }
+            const m = debrisRigs.get(did);
+            m.position.set(d.x, d.z, d.y);
+            m.rotation.set(d.rot * 0.7, d.rot, d.rot * 0.4);
+          });
+          debrisRigs.forEach((m, did) => {
+            if (!liveDebris.has(did)) { scene.remove(m); debrisRigs.delete(did); }
+          });
+
+          // Sync 3D Metal Sparks (InstancedMesh)
+          const sparks = battleSim.sparks || [];
+          const nSp = Math.min(96, sparks.length);
+          const dummy = new THREE.Object3D();
+          const tmpCol = new THREE.Color();
+          for (let i = 0; i < nSp; i++) {
+            const s = sparks[i];
+            dummy.position.set(s.x, s.z, s.y);
+            dummy.lookAt(s.x + s.vx, s.z + s.vz, s.y + s.vy);
+            const sc = Math.max(0.3, Math.min(1.4, (s.life / s.maxLife) * 1.4));
+            dummy.scale.set(sc, sc, sc * 1.3);
+            dummy.updateMatrix();
+            sparkMesh.setMatrixAt(i, dummy.matrix);
+            tmpCol.set(s.color || '#fde047');
+            sparkMesh.setColorAt(i, tmpCol);
+          }
+          sparkMesh.count = nSp;
+          sparkMesh.instanceMatrix.needsUpdate = true;
+          if (sparkMesh.instanceColor) sparkMesh.instanceColor.needsUpdate = true;
+        } else {
+          // Pre-launch showcase: both Beys poised cleanly on the CX-16 dish!
+          clearDynamicPools();
+          sparkMesh.count = 0;
+          for (let i = 0; i < 4; i++) updateTrailLine(i, null, false);
+          if (beyRig[0]) {
+            beyRig[0].root.visible = true;
+            if (beyRig[0].upperBullet) beyRig[0].upperBullet.visible = true;
+            placeRig(beyRig[0], -0.074, 0.006, 0, 0.35, 0, false, 0, 0, 0);
+          }
+          if (beyRig[1]) {
+            beyRig[1].root.visible = true;
+            if (beyRig[1].upperBullet) beyRig[1].upperBullet.visible = true;
+            placeRig(beyRig[1], 0.074, -0.006, 0, -0.35, 0, false, 0, 0, 1);
+          }
+        }
+
+        renderer.render(scene, camera);
+
+        // Update clean HTML HUD callout overlay (no ugly text painted over the plastic pockets!)
+        const hudEl = document.getElementById('bt3dFxOverlay');
+        if (hudEl) {
+          if (battleSim && battleSim.fx && battleSim.fx.length) {
+            const topFx = battleSim.fx.filter(f => f.text).slice(-1)[0];
+            if (topFx) {
+              hudEl.textContent = topFx.text;
+              hudEl.style.color = topFx.color || '#fbbf24';
+              hudEl.style.opacity = String(Math.min(1, topFx.life * 2.5));
+            } else {
+              hudEl.style.opacity = '0';
+            }
+          } else {
+            hudEl.style.opacity = '0';
+          }
+        }
+        return true;
+      }
+
+      function dispose() {
+        if (renderer) {
+          renderer.dispose();
+          renderer = null;
+        }
+        canvasEl = null;
+      }
+
+      return { renderFrame, dispose, isSupported: () => !webglFailed && typeof THREE !== 'undefined' };
+    })();
+
+    // =========================================================================
     // 7B. OFFICIAL 3on3 BEYBLADE X 2D PHYSICS BATTLE SIMULATOR (360mm BX-10)
     // =========================================================================
     const DEFAULT_BLUE_DECK = [
@@ -2743,8 +3885,9 @@
     function setBattleCamPreset(preset) {
       battleState.camPreset = preset;
       battleState.viewMode = '3d';
-      if (preset === 'low') { battleState.camPitch = 0.44; battleState.camYaw = 0; }
-      else if (preset === 'high') { battleState.camPitch = 1.06; battleState.camYaw = 0; }
+      if (preset === 'low') { battleState.camPitch = 0.42; battleState.camYaw = 0; }
+      else if (preset === 'close') { battleState.camPitch = 0.34; battleState.camYaw = 0.32; }
+      else if (preset === 'high') { battleState.camPitch = 1.08; battleState.camYaw = 0; }
       else { battleState.camPitch = 0.72; battleState.camYaw = 0; }
       render();
     }
@@ -3080,13 +4223,14 @@
     function drawBattleCanvas() {
       const cvs = document.getElementById('battleCanvas');
       if (!cvs) return;
-      const ctx = cvs.getContext('2d');
-      if (!ctx) return;
       bindBattleCanvasOrbit();
       if (battleState.viewMode === '3d') {
-        drawBattleCanvas3D(cvs, ctx);
+        if (typeof Arena3D !== 'undefined' && Arena3D.renderFrame()) return;
+        const ctx = cvs.getContext('2d');
+        if (ctx) drawBattleCanvas3D(cvs, ctx);
       } else {
-        drawBattleCanvas2D(cvs, ctx);
+        const ctx = cvs.getContext('2d');
+        if (ctx) drawBattleCanvas2D(cvs, ctx);
       }
     }
 
@@ -4448,19 +5592,22 @@
               </div>
               ${battleState.viewMode === '3d' ? `
                 <div class="inline-flex bg-[var(--background)] p-1 rounded-2xl border border-[var(--border)] gap-1 text-[11px]">
-                  <button type="button" data-action="setBattleCam" data-val="std" class="min-h-[30px] px-2.5 rounded-xl font-black ${battleState.camPreset === 'std' ? 'bg-amber-500 text-white' : 'text-[var(--muted-foreground)]'}">🎥 標準</button>
-                  <button type="button" data-action="setBattleCam" data-val="low" class="min-h-[30px] px-2.5 rounded-xl font-black ${battleState.camPreset === 'low' ? 'bg-amber-500 text-white' : 'text-[var(--muted-foreground)]'}">🔥 低角</button>
-                  <button type="button" data-action="setBattleCam" data-val="high" class="min-h-[30px] px-2.5 rounded-xl font-black ${battleState.camPreset === 'high' ? 'bg-amber-500 text-white' : 'text-[var(--muted-foreground)]'}">🦅 高角</button>
+                  <button type="button" data-action="setBattleCam" data-val="std" class="min-h-[30px] px-2.5 rounded-xl font-black ${battleState.camPreset === 'std' ? 'bg-emerald-600 text-white' : 'text-[var(--muted-foreground)]'}">🎥 標準</button>
+                  <button type="button" data-action="setBattleCam" data-val="low" class="min-h-[30px] px-2.5 rounded-xl font-black ${battleState.camPreset === 'low' ? 'bg-emerald-600 text-white' : 'text-[var(--muted-foreground)]'}">🔥 低角</button>
+                  <button type="button" data-action="setBattleCam" data-val="close" class="min-h-[30px] px-2.5 rounded-xl font-black ${battleState.camPreset === 'close' ? 'bg-emerald-600 text-white' : 'text-[var(--muted-foreground)]'}">🔍 特寫</button>
+                  <button type="button" data-action="setBattleCam" data-val="high" class="min-h-[30px] px-2.5 rounded-xl font-black ${battleState.camPreset === 'high' ? 'bg-emerald-600 text-white' : 'text-[var(--muted-foreground)]'}">🦅 高角</button>
                 </div>
               ` : ''}
             </div>
 
             <div id="btTimer" class="text-center text-xs font-mono font-bold text-[var(--muted-foreground)]">
-              ${battleSim ? `第 ${battleSim.roundNum} 場（#${battleSim.slot + 1}）· ${battleSim.t.toFixed(1)} 秒 · 撞擊 ${battleSim.hits} 次` : (is3on3 ? `官方 3對3 正式賽（第 ${battleState.round + 1} 場：藍#${slot + 1} vs 紅#${slot + 1}）· 先拿 4 分勝` : '官方極限盤 360mm · 240Hz 3D 物理')}
+              ${battleSim ? `第 ${battleSim.roundNum} 場（#${battleSim.slot + 1}）· ${battleSim.t.toFixed(1)} 秒 · 撞擊 ${battleSim.hits} 次` : (is3on3 ? `官方 3對3 正式賽（第 ${battleState.round + 1} 場：藍#${slot + 1} vs 紅#${slot + 1}）· 先拿 4 分勝` : 'CX-16 透明×螢光綠極限盤 · 3D PBR 物理')}
             </div>
 
-            <div class="relative ${battleState.viewMode === '3d' ? 'max-w-[560px]' : 'max-w-[440px]'} mx-auto w-full">
-              <canvas id="battleCanvas" width="${battleState.viewMode === '3d' ? 640 : 520}" height="520" class="w-full ${battleState.viewMode === '3d' ? 'aspect-[16/13] cursor-grab active:cursor-grabbing' : 'aspect-square'} block rounded-3xl select-none"></canvas>
+            <div class="relative ${battleState.viewMode === '3d' ? 'max-w-[580px]' : 'max-w-[440px]'} mx-auto w-full">
+              <canvas id="battleCanvas" width="${battleState.viewMode === '3d' ? 680 : 520}" height="${battleState.viewMode === '3d' ? 540 : 520}" class="w-full ${battleState.viewMode === '3d' ? 'aspect-[17/13.5] cursor-grab active:cursor-grabbing' : 'aspect-square'} block rounded-3xl select-none shadow-inner"></canvas>
+              <div id="bt3dFxOverlay" style="opacity:0; transition:opacity 0.12s;" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-slate-950/75 backdrop-blur-sm text-sm sm:text-base font-black tracking-wide whitespace-nowrap shadow-lg"></div>
+              ${battleState.viewMode === '3d' ? `<div class="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-slate-950/55 text-[10px] font-bold text-emerald-200 whitespace-nowrap">CX-16 透明×螢光綠 · 拖曳旋轉 360° 視角</div>` : ''}
             </div>
 
             ${battleSim && battleSim.done ? `
@@ -4651,6 +5798,7 @@
           render();
           break;
         case 'setBattleView':
+          if (typeof Arena3D !== 'undefined') Arena3D.dispose();
           battleState.viewMode = val === '2d' ? '2d' : '3d';
           render();
           break;
