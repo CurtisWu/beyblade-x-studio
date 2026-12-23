@@ -1,4 +1,4 @@
-const CACHE_NAME = 'beyblade-x-studio-v20';
+const CACHE_NAME = 'beyblade-x-studio-v21';
 const CORE_ASSETS = [
   './',
   './index.html',
