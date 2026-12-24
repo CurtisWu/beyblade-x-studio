@@ -4549,14 +4549,17 @@ Check your Browserslist config to be sure that your targets are set up correctly
     }
 
     // =========================================================================
-    // DAILY 10-MINUTE PK PARENTAL TIMER (PERSISTENT ACROSS RELOADS)
+    // 10-MINUTE PK PARENTAL TIMER (FINISH CURRENT MATCH + 1-HOUR AUTO-RESET)
     // =========================================================================
     const PK_TIMER_KEY = 'bx_pk_timer_v1';
-    const PK_DAILY_LIMIT_SEC = 10 * 60; // 10 minutes per day
+    const PK_DAILY_LIMIT_SEC = 10 * 60;     // 10 minutes per session
+    const PK_COOLDOWN_MS = 60 * 60 * 1000;  // 1 hour rest before auto-reset
     let pkTickerId = null;
     let pkWarn2mDone = false;
     let pkWarn1mDone = false;
     let pkWarn30sDone = false;
+    let pkGraceActive = false;              // lets current battle / 3on3 match finish before locking
+    let pkLastMatchSummary = '';            // displayed on lock card after final match finishes
     const pkParentGate = { open: false, unlocked: false, a: 17, b: 7, err: '' };
 
     function getLocalDateKey() {
@@ -4567,21 +4570,42 @@ Check your Browserslist config to be sure that your targets are set up correctly
     }
 
     function loadPkTimer() {
-      const today = getLocalDateKey();
+      const now = Date.now();
       try {
         const raw = localStorage.getItem(PK_TIMER_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && parsed.date === today) {
-            return {
-              date: today,
-              usedSec: Math.max(0, Number(parsed.usedSec) || 0),
-              extraSec: Math.max(0, Number(parsed.extraSec) || 0)
-            };
+          if (parsed && typeof parsed === 'object') {
+            let usedSec = Math.max(0, Number(parsed.usedSec) || 0);
+            let extraSec = Math.max(0, Number(parsed.extraSec) || 0);
+            let lockedAt = Math.max(0, Number(parsed.lockedAt) || 0);
+            const limit = PK_DAILY_LIMIT_SEC + extraSec;
+            // Auto-reset after 1 hour cooldown!
+            if (lockedAt > 0 && now >= lockedAt + PK_COOLDOWN_MS) {
+              const fresh = { usedSec: 0, extraSec: 0, lockedAt: 0 };
+              savePkTimer(fresh);
+              pkWarn2mDone = false;
+              pkWarn1mDone = false;
+              pkWarn30sDone = false;
+              pkGraceActive = false;
+              pkLastMatchSummary = '';
+              return fresh;
+            }
+            // Migrate legacy date-keyed v25/v26 records cleanly
+            if (!lockedAt && usedSec >= limit) {
+              if (parsed.date && parsed.date !== getLocalDateKey()) {
+                const fresh = { usedSec: 0, extraSec: 0, lockedAt: 0 };
+                savePkTimer(fresh);
+                return fresh;
+              }
+              lockedAt = now;
+              savePkTimer({ usedSec, extraSec, lockedAt });
+            }
+            return { usedSec, extraSec, lockedAt };
           }
         }
       } catch (e) {}
-      return { date: today, usedSec: 0, extraSec: 0 };
+      return { usedSec: 0, extraSec: 0, lockedAt: 0 };
     }
 
     function savePkTimer(t) {
@@ -4597,11 +4621,57 @@ Check your Browserslist config to be sure that your targets are set up correctly
       return getPkRemainingSec() <= 0;
     }
 
+    function isPkLocked() {
+      return isPkTimeUp() && !pkGraceActive;
+    }
+
+    function getPkCooldownRemMs() {
+      const t = loadPkTimer();
+      if (!t.lockedAt) return 0;
+      return Math.max(0, t.lockedAt + PK_COOLDOWN_MS - Date.now());
+    }
+
     function formatPkClock(sec) {
       const s = Math.max(0, Math.ceil(sec));
       const m = Math.floor(s / 60);
       const r = s % 60;
       return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function formatPkCooldown(ms) {
+      return formatPkClock(Math.max(0, Math.ceil(ms / 1000)));
+    }
+
+    function formatUnlockClock(tsMs) {
+      const d = new Date(tsMs);
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function isCurrentMatchInProgress() {
+      if (battleRunning) return true;
+      if (battleState.rule === '3on3') {
+        const s0 = battleState.score[0], s1 = battleState.score[1];
+        const started = (s0 > 0 || s1 > 0 || battleState.round > 0 || battleState.roundLog.length > 0);
+        const over = (s0 >= 4 || s1 >= 4);
+        if (started && !over) return true;
+      }
+      return false;
+    }
+
+    function completePkGraceAndLock(summaryText) {
+      pkGraceActive = false;
+      if (summaryText) pkLastMatchSummary = summaryText;
+      const t = loadPkTimer();
+      const limit = PK_DAILY_LIMIT_SEC + t.extraSec;
+      t.usedSec = limit;
+      t.lockedAt = Date.now();
+      savePkTimer(t);
+      stopBattleLoop();
+      battleSim = null;
+      if (typeof Arena3D !== 'undefined') Arena3D.dispose();
+      render();
+      if (typeof BattleSFX !== 'undefined' && BattleSFX.playTimerAlert) BattleSFX.playTimerAlert();
+      toast(summaryText ? '⏰ 這場比賽結束囉！休息 1 小時後再重新獲得 10 分鐘！' : '⏰ 10 分鐘 PK 時間到囉！休息 1 小時後會自動重設～');
     }
 
     function updatePkTimerBadge() {
@@ -4610,21 +4680,30 @@ Check your Browserslist config to be sure that your targets are set up correctly
       const low = rem <= 120;
       const el = document.getElementById('pkTimerBadge');
       if (el) {
-        el.textContent = crit
-          ? `⚠️ 剩 ${formatPkClock(rem)}`
-          : (low ? `⏳ 剩餘 ${formatPkClock(rem)}` : `⏱️ 今日 PK 剩 ${formatPkClock(rem)}`);
-        el.className = crit
-          ? 'px-2.5 py-1 rounded-2xl text-xs font-mono font-black whitespace-nowrap bg-rose-500/20 border-2 border-rose-500 text-rose-600 animate-pulse'
-          : (low
-            ? 'px-2.5 py-1 rounded-2xl text-xs font-mono font-black whitespace-nowrap bg-amber-500/20 border border-amber-500 text-amber-600'
-            : 'px-2.5 py-1 rounded-2xl text-xs font-mono font-black whitespace-nowrap bg-sky-500/15 border border-sky-500/40 text-sky-600');
+        if (pkGraceActive) {
+          el.textContent = '🏁 最後一場';
+          el.className = 'px-2.5 py-1 rounded-2xl text-xs font-mono font-black whitespace-nowrap bg-rose-500/20 border-2 border-rose-500 text-rose-600 animate-pulse';
+        } else {
+          el.textContent = crit
+            ? `⚠️ 剩 ${formatPkClock(rem)}`
+            : (low ? `⏳ 剩餘 ${formatPkClock(rem)}` : `⏱️ PK 剩 ${formatPkClock(rem)}`);
+          el.className = crit
+            ? 'px-2.5 py-1 rounded-2xl text-xs font-mono font-black whitespace-nowrap bg-rose-500/20 border-2 border-rose-500 text-rose-600 animate-pulse'
+            : (low
+              ? 'px-2.5 py-1 rounded-2xl text-xs font-mono font-black whitespace-nowrap bg-amber-500/20 border border-amber-500 text-amber-600'
+              : 'px-2.5 py-1 rounded-2xl text-xs font-mono font-black whitespace-nowrap bg-sky-500/15 border border-sky-500/40 text-sky-600');
+        }
       }
       const banner = document.getElementById('pkWarnBanner');
       if (banner) {
-        if (rem > 0 && rem <= 60) {
+        if (pkGraceActive) {
           banner.classList.remove('hidden');
           const txt = document.getElementById('pkWarnBannerText');
-          if (txt) txt.textContent = `⏰ 提醒：今天 PK 時間只剩最後 ${formatPkClock(rem)} 囉！打完這場就休息～`;
+          if (txt) txt.textContent = '🏁 10 分鐘時間到囉！把這場比賽 PK 完就會先休息（1 小時後自動重設 10 分鐘）～';
+        } else if (rem > 0 && rem <= 60) {
+          banner.classList.remove('hidden');
+          const txt = document.getElementById('pkWarnBannerText');
+          if (txt) txt.textContent = `⏰ 提醒：PK 時間只剩最後 ${formatPkClock(rem)} 囉！打完這場就準備休息～`;
         } else {
           banner.classList.add('hidden');
         }
@@ -4638,8 +4717,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
       const prevRem = Math.max(0, limit - t.usedSec);
       if (prevRem <= 0) return;
       t.usedSec = Math.min(limit, t.usedSec + step);
-      savePkTimer(t);
       const rem = Math.max(0, limit - t.usedSec);
+      if (rem <= 0 && !t.lockedAt) t.lockedAt = Date.now();
+      savePkTimer(t);
       updatePkTimerBadge();
 
       if (rem > 0 && rem <= 30 && !pkWarn30sDone) {
@@ -4647,25 +4727,26 @@ Check your Browserslist config to be sure that your targets are set up correctly
         pkWarn1mDone = true;
         pkWarn2mDone = true;
         if (typeof BattleSFX !== 'undefined' && BattleSFX.playTimerAlert) BattleSFX.playTimerAlert();
-        toast('⏰ 提醒：今天 PK 時間只剩最後 30 秒囉！');
+        toast('⏰ 提醒：PK 時間只剩最後 30 秒囉！');
       } else if (rem > 0 && rem <= 60 && !pkWarn1mDone) {
         pkWarn1mDone = true;
         pkWarn2mDone = true;
         if (typeof BattleSFX !== 'undefined' && BattleSFX.playTimerAlert) BattleSFX.playTimerAlert();
-        toast('⏰ 提醒：今天 PK 時間只剩最後 1 分鐘囉！準備收尾～');
+        toast('⏰ 提醒：PK 時間只剩最後 1 分鐘囉！準備收尾～');
       } else if (rem > 0 && rem <= 120 && !pkWarn2mDone) {
         pkWarn2mDone = true;
-        toast('⏰ 提醒：今天 PK 時間剩最後 2 分鐘囉！');
+        toast('⏰ 提醒：PK 時間剩最後 2 分鐘囉！');
       }
 
       if (rem <= 0) {
-        stopPkTicker();
-        stopBattleLoop();
-        battleSim = null;
-        if (typeof Arena3D !== 'undefined') Arena3D.dispose();
-        render();
-        if (typeof BattleSFX !== 'undefined' && BattleSFX.playTimerAlert) BattleSFX.playTimerAlert();
-        toast('⏰ 今天 10 分鐘 PK 時間到囉！休息一下吧～');
+        if (isCurrentMatchInProgress()) {
+          pkGraceActive = true;
+          updatePkTimerBadge();
+          if (typeof BattleSFX !== 'undefined' && BattleSFX.playTimerAlert) BattleSFX.playTimerAlert();
+          toast('⏰ 10 分鐘時間到囉！讓你打完這場比賽再休息～');
+        } else {
+          completePkGraceAndLock('');
+        }
       }
     }
 
@@ -4680,8 +4761,21 @@ Check your Browserslist config to be sure that your targets are set up correctly
       if (pkTickerId || typeof window === 'undefined') return;
       pkTickerId = window.setInterval(() => {
         if (state.activeTab !== 'battle') { stopPkTicker(); return; }
+        // While locked, update 1-hour rest countdown and auto-unlock once 1 hour passes!
+        if (isPkLocked()) {
+          const cd = getPkCooldownRemMs();
+          if (cd <= 0) {
+            loadPkTimer(); // triggers auto-reset
+            render();
+            toast('🎉 休息滿 1 小時囉！重新獲得 10 分鐘 PK 時間！');
+          } else {
+            const cEl = document.getElementById('pkCooldownClock');
+            if (cEl) cEl.textContent = formatPkCooldown(cd);
+          }
+          return;
+        }
+        if (pkGraceActive) return;
         if (typeof document !== 'undefined' && document.hidden) return;
-        if (isPkTimeUp()) { stopPkTicker(); return; }
         tickPkTimer(1);
       }, 1000);
     }
@@ -4711,10 +4805,13 @@ Check your Browserslist config to be sure that your targets are set up correctly
     function grantPkExtraMinutes(mins) {
       const t = loadPkTimer();
       t.extraSec += Math.max(1, Number(mins) || 10) * 60;
+      t.lockedAt = 0;
       savePkTimer(t);
       pkWarn2mDone = false;
       pkWarn1mDone = false;
       pkWarn30sDone = false;
+      pkGraceActive = false;
+      pkLastMatchSummary = '';
       pkParentGate.open = false;
       pkParentGate.unlocked = false;
       render();
@@ -4722,14 +4819,16 @@ Check your Browserslist config to be sure that your targets are set up correctly
     }
 
     function resetPkTimerToday() {
-      savePkTimer({ date: getLocalDateKey(), usedSec: 0, extraSec: 0 });
+      savePkTimer({ usedSec: 0, extraSec: 0, lockedAt: 0 });
       pkWarn2mDone = false;
       pkWarn1mDone = false;
       pkWarn30sDone = false;
+      pkGraceActive = false;
+      pkLastMatchSummary = '';
       pkParentGate.open = false;
       pkParentGate.unlocked = false;
       render();
-      toast('🔄 已重設今日 10 分鐘 PK 計時！');
+      toast('🔄 已重設 10 分鐘 PK 計時！');
     }
 
     const battleState = {
@@ -5055,11 +5154,16 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
     function startBattleMatch(advanceIfPrevDone, manualRpm) {
       if (isPkTimeUp()) {
-        stopBattleLoop();
-        battleSim = null;
-        render();
-        toast('⏰ 今天 10 分鐘 PK 時間到囉！明天再來玩！');
-        return;
+        const canFinish3on3 = pkGraceActive && advanceIfPrevDone && battleState.rule === '3on3'
+          && battleState.score[0] < 4 && battleState.score[1] < 4 && !battleRunning;
+        if (!canFinish3on3) {
+          if (pkGraceActive && battleRunning) {
+            toast('⏰ 時間已到，請把這場比賽打完再休息喔！');
+            return;
+          }
+          completePkGraceAndLock(pkLastMatchSummary);
+          return;
+        }
       }
       if (typeof BattleSFX !== 'undefined') BattleSFX.unlock();
       stopBattleLoop();
@@ -5141,10 +5245,11 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
     function runBatchSim10() {
       if (isPkTimeUp()) {
-        stopBattleLoop();
-        battleSim = null;
-        render();
-        toast('⏰ 今天 10 分鐘 PK 時間到囉！明天再來玩！');
+        if (pkGraceActive) {
+          toast('⏰ 10 分鐘時間已到，請把目前這場比賽打完喔！');
+          return;
+        }
+        completePkGraceAndLock(pkLastMatchSummary);
         return;
       }
       stopBattleLoop();
@@ -5295,6 +5400,18 @@ Check your Browserslist config to be sure that your targets are set up correctly
             b2: battleSim.evs[1].fullCode,
             score: [...battleState.score]
           });
+        }
+        if (pkGraceActive || isPkTimeUp()) {
+          const finMap = { SPIN: '⏱️ 持久終結', OVER: '🚀 擊飛終結', XTREME: '⚡ 極限終結', BURST: '💥 爆裂終結' };
+          const seriesDone = (battleState.rule !== '3on3') || (battleState.score[0] >= 4 || battleState.score[1] >= 4);
+          if (seriesDone) {
+            const summary = (battleState.rule === '3on3')
+              ? `🏆 ${battleState.score[0] >= 4 ? '🔵 藍方' : '🔴 紅方'} ${battleState.score[0]}:${battleState.score[1]} 拿下正式賽總冠軍！`
+              : `${battleSim.winner === 0 ? '🔵 藍方勝！' : '🔴 紅方勝！'} ${finMap[battleSim.finishKind] || ''} +${battleSim.points} 分`;
+            completePkGraceAndLock(summary);
+            return;
+          }
+          pkGraceActive = true;
         }
         render();
         return;
@@ -6717,19 +6834,31 @@ Check your Browserslist config to be sure that your targets are set up correctly
       const totalLogged = recordList.reduce((s, r) => s + r.wins, 0);
 
       ensurePkTicker();
+      const pkTimerState = loadPkTimer();
       const pkRemSec = getPkRemainingSec();
-      const pkCrit = pkRemSec <= 60;
+      const pkCrit = pkGraceActive || pkRemSec <= 60;
       const pkLow = pkRemSec <= 120;
 
-      if (pkRemSec <= 0) {
+      if (isPkLocked()) {
+        const cdMs = getPkCooldownRemMs();
+        const unlockAt = (pkTimerState.lockedAt || Date.now()) + PK_COOLDOWN_MS;
         return `
           <div class="max-w-xl mx-auto space-y-4">
             <section class="bg-[var(--card)] border-2 border-amber-400/70 rounded-3xl p-6 sm:p-8 text-center space-y-4 shadow-lg">
               <div class="text-5xl">⏰</div>
-              <h2 class="text-2xl font-black">今天 10 分鐘 PK 時間到囉！</h2>
+              <h2 class="text-2xl font-black">10 分鐘 PK 時間到囉！</h2>
+              ${pkLastMatchSummary ? `
+                <div class="px-4 py-2.5 rounded-2xl bg-sky-500/15 border border-sky-500/40 text-sm font-black text-sky-600">
+                  🏁 剛才最後一戰：${esc(pkLastMatchSummary)}
+                </div>
+              ` : ''}
+              <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-400/50 space-y-1">
+                <div class="text-xs font-black text-amber-600">⏳ 休息 1 小時後自動重新獲得 10 分鐘</div>
+                <div id="pkCooldownClock" class="text-3xl font-mono font-black tracking-wider text-amber-600">${formatPkCooldown(cdMs)}</div>
+                <div class="text-xs font-bold text-[var(--muted-foreground)]">預計約 ${formatUnlockClock(unlockAt)} 自動開放 🌞</div>
+              </div>
               <p class="text-sm font-bold text-[var(--muted-foreground)] leading-relaxed">
-                讓眼睛休息一下、喝口水伸個懶腰，或是拿真實的戰鬥陀螺跟家人對戰吧！<br/>
-                明天會自動重新獲得 10 分鐘 PK 時間喔 🌞
+                先讓眼睛休息一下、喝口水伸個懶腰，或是拿真實的戰鬥陀螺跟家人對戰吧！
               </p>
               <div class="inline-block px-3.5 py-1.5 rounded-2xl bg-[var(--background)] border border-[var(--border)] text-xs font-bold text-[var(--muted-foreground)]">
                 💡 配陀螺、熱門配法、原裝盒、T級表和我的3隻還是可以正常看喔！
@@ -6740,14 +6869,14 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
               <div class="pt-4 border-t border-[var(--border)] space-y-2.5">
                 <button type="button" data-action="openParentGate" class="text-xs font-black text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
-                  🔒 家長延長 / 重設今日時間 ${pkParentGate.open ? '▲' : '▾'}
+                  🔒 家長提前延長 / 立刻重設 ${pkParentGate.open ? '▲' : '▾'}
                 </button>
                 ${pkParentGate.open ? (pkParentGate.unlocked ? `
                   <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/40 space-y-2">
                     <div class="text-xs font-black text-emerald-600">✅ 家長驗證通過</div>
                     <div class="grid grid-cols-2 gap-2">
                       <button type="button" data-action="grantPkExtra" data-val="10" class="tap-card min-h-[42px] rounded-xl bg-emerald-600 text-white text-xs font-black">➕ 延長 10 分鐘</button>
-                      <button type="button" data-action="resetPkToday" class="tap-card min-h-[42px] rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-black">🔄 重設今日計時</button>
+                      <button type="button" data-action="resetPkToday" class="tap-card min-h-[42px] rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-black">🔄 立刻重設 10 分鐘</button>
                     </div>
                   </div>
                 ` : `
@@ -6764,7 +6893,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
               </div>
             </section>
 
-            <!-- Leaderboard stays viewable even after time's up -->
+            <!-- Leaderboard stays viewable even during rest cooldown -->
             <section class="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-3.5 space-y-2.5">
               <div class="flex items-center justify-between gap-2">
                 <button type="button" data-action="toggleBattleRecords" class="flex-1 min-w-0 flex items-center justify-between gap-2 text-left">
@@ -6803,7 +6932,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
       return `
         <div class="max-w-2xl mx-auto space-y-3">
-          <!-- Mode & Official Scoreboard Bar + Live 10-Min Daily PK Timer -->
+          <!-- Mode & Official Scoreboard Bar + Live 10-Min PK Timer -->
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2">
             <div class="inline-flex bg-[var(--background)] p-1 rounded-2xl border border-[var(--border)] gap-1 text-xs">
               <button type="button" data-action="setBattleRule" data-val="3on3" class="min-h-[34px] px-2.5 sm:px-3 rounded-xl font-black ${is3on3 ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">🏆 3對3（4分）</button>
@@ -6815,13 +6944,13 @@ Check your Browserslist config to be sure that your targets are set up correctly
                 <span class="text-blue-500">🔵 ${battleState.score[0]}</span>
                 <span class="text-[var(--muted-foreground)]">:</span>
                 <span class="text-rose-500">${battleState.score[1]} 🔴</span>
-                ${(battleState.score[0] || battleState.score[1] || battleState.round > 0) ? `<button type="button" data-action="resetBattleScore" class="ml-1 text-xs text-[var(--muted-foreground)]">重來</button>` : ''}
+                ${(!pkGraceActive && (battleState.score[0] || battleState.score[1] || battleState.round > 0)) ? `<button type="button" data-action="resetBattleScore" class="ml-1 text-xs text-[var(--muted-foreground)]">重來</button>` : ''}
               </div>
             ` : ''}
 
             <div class="flex items-center gap-1.5 flex-wrap">
               <span id="pkTimerBadge" class="px-2.5 py-1 rounded-2xl text-xs font-mono font-black whitespace-nowrap ${pkCrit ? 'bg-rose-500/20 border-2 border-rose-500 text-rose-600 animate-pulse' : (pkLow ? 'bg-amber-500/20 border border-amber-500 text-amber-600' : 'bg-sky-500/15 border border-sky-500/40 text-sky-600')}">
-                ${pkCrit ? `⚠️ 剩 ${formatPkClock(pkRemSec)}` : (pkLow ? `⏳ 剩餘 ${formatPkClock(pkRemSec)}` : `⏱️ 今日 PK 剩 ${formatPkClock(pkRemSec)}`)}
+                ${pkGraceActive ? '🏁 最後一場' : (pkCrit ? `⚠️ 剩 ${formatPkClock(pkRemSec)}` : (pkLow ? `⏳ 剩餘 ${formatPkClock(pkRemSec)}` : `⏱️ PK 剩 ${formatPkClock(pkRemSec)}`))}
               </span>
               <button type="button" data-action="toggleBattleSfx" class="min-h-[34px] px-2.5 rounded-2xl border text-xs font-black whitespace-nowrap ${sfxMuted ? 'bg-[var(--background)] border-[var(--border)] text-[var(--muted-foreground)]' : 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600'}">
                 ${sfxMuted ? '🔇 靜音' : '🔊 音效'}
@@ -6833,9 +6962,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
             </div>
           </div>
 
-          <!-- Prominent 1-Minute Warning Banner (auto-shows <= 01:00, live-updated without re-render) -->
+          <!-- Prominent 1-Minute / Grace-Finish Warning Banner (auto-shows <= 01:00 or grace, live-updated without re-render) -->
           <div id="pkWarnBanner" class="${pkCrit ? '' : 'hidden'} rounded-2xl bg-rose-500/15 border-2 border-rose-500 px-3.5 py-2.5 text-center shadow-sm">
-            <span id="pkWarnBannerText" class="text-xs sm:text-sm font-black text-rose-600">⏰ 提醒：今天 PK 時間只剩最後 ${formatPkClock(pkRemSec)} 囉！打完這場就休息～</span>
+            <span id="pkWarnBannerText" class="text-xs sm:text-sm font-black text-rose-600">${pkGraceActive ? '🏁 10 分鐘時間到囉！把這場比賽 PK 完就會先休息（1 小時後自動重設 10 分鐘）～' : `⏰ 提醒：PK 時間只剩最後 ${formatPkClock(pkRemSec)} 囉！打完這場就準備休息～`}</span>
           </div>
 
           <!-- Live 360mm Xtreme Stadium Canvas (FIRST on screen for Mobile & iPad!) -->
@@ -7503,11 +7632,19 @@ Check your Browserslist config to be sure that your targets are set up correctly
           importShareCodeFromInput();
           break;
         case 'setBattleRule':
+          if (typeof pkGraceActive !== 'undefined' && pkGraceActive) {
+            toast('⏰ 時間已到，先把目前這場比賽打完再休息喔！');
+            break;
+          }
           battleState.rule = val;
           resetBattleSeries();
           render();
           break;
         case 'resetBattleScore':
+          if (typeof pkGraceActive !== 'undefined' && pkGraceActive) {
+            toast('⏰ 時間已到，不能重來囉，把這場打完就休息！');
+            break;
+          }
           resetBattleSeries();
           render();
           break;
