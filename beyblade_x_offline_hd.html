@@ -2146,6 +2146,15 @@ Check your Browserslist config to be sure that your targets are set up correctly
         });
       }
 
+      function playTimerAlert() {
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime;
+        // Gentle friendly two-tone chime (A5 -> D6 -> A5)
+        playTone(c, 'sine', 880, 880, now, 0.16, 0.14);
+        playTone(c, 'triangle', 1174.66, 1174.66, now + 0.17, 0.24, 0.13);
+      }
+
       function drainQueue(q) {
         if (!q || !q.length) return;
         while (q.length) {
@@ -2165,7 +2174,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
       return {
         unlock, isMuted, setMuted, toggleMute,
         playRipcordClick, playLaunch, playHit, playDash,
-        playSplit, playBarrier, playSpinSteal, playBurst, playKO, playWin,
+        playSplit, playBarrier, playSpinSteal, playBurst, playKO, playWin, playTimerAlert,
         drainQueue
       };
     })();
@@ -4546,6 +4555,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
     const PK_DAILY_LIMIT_SEC = 10 * 60; // 10 minutes per day
     let pkTickerId = null;
     let pkWarn2mDone = false;
+    let pkWarn1mDone = false;
     let pkWarn30sDone = false;
     const pkParentGate = { open: false, unlocked: false, a: 17, b: 7, err: '' };
 
@@ -4595,14 +4605,30 @@ Check your Browserslist config to be sure that your targets are set up correctly
     }
 
     function updatePkTimerBadge() {
-      const el = document.getElementById('pkTimerBadge');
-      if (!el) return;
       const rem = getPkRemainingSec();
+      const crit = rem <= 60;
       const low = rem <= 120;
-      el.textContent = low ? `⏳ 剩餘 ${formatPkClock(rem)}` : `⏱️ 今日 PK 剩 ${formatPkClock(rem)}`;
-      el.className = low
-        ? 'px-2.5 py-1 rounded-2xl text-xs font-mono font-black whitespace-nowrap bg-amber-500/20 border border-amber-500 text-amber-600'
-        : 'px-2.5 py-1 rounded-2xl text-xs font-mono font-black whitespace-nowrap bg-sky-500/15 border border-sky-500/40 text-sky-600';
+      const el = document.getElementById('pkTimerBadge');
+      if (el) {
+        el.textContent = crit
+          ? `⚠️ 剩 ${formatPkClock(rem)}`
+          : (low ? `⏳ 剩餘 ${formatPkClock(rem)}` : `⏱️ 今日 PK 剩 ${formatPkClock(rem)}`);
+        el.className = crit
+          ? 'px-2.5 py-1 rounded-2xl text-xs font-mono font-black whitespace-nowrap bg-rose-500/20 border-2 border-rose-500 text-rose-600 animate-pulse'
+          : (low
+            ? 'px-2.5 py-1 rounded-2xl text-xs font-mono font-black whitespace-nowrap bg-amber-500/20 border border-amber-500 text-amber-600'
+            : 'px-2.5 py-1 rounded-2xl text-xs font-mono font-black whitespace-nowrap bg-sky-500/15 border border-sky-500/40 text-sky-600');
+      }
+      const banner = document.getElementById('pkWarnBanner');
+      if (banner) {
+        if (rem > 0 && rem <= 60) {
+          banner.classList.remove('hidden');
+          const txt = document.getElementById('pkWarnBannerText');
+          if (txt) txt.textContent = `⏰ 提醒：今天 PK 時間只剩最後 ${formatPkClock(rem)} 囉！打完這場就休息～`;
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
     }
 
     function tickPkTimer(deltaSec) {
@@ -4616,12 +4642,20 @@ Check your Browserslist config to be sure that your targets are set up correctly
       const rem = Math.max(0, limit - t.usedSec);
       updatePkTimerBadge();
 
-      if (rem > 0 && rem <= 120 && !pkWarn2mDone) {
+      if (rem > 0 && rem <= 30 && !pkWarn30sDone) {
+        pkWarn30sDone = true;
+        pkWarn1mDone = true;
+        pkWarn2mDone = true;
+        if (typeof BattleSFX !== 'undefined' && BattleSFX.playTimerAlert) BattleSFX.playTimerAlert();
+        toast('⏰ 提醒：今天 PK 時間只剩最後 30 秒囉！');
+      } else if (rem > 0 && rem <= 60 && !pkWarn1mDone) {
+        pkWarn1mDone = true;
+        pkWarn2mDone = true;
+        if (typeof BattleSFX !== 'undefined' && BattleSFX.playTimerAlert) BattleSFX.playTimerAlert();
+        toast('⏰ 提醒：今天 PK 時間只剩最後 1 分鐘囉！準備收尾～');
+      } else if (rem > 0 && rem <= 120 && !pkWarn2mDone) {
         pkWarn2mDone = true;
         toast('⏰ 提醒：今天 PK 時間剩最後 2 分鐘囉！');
-      } else if (rem > 0 && rem <= 30 && !pkWarn30sDone) {
-        pkWarn30sDone = true;
-        toast('⏰ 提醒：今天 PK 時間剩最後 30 秒囉！');
       }
 
       if (rem <= 0) {
@@ -4630,6 +4664,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
         battleSim = null;
         if (typeof Arena3D !== 'undefined') Arena3D.dispose();
         render();
+        if (typeof BattleSFX !== 'undefined' && BattleSFX.playTimerAlert) BattleSFX.playTimerAlert();
         toast('⏰ 今天 10 分鐘 PK 時間到囉！休息一下吧～');
       }
     }
@@ -4678,6 +4713,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
       t.extraSec += Math.max(1, Number(mins) || 10) * 60;
       savePkTimer(t);
       pkWarn2mDone = false;
+      pkWarn1mDone = false;
       pkWarn30sDone = false;
       pkParentGate.open = false;
       pkParentGate.unlocked = false;
@@ -4688,6 +4724,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
     function resetPkTimerToday() {
       savePkTimer({ date: getLocalDateKey(), usedSec: 0, extraSec: 0 });
       pkWarn2mDone = false;
+      pkWarn1mDone = false;
       pkWarn30sDone = false;
       pkParentGate.open = false;
       pkParentGate.unlocked = false;
@@ -6681,6 +6718,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
       ensurePkTicker();
       const pkRemSec = getPkRemainingSec();
+      const pkCrit = pkRemSec <= 60;
       const pkLow = pkRemSec <= 120;
 
       if (pkRemSec <= 0) {
@@ -6782,8 +6820,8 @@ Check your Browserslist config to be sure that your targets are set up correctly
             ` : ''}
 
             <div class="flex items-center gap-1.5 flex-wrap">
-              <span id="pkTimerBadge" class="px-2.5 py-1 rounded-2xl text-xs font-mono font-black whitespace-nowrap ${pkLow ? 'bg-amber-500/20 border border-amber-500 text-amber-600' : 'bg-sky-500/15 border border-sky-500/40 text-sky-600'}">
-                ${pkLow ? `⏳ 剩餘 ${formatPkClock(pkRemSec)}` : `⏱️ 今日 PK 剩 ${formatPkClock(pkRemSec)}`}
+              <span id="pkTimerBadge" class="px-2.5 py-1 rounded-2xl text-xs font-mono font-black whitespace-nowrap ${pkCrit ? 'bg-rose-500/20 border-2 border-rose-500 text-rose-600 animate-pulse' : (pkLow ? 'bg-amber-500/20 border border-amber-500 text-amber-600' : 'bg-sky-500/15 border border-sky-500/40 text-sky-600')}">
+                ${pkCrit ? `⚠️ 剩 ${formatPkClock(pkRemSec)}` : (pkLow ? `⏳ 剩餘 ${formatPkClock(pkRemSec)}` : `⏱️ 今日 PK 剩 ${formatPkClock(pkRemSec)}`)}
               </span>
               <button type="button" data-action="toggleBattleSfx" class="min-h-[34px] px-2.5 rounded-2xl border text-xs font-black whitespace-nowrap ${sfxMuted ? 'bg-[var(--background)] border-[var(--border)] text-[var(--muted-foreground)]' : 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600'}">
                 ${sfxMuted ? '🔇 靜音' : '🔊 音效'}
@@ -6793,6 +6831,11 @@ Check your Browserslist config to be sure that your targets are set up correctly
                 <button type="button" data-action="setBattleSpeed" data-val="1.5" class="min-h-[30px] px-2 rounded-xl font-black ${battleState.speed === 1.5 ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">1.5×</button>
               </div>
             </div>
+          </div>
+
+          <!-- Prominent 1-Minute Warning Banner (auto-shows <= 01:00, live-updated without re-render) -->
+          <div id="pkWarnBanner" class="${pkCrit ? '' : 'hidden'} rounded-2xl bg-rose-500/15 border-2 border-rose-500 px-3.5 py-2.5 text-center shadow-sm">
+            <span id="pkWarnBannerText" class="text-xs sm:text-sm font-black text-rose-600">⏰ 提醒：今天 PK 時間只剩最後 ${formatPkClock(pkRemSec)} 囉！打完這場就休息～</span>
           </div>
 
           <!-- Live 360mm Xtreme Stadium Canvas (FIRST on screen for Mobile & iPad!) -->
