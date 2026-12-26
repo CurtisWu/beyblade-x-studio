@@ -16,6 +16,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <script src="vendor/tailwindcss.min.js"></script>
   <script src="vendor/three.min.js"></script>
+  <script src="vendor/peerjs.min.js"></script>
   <style>
     :root {
       --background: #f1f5f9;
@@ -2285,30 +2286,46 @@
       };
     }
 
+    function createSeededRng(seed) {
+      let a = (Number(seed) >>> 0) || 1;
+      return function() {
+        a = (a + 0x6D2B79F5) >>> 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
     function createBattleState(spec1, spec2, launchOpts) {
       const opts = launchOpts || {};
-      const rpm1 = opts.blueRpm ? Math.max(5200, Math.min(11200, Math.round(opts.blueRpm))) : Math.round(6800 + Math.random() * 3400);
-      const rpm2 = Math.round(6800 + Math.random() * 3400);
+      const seed = (typeof opts.seed === 'number' && Number.isFinite(opts.seed))
+        ? (opts.seed >>> 0)
+        : (((Date.now() ^ Math.floor(Math.random() * 0xFFFFFFFF)) >>> 0) || 1);
+      const rng = createSeededRng(seed);
+      const vrng = createSeededRng((seed ^ 0x9E3779B9) >>> 0);
+
+      const rpm1 = opts.blueRpm ? Math.max(5200, Math.min(11200, Math.round(opts.blueRpm))) : Math.round(6800 + rng() * 3400);
+      const rpm2 = opts.redRpm ? Math.max(5200, Math.min(11200, Math.round(opts.redRpm))) : Math.round(6800 + rng() * 3400);
 
       const mkBey = (spec, side, rpm, style) => {
-        const ang = side === 0 ? (Math.PI + (Math.random() - 0.5) * 0.55) : ((Math.random() - 0.5) * 0.55);
-        let r0 = 0.075 + Math.random() * 0.025;
+        const ang = side === 0 ? (Math.PI + (rng() - 0.5) * 0.55) : ((rng() - 0.5) * 0.55);
+        let r0 = 0.075 + rng() * 0.025;
         const orbitDir = -spec.spin;
-        let vTang = (0.08 + 0.34 * spec.drive) * (0.85 + Math.random() * 0.30);
-        let vIn = 0.24 + 0.22 * Math.random();
-        let railCd = 0.45 + Math.random() * 0.4;
+        let vTang = (0.08 + 0.34 * spec.drive) * (0.85 + rng() * 0.30);
+        let vIn = 0.24 + 0.22 * rng();
+        let railCd = 0.45 + rng() * 0.4;
 
         if (style === 'flat') {
-          r0 = 0.064 + Math.random() * 0.020;
+          r0 = 0.064 + rng() * 0.020;
           vTang *= 0.72;
           vIn *= 1.15;
         } else if (style === 'tilt') {
-          r0 = 0.104 + Math.random() * 0.022;
+          r0 = 0.104 + rng() * 0.022;
           vTang = Math.max(0.28, vTang * 1.32);
           vIn *= 0.78;
           railCd = 0.22;
         } else if (style === 'reverse') {
-          r0 = 0.112 + Math.random() * 0.018;
+          r0 = 0.112 + rng() * 0.018;
           vTang = Math.max(0.22, vTang * 1.12);
           vIn *= 0.52;
           railCd = 0.35;
@@ -2331,7 +2348,7 @@
           omega: rpm * PHYS.RPM_TO_RAD,
           launchRpm: rpm,
           launchStyle: style || 'auto',
-          angle: Math.random() * Math.PI * 2,
+          angle: rng() * Math.PI * 2,
           burstDmg: 0,
           onRail: false,
           railCooldown: railCd,
@@ -2339,15 +2356,15 @@
           lastHitTime: -9,
           hitCooldown: 0,
           dashCount: 0,
-          flowerPhase: Math.random() * Math.PI * 2,
-          flowerFreq: 2.8 + Math.random() * 1.1,
+          flowerPhase: rng() * Math.PI * 2,
+          flowerFreq: 2.8 + rng() * 1.1,
           trail: [],
           ko: false,
           koKind: null,
           wobble: 0,
           hasSplit: false,
           splitShock: 0,
-          splitThreshold: 1.05 + Math.random() * 0.80,
+          splitThreshold: 1.05 + rng() * 0.80,
           barrierActive: Boolean(spec.barrierGimmick),
           stopped: false
         };
@@ -2355,7 +2372,10 @@
 
       return {
         t: 0,
-        beys: [mkBey(spec1, 0, rpm1, opts.blueStyle || 'auto'), mkBey(spec2, 1, rpm2, 'auto')],
+        seed,
+        rng,
+        vrng,
+        beys: [mkBey(spec1, 0, rpm1, opts.blueStyle || 'auto'), mkBey(spec2, 1, rpm2, opts.redStyle || 'auto')],
         subs: [],
         hits: 0,
         splitEvents: 0,
@@ -2376,6 +2396,8 @@
 
     function triggerBulletSplit(st, parent, recordFx) {
       if (parent.hasSplit || !parent.spec.splitGimmick) return;
+      const rng = st.rng || Math.random;
+      const vrng = st.vrng || Math.random;
       parent.hasSplit = true;
       st.splitEvents++;
 
@@ -2391,7 +2413,7 @@
 
       // 2. Spawn detached upper "Bullet" (上層子彈): 32.6g built-in flat-tip aggressive attacker!
       const bMassG = parent.spec.bulletG;
-      const ejectAng = Math.random() * Math.PI * 2;
+      const ejectAng = rng() * Math.PI * 2;
       const sepDist = parent.spec.radius + 0.022 + 0.004;
       const bx = Math.max(-0.14, Math.min(0.14, parent.x + Math.cos(ejectAng) * sepDist));
       const by = Math.max(-0.14, Math.min(0.14, parent.y + Math.sin(ejectAng) * sepDist));
@@ -2440,8 +2462,8 @@
         lastHitTime: -9,
         hitCooldown: 0.12,
         dashCount: 0,
-        flowerPhase: Math.random() * Math.PI * 2,
-        flowerFreq: 3.4 + Math.random() * 1.0,
+        flowerPhase: rng() * Math.PI * 2,
+        flowerFreq: 3.4 + rng() * 1.0,
         trail: [],
         ko: false,
         koKind: null,
@@ -2463,12 +2485,12 @@
         if (st.sfxQueue) st.sfxQueue.push({ type: 'split' });
         const zBase = PHYS.bowlZ(Math.hypot(parent.x, parent.y)) + 0.022;
         for (let k = 0; k < 18; k++) {
-          const sa = (Math.PI * 2 * k) / 18 + Math.random() * 0.3;
-          const sv = 0.65 + Math.random() * 1.1;
+          const sa = (Math.PI * 2 * k) / 18 + vrng() * 0.3;
+          const sv = 0.65 + vrng() * 1.1;
           st.sparks.push({
             x: parent.x, y: parent.y, z: zBase,
-            vx: Math.cos(sa) * sv, vy: Math.sin(sa) * sv, vz: 0.65 + Math.random() * 0.95,
-            life: 0.42 + Math.random() * 0.28, maxLife: 0.7,
+            vx: Math.cos(sa) * sv, vy: Math.sin(sa) * sv, vz: 0.65 + vrng() * 0.95,
+            life: 0.42 + vrng() * 0.28, maxLife: 0.7,
             color: k % 2 ? '#fde047' : '#f59e0b'
           });
         }
@@ -2478,6 +2500,8 @@
 
     function stepBattle(st, dt, recordFx) {
       if (st.done) return;
+      const rng = st.rng || Math.random;
+      const vrng = st.vrng || Math.random;
       st.t += dt;
       const [b0, b1] = st.beys;
       const activeBodies = [b0, b1, ...st.subs.filter(u => !u.out)];
@@ -2532,7 +2556,7 @@
           const vTang = b.vx * tx + b.vy * ty;
           if (vTang > 0.08) {
             const pLatch = s.railGrip * 8.2 * dt;
-            if (Math.random() < pLatch) {
+            if (rng() < pLatch) {
               b.onRail = true;
               b.railTime = 0;
               b.dashCount++;
@@ -2571,11 +2595,11 @@
           if (exited) {
             b.onRail = false;
             b.railTime = 0;
-            b.railCooldown = 2.0 + Math.random() * 0.8;
+            b.railCooldown = 2.0 + rng() * 0.8;
             b.dashBoostTime = 0.65;
             const exitSpeed = Math.max(1.45, Math.hypot(b.vx, b.vy) * 1.04);
-            const targetX = opp.x * 0.90 + (Math.random() - 0.5) * 0.022;
-            const targetY = opp.y * 0.90 + (Math.random() - 0.5) * 0.022;
+            const targetX = opp.x * 0.90 + (rng() - 0.5) * 0.022;
+            const targetY = opp.y * 0.90 + (rng() - 0.5) * 0.022;
             const dx = targetX - b.x;
             const dy = targetY - b.y;
             const dn = Math.hypot(dx, dy) || 1;
@@ -2693,12 +2717,12 @@
                   if (st.sfxQueue) st.sfxQueue.push({ type: 'ko', isXtreme: pk.kind === 'XTREME' });
                   const zHit = PHYS.bowlZ(rNew) + 0.020;
                   for (let k = 0; k < 18; k++) {
-                    const sa = aNew + (Math.random() - 0.5) * 1.4;
-                    const sv = 0.7 + Math.random() * 1.3;
+                    const sa = aNew + (vrng() - 0.5) * 1.4;
+                    const sv = 0.7 + vrng() * 1.3;
                     st.sparks.push({
                       x: b.x, y: b.y, z: zHit,
-                      vx: Math.cos(sa) * sv, vy: Math.sin(sa) * sv, vz: 0.7 + Math.random() * 1.2,
-                      life: 0.45 + Math.random() * 0.25, maxLife: 0.7,
+                      vx: Math.cos(sa) * sv, vy: Math.sin(sa) * sv, vz: 0.7 + vrng() * 1.2,
+                      life: 0.45 + vrng() * 0.25, maxLife: 0.7,
                       color: pk.kind === 'XTREME' ? '#fbbf24' : '#f87171'
                     });
                   }
@@ -2782,7 +2806,7 @@
           b.vy += totalJ * biasB * ny * invMb;
 
           const tx = -ny, ty = nx;
-          const tangKick = (sameSpin ? 0.20 : 0.06) * totalJ * (Math.random() < 0.5 ? 1 : -1);
+          const tangKick = (sameSpin ? 0.20 : 0.06) * totalJ * (rng() < 0.5 ? 1 : -1);
           a.vx -= tangKick * tx * invMa;
           a.vy -= tangKick * ty * invMa;
           b.vx += tangKick * tx * invMb;
@@ -2845,7 +2869,7 @@
               if (def.isSubUnit || att.stopped) return;
               const heightDiff = def.spec.heightMm - att.spec.heightMm;
               const snipeMult = heightDiff > 0 ? (1 + heightDiff * 0.36) : Math.max(0.75, 1 + heightDiff * 0.12);
-              const edgeCatch = 0.72 + Math.random() * 0.55;
+              const edgeCatch = 0.72 + rng() * 0.55;
               const dashM = att.dashBoostTime > 0 ? 1.45 : 1.0;
               const barrierM = def.barrierActive ? 0.72 : 1.0;
               const shock = (totalJ * 230 + attSpd * 5.0) * att.spec.recoil * snipeMult * dashM * edgeCatch * barrierM * (sameSpin ? 1.0 : 0.58);
@@ -2871,12 +2895,12 @@
               const mz = PHYS.bowlZ(Math.hypot(mx, my)) + 0.020;
               const nSparks = heavy ? 22 : 12;
               for (let k = 0; k < nSparks; k++) {
-                const sa = Math.random() * Math.PI * 2;
-                const sv = (heavy ? 0.85 : 0.45) + Math.random() * (heavy ? 1.45 : 0.85);
+                const sa = vrng() * Math.PI * 2;
+                const sv = (heavy ? 0.85 : 0.45) + vrng() * (heavy ? 1.45 : 0.85);
                 st.sparks.push({
                   x: mx, y: my, z: mz,
-                  vx: Math.cos(sa) * sv, vy: Math.sin(sa) * sv, vz: 0.55 + Math.random() * (heavy ? 1.30 : 0.80),
-                  life: 0.36 + Math.random() * (heavy ? 0.36 : 0.24), maxLife: 0.72,
+                  vx: Math.cos(sa) * sv, vy: Math.sin(sa) * sv, vz: 0.55 + vrng() * (heavy ? 1.30 : 0.80),
+                  life: 0.36 + vrng() * (heavy ? 0.36 : 0.24), maxLife: 0.72,
                   color: k % 3 === 0 ? '#ffffff' : (heavy ? '#fde047' : '#38bdf8')
                 });
               }
@@ -2921,25 +2945,25 @@
           const z0 = PHYS.bowlZ(Math.hypot(loser.x, loser.y));
           // 3D Burst: launch Blade, Ratchet, and Bit apart in 3D arcs!
           ['blade', 'ratchet', 'bit'].forEach((part, k) => {
-            const da = (Math.PI * 2 * k) / 3 + Math.random() * 0.7;
-            const spd = 0.65 + Math.random() * 0.65;
+            const da = (Math.PI * 2 * k) / 3 + vrng() * 0.7;
+            const spd = 0.65 + vrng() * 0.65;
             st.debris.push({
               kind: part, team: loser.team, radius: loser.spec.radius * (part === 'blade' ? 1 : part === 'ratchet' ? 0.72 : 0.38),
               x: loser.x, y: loser.y, z: z0 + (part === 'blade' ? 0.022 : part === 'ratchet' ? 0.013 : 0.005),
               vx: loser.vx * 0.35 + Math.cos(da) * spd,
               vy: loser.vy * 0.35 + Math.sin(da) * spd,
-              vz: 1.05 + k * 0.28 + Math.random() * 0.35,
-              rot: Math.random() * Math.PI * 2,
-              vrot: (Math.random() < 0.5 ? -1 : 1) * (10 + Math.random() * 8)
+              vz: 1.05 + k * 0.28 + vrng() * 0.35,
+              rot: vrng() * Math.PI * 2,
+              vrot: (vrng() < 0.5 ? -1 : 1) * (10 + vrng() * 8)
             });
           });
           for (let k = 0; k < 24; k++) {
-            const sa = Math.random() * Math.PI * 2;
-            const sv = 0.7 + Math.random() * 1.6;
+            const sa = vrng() * Math.PI * 2;
+            const sv = 0.7 + vrng() * 1.6;
             st.sparks.push({
               x: loser.x, y: loser.y, z: z0 + 0.02,
-              vx: Math.cos(sa) * sv, vy: Math.sin(sa) * sv, vz: 0.7 + Math.random() * 1.4,
-              life: 0.45 + Math.random() * 0.35, maxLife: 0.8,
+              vx: Math.cos(sa) * sv, vy: Math.sin(sa) * sv, vz: 0.7 + vrng() * 1.4,
+              life: 0.45 + vrng() * 0.35, maxLife: 0.8,
               color: k % 2 ? '#fb923c' : '#fde047'
             });
           }
@@ -3017,8 +3041,8 @@
       }
     }
 
-    function runFastMatch(spec1, spec2) {
-      const st = createBattleState(spec1, spec2);
+    function runFastMatch(spec1, spec2, launchOpts) {
+      const st = createBattleState(spec1, spec2, launchOpts);
       while (!st.done) {
         stepBattle(st, PHYS.DT, false);
       }
@@ -4572,6 +4596,9 @@
     function completePkGraceAndLock(summaryText) {
       pkGraceActive = false;
       if (summaryText) pkLastMatchSummary = summaryText;
+      if (typeof isOnlineConnected === 'function' && isOnlineConnected() && typeof sendOnlineMsg === 'function') {
+        sendOnlineMsg({ t: 'timeup' });
+      }
       const t = loadPkTimer();
       const limit = PK_DAILY_LIMIT_SEC + t.extraSec;
       t.usedSec = limit;
@@ -4844,7 +4871,11 @@
         pulling = false;
         const res = computeRipcordRpm(stroke, durSec, pkVel);
         setVisual(100, res.speedNorm, `${res.tag} · ${res.rpm.toLocaleString()} RPM!`);
-        startBattleMatch(true, res.rpm);
+        if (typeof isOnlineConnected === 'function' && isOnlineConnected() && typeof submitOnlinePull === 'function') {
+          submitOnlinePull(res.rpm, battleState.launchStyle);
+        } else {
+          startBattleMatch(true, res.rpm);
+        }
       };
 
       const onStart = (clientX, pointerId) => {
@@ -5021,6 +5052,10 @@
     }
 
     function randomizeBattleDeck(teamIdx) {
+      if (typeof isOnlineConnected === 'function' && isOnlineConnected() && teamIdx !== onlineState.myTeam) {
+        toast('🔒 線上對戰時只能調整自己的隊伍喔！');
+        return;
+      }
       const used = new Set();
       const pool = [...META_COMBOS].sort(() => Math.random() - 0.5);
       const picked = [];
@@ -5034,23 +5069,40 @@
       }
       while (picked.length < 3) picked.push(cloneCombo(META_COMBOS[Math.floor(Math.random() * META_COMBOS.length)]));
       battleState.decks[teamIdx] = picked;
-      resetBattleSeries();
+      if (typeof isOnlineConnected === 'function' && isOnlineConnected()) {
+        if (typeof broadcastMyOnlineDeck === 'function') broadcastMyOnlineDeck();
+      } else {
+        resetBattleSeries();
+      }
       render();
       toast(teamIdx === 0 ? '🔵 藍方已隨機換上 3 隻熱門陀螺！' : '🔴 紅方已隨機換上 3 隻熱門陀螺！');
     }
 
     function syncBlueFromMyDeck() {
+      const targetTeam = (typeof isOnlineConnected === 'function' && isOnlineConnected()) ? onlineState.myTeam : 0;
       const filled = state.deck.filter(Boolean).length;
-      battleState.decks[0] = initBattleBlueDeck();
-      resetBattleSeries();
+      battleState.decks[targetTeam] = initBattleBlueDeck();
+      if (typeof isOnlineConnected === 'function' && isOnlineConnected()) {
+        if (typeof broadcastMyOnlineDeck === 'function') broadcastMyOnlineDeck();
+      } else {
+        resetBattleSeries();
+      }
       render();
       toast(filled ? `📥 已帶入你的 ${filled} 隻隊伍！` : '📥 你的3隻還沒填滿，已補上熱門陀螺！');
     }
 
     function swapBattleSlot(teamIdx, a, b) {
+      if (typeof isOnlineConnected === 'function' && isOnlineConnected() && teamIdx !== onlineState.myTeam) {
+        toast('🔒 線上對戰時只能調整自己的出戰順序喔！');
+        return;
+      }
       const arr = battleState.decks[teamIdx];
       [arr[a], arr[b]] = [arr[b], arr[a]];
-      resetBattleSeries();
+      if (typeof isOnlineConnected === 'function' && isOnlineConnected()) {
+        if (typeof broadcastMyOnlineDeck === 'function') broadcastMyOnlineDeck();
+      } else {
+        resetBattleSeries();
+      }
       render();
     }
 
@@ -5061,6 +5113,52 @@
       if (rect.top < 52 || rect.top > window.innerHeight * 0.55) {
         try { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
       }
+    }
+
+    function startSyncedBattleMatch(syncOpts) {
+      if (isPkLocked()) {
+        completePkGraceAndLock(pkLastMatchSummary);
+        return;
+      }
+      if (typeof BattleSFX !== 'undefined') BattleSFX.unlock();
+      stopBattleLoop();
+      const slot = getActiveSlotIdx();
+      const c1 = battleState.decks[0][slot];
+      const c2 = battleState.decks[1][slot];
+      const ev1 = evalCombo(c1);
+      const ev2 = evalCombo(c2);
+      const s1 = getPhysicsSpec(c1, ev1);
+      const s2 = getPhysicsSpec(c2, ev2);
+      const opts = syncOpts || {};
+      battleSim = createBattleState(s1, s2, {
+        seed: opts.seed,
+        blueRpm: opts.blueRpm,
+        blueStyle: opts.blueStyle || 'flat',
+        redRpm: opts.redRpm,
+        redStyle: opts.redStyle || 'flat'
+      });
+      battleSim.slot = slot;
+      battleSim.roundNum = battleState.round + 1;
+      battleSim.combos = [cloneCombo(c1), cloneCombo(c2)];
+      battleSim.evs = [ev1, ev2];
+      battleSim.tailLeft = -1;
+      battleSim.slowMoLeft = 0;
+      battleSim.scored = false;
+      battleSim.statsSaved = false;
+      battleSim.isOnline = true;
+      battleSim.fx.push({
+        kind: 'go', x: 0, y: 0, color: '#fbbf24', life: 0.95,
+        text: `🌐 GO SHOOT! 🔵${battleSim.beys[0].launchRpm.toLocaleString()} vs 🔴${battleSim.beys[1].launchRpm.toLocaleString()}`
+      });
+      if (typeof BattleSFX !== 'undefined') BattleSFX.playLaunch(battleSim.beys[onlineState.myTeam].launchRpm);
+      battleRunning = true;
+      battlePaused = false;
+      battleLastTs = 0;
+      battleAccum = 0;
+      battleState.simStats = null;
+      render();
+      ensureArenaFramed();
+      requestAnimationFrame(battleLoop);
     }
 
     function startBattleMatch(advanceIfPrevDone, manualRpm) {
@@ -6405,6 +6503,10 @@
 
     // FULL PART-BY-PART CUSTOMIZER MODAL FOR ANY OF THE 6 BATTLE BEYS
     function openOppPicker(teamIdx, slotIdx) {
+      if (typeof isOnlineConnected === 'function' && isOnlineConnected() && teamIdx !== onlineState.myTeam) {
+        toast('🔒 線上對戰時只能配自己的陀螺喔！');
+        return;
+      }
       stopBattleLoop();
       battleState.editTeam = teamIdx;
       battleState.editSlot = slotIdx;
@@ -6417,16 +6519,24 @@
     }
 
     function closeOppModal() {
+      const editedTeam = battleState.editTeam;
       battleState.editTeam = null;
       const m = document.getElementById('oppModal');
       if (m) m.style.display = 'none';
       if (typeof syncBodyScrollLock === 'function') syncBodyScrollLock();
+      if (editedTeam !== null && typeof isOnlineConnected === 'function' && isOnlineConnected() && editedTeam === onlineState.myTeam) {
+        if (typeof broadcastMyOnlineDeck === 'function') broadcastMyOnlineDeck();
+      }
     }
 
     function applyPresetToBattleSlot(c) {
       if (battleState.editTeam === null || !c) return;
       battleState.decks[battleState.editTeam][battleState.editSlot] = cloneCombo(c);
-      resetBattleSeries();
+      if (typeof isOnlineConnected === 'function' && isOnlineConnected()) {
+        if (typeof broadcastMyOnlineDeck === 'function') broadcastMyOnlineDeck();
+      } else {
+        resetBattleSeries();
+      }
       battleState.oppPresetTab = '';
       renderOppModal();
       render();
@@ -6629,22 +6739,32 @@
       const dups0 = is3on3 ? getDeckDuplicates(battleState.decks[0]) : [];
       const dups1 = is3on3 ? getDeckDuplicates(battleState.decks[1]) : [];
 
+      const onConn = typeof isOnlineConnected === 'function' && isOnlineConnected();
+      const myTeamOnline = onConn ? onlineState.myTeam : 0;
+
       const renderDeckRow = (teamIdx) => {
         const isBlue = teamIdx === 0;
         const dups = isBlue ? dups0 : dups1;
         const deckArr = battleState.decks[teamIdx];
+        const canEditTeam = !onConn || teamIdx === myTeamOnline;
+        const isMySide = !onConn ? isBlue : (teamIdx === myTeamOnline);
+        const sideTitle = onConn
+          ? (teamIdx === myTeamOnline ? `${isBlue ? '🔵' : '🔴'} ${esc(getOnlineMyNick())}（你）` : `${isBlue ? '🔵' : '🔴'} ${esc(getOnlinePeerNick())}（對手）`)
+          : (isBlue ? '🔵 藍方 3 隻' : '🔴 紅方 3 隻');
         return `
           <div class="bg-[var(--card)] border-2 ${isBlue ? 'border-blue-500/40' : 'border-rose-500/40'} rounded-3xl p-3 space-y-2">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <div class="flex items-center gap-1.5">
-                <span class="px-2.5 py-0.5 rounded-xl text-xs font-black text-white ${isBlue ? 'bg-blue-600' : 'bg-rose-600'}">${isBlue ? '🔵 藍方 3 隻' : '🔴 紅方 3 隻'}</span>
-                ${dups.length ? `<span class="text-[11px] font-black text-amber-500">⚠️ 重複：${esc(dups.slice(0, 2).join('、'))}</span>` : `<span class="text-[11px] font-bold text-[var(--muted-foreground)]">點任一顆可自由配零件</span>`}
+                <span class="px-2.5 py-0.5 rounded-xl text-xs font-black text-white ${isBlue ? 'bg-blue-600' : 'bg-rose-600'}">${sideTitle}</span>
+                ${dups.length ? `<span class="text-[11px] font-black text-amber-500">⚠️ 重複：${esc(dups.slice(0, 2).join('、'))}</span>` : `<span class="text-[11px] font-bold text-[var(--muted-foreground)]">${canEditTeam ? '點任一顆可自由配零件' : '🌐 線上即時同步中'}</span>`}
               </div>
-              <div class="flex items-center gap-1.5 flex-wrap">
-                ${isBlue ? `<button type="button" data-action="autoBuildBattleBlue" class="px-2.5 py-1 rounded-xl bg-amber-400/20 border border-amber-400 text-amber-600 text-[11px] font-black">✨ 用我的零件組最強3隻</button>` : ''}
-                ${isBlue ? `<button type="button" data-action="syncBlueDeck" class="px-2.5 py-1 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[11px] font-black">📥 帶入我的3隻</button>` : ''}
-                <button type="button" data-action="randBattleDeck" data-val="${teamIdx}" class="px-2.5 py-1 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[11px] font-black">🎲 隨機3隻</button>
-              </div>
+              ${canEditTeam ? `
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  ${isMySide ? `<button type="button" data-action="autoBuildBattleBlue" class="px-2.5 py-1 rounded-xl bg-amber-400/20 border border-amber-400 text-amber-600 text-[11px] font-black">✨ 用我的零件組最強3隻</button>` : ''}
+                  ${isMySide ? `<button type="button" data-action="syncBlueDeck" class="px-2.5 py-1 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[11px] font-black">📥 帶入我的3隻</button>` : ''}
+                  <button type="button" data-action="randBattleDeck" data-val="${teamIdx}" class="px-2.5 py-1 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[11px] font-black">🎲 隨機3隻</button>
+                </div>
+              ` : ''}
             </div>
 
             <div class="grid grid-cols-3 gap-2">
@@ -6655,20 +6775,34 @@
                   <div class="rounded-2xl p-2 bg-[var(--background)] border-2 ${active ? (isBlue ? 'border-blue-500 ring-2 ring-blue-500/30' : 'border-rose-500 ring-2 ring-rose-500/30') : 'border-[var(--border)]'} flex flex-col items-center gap-1 text-center">
                     <div class="w-full flex items-center justify-between text-[10px] font-black">
                       <span class="px-1.5 py-0.5 rounded-md ${active ? (isBlue ? 'bg-blue-600 text-white' : 'bg-rose-600 text-white') : 'bg-[var(--card)] border border-[var(--border)]'}">#${idx + 1}${active ? ' 上場' : ''}</span>
-                      <div class="flex items-center gap-0.5">
-                        ${idx > 0 ? `<button type="button" data-action="swapBattleSlot" data-team="${teamIdx}" data-a="${idx}" data-b="${idx - 1}" class="w-5 h-5 rounded-md bg-[var(--card)] border border-[var(--border)] leading-none">←</button>` : ''}
-                        ${idx < 2 ? `<button type="button" data-action="swapBattleSlot" data-team="${teamIdx}" data-a="${idx}" data-b="${idx + 1}" class="w-5 h-5 rounded-md bg-[var(--card)] border border-[var(--border)] leading-none">→</button>` : ''}
-                      </div>
+                      ${canEditTeam ? `
+                        <div class="flex items-center gap-0.5">
+                          ${idx > 0 ? `<button type="button" data-action="swapBattleSlot" data-team="${teamIdx}" data-a="${idx}" data-b="${idx - 1}" class="w-5 h-5 rounded-md bg-[var(--card)] border border-[var(--border)] leading-none">←</button>` : ''}
+                          ${idx < 2 ? `<button type="button" data-action="swapBattleSlot" data-team="${teamIdx}" data-a="${idx}" data-b="${idx + 1}" class="w-5 h-5 rounded-md bg-[var(--card)] border border-[var(--border)] leading-none">→</button>` : ''}
+                        </div>
+                      ` : ''}
                     </div>
-                    <button type="button" data-action="openOppPicker" data-team="${teamIdx}" data-slot="${idx}" class="tap-card w-full flex flex-col items-center gap-1 pt-0.5">
-                      <div class="pointer-events-none">${renderBeyImg(ev, 52, false)}</div>
-                      <div class="flex items-center gap-1 pointer-events-none">
-                        <span class="px-1.5 rounded text-[10px] font-black tier-${ev.tier}">${ev.tier}</span>
-                        <span class="text-[10px] font-mono font-bold text-[var(--muted-foreground)]">${esc(ev.bladeCode)}</span>
+                    ${canEditTeam ? `
+                      <button type="button" data-action="openOppPicker" data-team="${teamIdx}" data-slot="${idx}" class="tap-card w-full flex flex-col items-center gap-1 pt-0.5">
+                        <div class="pointer-events-none">${renderBeyImg(ev, 52, false)}</div>
+                        <div class="flex items-center gap-1 pointer-events-none">
+                          <span class="px-1.5 rounded text-[10px] font-black tier-${ev.tier}">${ev.tier}</span>
+                          <span class="text-[10px] font-mono font-bold text-[var(--muted-foreground)]">${esc(ev.bladeCode)}</span>
+                        </div>
+                        <div class="text-[11px] font-black truncate w-full pointer-events-none">${esc(ev.fullCode)}</div>
+                        <span class="text-[10px] font-black text-[var(--primary)] pointer-events-none">🔧 配這顆</span>
+                      </button>
+                    ` : `
+                      <div class="w-full flex flex-col items-center gap-1 pt-0.5">
+                        <div>${renderBeyImg(ev, 52, false)}</div>
+                        <div class="flex items-center gap-1">
+                          <span class="px-1.5 rounded text-[10px] font-black tier-${ev.tier}">${ev.tier}</span>
+                          <span class="text-[10px] font-mono font-bold text-[var(--muted-foreground)]">${esc(ev.bladeCode)}</span>
+                        </div>
+                        <div class="text-[11px] font-black truncate w-full">${esc(ev.fullCode)}</div>
+                        <span class="text-[10px] font-bold text-[var(--muted-foreground)]">對手配置</span>
                       </div>
-                      <div class="text-[11px] font-black truncate w-full pointer-events-none">${esc(ev.fullCode)}</div>
-                      <span class="text-[10px] font-black text-[var(--primary)] pointer-events-none">🔧 配這顆</span>
-                    </button>
+                    `}
                   </div>
                 `;
               }).join('')}
@@ -6685,12 +6819,16 @@
         const burstHp = b ? Math.max(0, Math.min(100, (1 - b.burstDmg / b.spec.burstMax) * 100)) : 100;
         const isWinner = battleSim && battleSim.done && battleSim.winner === idx;
         const styleLbl = { flat: '⚖️平射', tilt: '⚡斜射', reverse: '🛡️外圈' };
+        const canEditSlot = !onConn || idx === myTeamOnline;
+        const tagText = onConn
+          ? `${isBlue ? '🔵' : '🔴'} ${idx === myTeamOnline ? '你' : '對手'}${is3on3 ? ` #${slot + 1}` : ''}${isWinner ? ' 👑勝' : ''}`
+          : `${isBlue ? '🔵 藍' : '🔴 紅'}${is3on3 ? ` #${slot + 1}` : ''}${isWinner ? ' 👑勝' : ''}`;
 
         return `
           <div class="rounded-3xl p-3 bg-[var(--card)] border-2 ${isWinner ? 'border-amber-400 ring-2 ring-amber-400/40' : (isBlue ? 'border-blue-500/50' : 'border-rose-500/50')} space-y-2">
             <div class="flex items-center justify-between gap-1">
-              <span class="px-2 py-0.5 rounded-lg text-xs font-black text-white ${isBlue ? 'bg-blue-600' : 'bg-rose-600'}">${isBlue ? '🔵 藍' : '🔴 紅'}${is3on3 ? ` #${slot + 1}` : ''}${isWinner ? ' 👑勝' : ''}</span>
-              <button type="button" data-action="openOppPicker" data-team="${idx}" data-slot="${slot}" class="px-2.5 py-1 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-black">🔧 配零件</button>
+              <span class="px-2 py-0.5 rounded-lg text-xs font-black text-white ${isBlue ? 'bg-blue-600' : 'bg-rose-600'}">${tagText}</span>
+              ${canEditSlot ? `<button type="button" data-action="openOppPicker" data-team="${idx}" data-slot="${slot}" class="px-2.5 py-1 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-black">🔧 配零件</button>` : `<span class="text-[10px] font-black text-[var(--muted-foreground)]">🌐 對手</span>`}
             </div>
             <div class="flex items-center gap-2">
               <div class="shrink-0">${renderBeyImg(ev, 50, false)}</div>
@@ -6841,6 +6979,95 @@
         `;
       }
 
+      const renderOnlineCard = () => {
+        if (typeof onlineState === 'undefined') return '';
+        const mode = onlineState.mode;
+        if (mode === 'connected') {
+          const cheerNow = onlineState.lastCheer && (Date.now() - onlineState.lastCheer.ts < 8000) ? onlineState.lastCheer : null;
+          return `
+            <div class="bg-emerald-500/10 border-2 border-emerald-500/50 rounded-3xl p-3 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-2.5 py-0.5 rounded-xl bg-emerald-600 text-white text-xs font-black">🟢 線上連線中</span>
+                  <span class="px-2 py-0.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-mono font-black">房號 ${esc(onlineState.roomCode)}</span>
+                  <span class="text-xs font-black">${onlineState.myTeam === 0 ? '🔵 你(藍)' : '🔴 你(紅)'} vs ${esc(getOnlinePeerNick())}</span>
+                </div>
+                <button type="button" data-action="leaveOnline" class="px-2.5 py-1 rounded-xl bg-[var(--card)] border border-rose-400/60 text-rose-500 text-xs font-black whitespace-nowrap">🚪 離開房間</button>
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[11px] font-black text-[var(--muted-foreground)]">互動：</span>
+                ${ONLINE_CHEERS.map(c => `<button type="button" data-action="sendOnlineCheer" data-val="${c.id}" class="tap-card px-2 py-1 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-black">${c.emoji} ${c.label}</button>`).join('')}
+              </div>
+              ${cheerNow ? `
+                <div class="px-3 py-1.5 rounded-2xl bg-amber-400/20 border border-amber-400 text-xs font-black text-amber-700 text-center">
+                  ${esc(cheerNow.emoji)} ${esc(cheerNow.from)} 說：「${esc(cheerNow.label)}」
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }
+        if (mode === 'waiting' || mode === 'creating') {
+          const inviteUrl = getOnlineInviteUrl();
+          return `
+            <div class="bg-sky-500/10 border-2 border-sky-500/50 rounded-3xl p-3.5 space-y-2.5 text-center">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-xl bg-sky-600 text-white text-xs font-black">🌐 線上房間已開啟（🔵 藍方）</span>
+                <button type="button" data-action="leaveOnline" class="px-2.5 py-1 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-black">取消</button>
+              </div>
+              <div class="py-1">
+                <div class="text-xs font-bold text-[var(--muted-foreground)]">請對手輸入這組 4 位數房號：</div>
+                <div id="onlineRoomCodeDisplay" class="text-4xl font-mono font-black tracking-[0.28em] text-sky-600 py-1">${esc(onlineState.roomCode)}</div>
+                <div class="text-xs font-black text-sky-600 animate-pulse">${esc(onlineState.statusText || '⏳ 等待對手加入中…')}</div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-action="copyOnlineCode" data-val="${esc(onlineState.roomCode)}" class="tap-card min-h-[40px] rounded-2xl bg-[var(--card)] border border-[var(--border)] text-xs font-black">📋 複製房號</button>
+                <button type="button" data-action="copyOnlineLink" data-val="${esc(inviteUrl)}" class="tap-card min-h-[40px] rounded-2xl bg-sky-600 text-white text-xs font-black">🔗 分享邀請連結</button>
+              </div>
+            </div>
+          `;
+        }
+        if (mode === 'joining') {
+          return `
+            <div class="bg-sky-500/10 border-2 border-sky-500/50 rounded-3xl p-3.5 text-center space-y-2">
+              <div class="text-sm font-black text-sky-600 animate-pulse">🔄 ${esc(onlineState.statusText || '連線中…')}</div>
+              <button type="button" data-action="leaveOnline" class="px-3 py-1 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-black">取消連線</button>
+            </div>
+          `;
+        }
+        return `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-2.5 sm:p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <button type="button" data-action="toggleOnlinePanel" class="flex-1 min-w-0 flex items-center justify-between gap-2 text-left">
+                <span class="text-xs sm:text-sm font-black truncate">🌐 線上雙人對戰（兩台 iPad 同步拉條 PK）</span>
+                <span class="px-2.5 py-1 rounded-xl bg-sky-500/15 border border-sky-500/40 text-sky-600 text-xs font-black whitespace-nowrap shrink-0">${onlineState.panelOpen ? '收合 ▲' : '開房 / 進房 ▾'}</span>
+              </button>
+            </div>
+            ${onlineState.panelOpen ? `
+              <div class="space-y-2.5 pt-1 border-t border-[var(--border)]">
+                <div class="flex items-center gap-2">
+                  <label class="text-xs font-black whitespace-nowrap text-[var(--muted-foreground)]">暱稱：</label>
+                  <input id="onlineNickInput" type="text" maxlength="12" value="${esc(onlineState.nick)}" placeholder="選填（如：哥哥、弟弟）"
+                    class="flex-1 min-w-0 min-h-[38px] px-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-bold focus:outline-none focus:border-[var(--primary)]" />
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button type="button" data-action="createOnlineRoom" class="tap-card min-h-[44px] px-3 rounded-2xl bg-blue-600 text-white text-xs sm:text-sm font-black shadow">🏠 開新房間（當 🔵 藍方）</button>
+                  <div class="flex gap-1.5">
+                    <input id="onlineJoinCode" type="text" inputmode="numeric" maxlength="4" value="${esc(onlineState.joinInput)}" placeholder="輸入4位房號"
+                      class="flex-1 min-w-0 min-h-[44px] px-3 rounded-2xl bg-[var(--background)] border border-[var(--border)] text-sm font-mono font-black text-center tracking-widest focus:outline-none focus:border-[var(--primary)]" />
+                    <button type="button" data-action="joinOnlineRoom" class="tap-card min-h-[44px] px-3.5 rounded-2xl bg-rose-600 text-white text-xs sm:text-sm font-black whitespace-nowrap">🚀 加入(🔴)</button>
+                  </div>
+                </div>
+                ${onlineState.errText ? `<div class="p-2.5 rounded-2xl bg-rose-500/15 border border-rose-500/50 text-xs font-black text-rose-600 text-center">⚠️ ${esc(onlineState.errText)}</div>` : ''}
+                <div class="text-[11px] font-bold text-[var(--muted-foreground)]">💡 走 WebRTC 點對點即時同步（免帳號）：各自用手機/iPad拉自己的拉條，兩邊拉完立刻同步 3-2-1 GO SHOOT！</div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      };
+
+      const myOnlinePull = onConn ? onlineState.pulls[myTeamOnline] : null;
+      const peerOnlinePull = onConn ? onlineState.pulls[1 - myTeamOnline] : null;
+
       return `
         <div class="max-w-2xl mx-auto space-y-3">
           <!-- Mode & Official Scoreboard Bar + Live 10-Min PK Timer -->
@@ -6855,7 +7082,7 @@
                 <span class="text-blue-500">🔵 ${battleState.score[0]}</span>
                 <span class="text-[var(--muted-foreground)]">:</span>
                 <span class="text-rose-500">${battleState.score[1]} 🔴</span>
-                ${(!pkGraceActive && (battleState.score[0] || battleState.score[1] || battleState.round > 0)) ? `<button type="button" data-action="resetBattleScore" class="ml-1 text-xs text-[var(--muted-foreground)]">重來</button>` : ''}
+                ${(!onConn && !pkGraceActive && (battleState.score[0] || battleState.score[1] || battleState.round > 0)) ? `<button type="button" data-action="resetBattleScore" class="ml-1 text-xs text-[var(--muted-foreground)]">重來</button>` : ''}
               </div>
             ` : ''}
 
@@ -6872,6 +7099,9 @@
               </div>
             </div>
           </div>
+
+          <!-- Online WebRTC Multiplayer Room Bar -->
+          ${renderOnlineCard()}
 
           <!-- Prominent 1-Minute / Grace-Finish Warning Banner (auto-shows <= 01:00 or grace, live-updated without re-render) -->
           <div id="pkWarnBanner" class="${pkCrit ? '' : 'hidden'} rounded-2xl bg-rose-500/15 border-2 border-rose-500 px-3.5 py-2.5 text-center shadow-sm">
@@ -6919,7 +7149,47 @@
             ` : ''}
 
             <!-- Launch Mode & Interactive Velocity Ripcord Pull Bar -->
-            ${!battleRunning ? `
+            ${!battleRunning ? (onConn ? `
+              <div class="p-2.5 rounded-2xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+                <div class="grid grid-cols-2 gap-1.5 text-center text-xs font-black">
+                  <div class="px-2 py-1.5 rounded-xl border ${onlineState.pulls[0] ? 'bg-emerald-500/15 border-emerald-500 text-emerald-600' : 'bg-[var(--card)] border-[var(--border)] text-[var(--muted-foreground)]'}">
+                    🔵 藍方：${onlineState.pulls[0] ? '✅ 已拉條就位！' : '⏳ 拉條準備中'}
+                  </div>
+                  <div class="px-2 py-1.5 rounded-xl border ${onlineState.pulls[1] ? 'bg-emerald-500/15 border-emerald-500 text-emerald-600' : 'bg-[var(--card)] border-[var(--border)] text-[var(--muted-foreground)]'}">
+                    🔴 紅方：${onlineState.pulls[1] ? '✅ 已拉條就位！' : '⏳ 拉條準備中'}
+                  </div>
+                </div>
+                ${myOnlinePull ? `
+                  <div class="p-3 rounded-2xl bg-emerald-500/15 border-2 border-emerald-500 text-center space-y-1">
+                    <div class="text-sm font-black text-emerald-600">✅ 你已拉條就位！（${myOnlinePull.rpm.toLocaleString()} RPM）</div>
+                    <div class="text-xs font-bold text-[var(--muted-foreground)] animate-pulse">⏳ 等待 ${esc(getOnlinePeerNick())} 拉條，兩邊拉完立刻同步開戰！</div>
+                  </div>
+                ` : (battleSim && battleSim.done ? `
+                  <div class="text-center text-xs font-bold text-[var(--muted-foreground)] py-1">點下方「同步下一場」或直接拉條進入下一回合！</div>
+                ` : `
+                  <div class="flex flex-wrap items-center justify-between gap-1.5 text-xs">
+                    <span class="${myTeamOnline === 0 ? 'text-blue-500' : 'text-rose-500'} font-black whitespace-nowrap">${myTeamOnline === 0 ? '🔵 你的拉條（藍方）' : '🔴 你的拉條（紅方）'}</span>
+                    <div class="inline-flex bg-[var(--card)] p-0.5 rounded-xl border border-[var(--border)] gap-0.5 text-[11px]">
+                      <button type="button" data-action="setLaunchStyle" data-val="flat" class="min-h-[28px] px-2 rounded-lg font-black whitespace-nowrap ${battleState.launchStyle === 'flat' ? 'bg-sky-600 text-white shadow-sm' : 'text-[var(--muted-foreground)]'}">📐 平射</button>
+                      <button type="button" data-action="setLaunchStyle" data-val="tilt" class="min-h-[28px] px-2 rounded-lg font-black whitespace-nowrap ${battleState.launchStyle === 'tilt' ? 'bg-rose-600 text-white shadow-sm' : 'text-[var(--muted-foreground)]'}">⚡ 斜射</button>
+                      <button type="button" data-action="setLaunchStyle" data-val="reverse" class="min-h-[28px] px-2 rounded-lg font-black whitespace-nowrap ${battleState.launchStyle === 'reverse' ? 'bg-emerald-600 text-white shadow-sm' : 'text-[var(--muted-foreground)]'}">🛡️ 外圈</button>
+                    </div>
+                  </div>
+                  <div class="space-y-1.5">
+                    <div class="flex items-center justify-between gap-1 text-xs font-black">
+                      <span class="text-[11px] font-bold text-[var(--muted-foreground)]">${peerOnlinePull ? '⚡ 對手已就位！快拉條開戰！' : '兩邊都拉完立刻同步開打！'}</span>
+                      <span id="ripcordRpmLbl" class="font-mono text-[11px] text-amber-500">👉 拉住左環往右拉！</span>
+                    </div>
+                    <div id="ripcordTrack" style="touch-action:none;" class="relative h-12 rounded-2xl bg-slate-900 border-2 ${myTeamOnline === 0 ? 'border-blue-400' : 'border-rose-400'} overflow-hidden select-none cursor-grab active:cursor-grabbing flex items-center">
+                      <div class="pointer-events-none absolute inset-x-3 inset-y-2 opacity-25" style="background-image:repeating-linear-gradient(90deg, #94a3b8 0px, #94a3b8 4px, transparent 4px, transparent 12px);"></div>
+                      <div id="ripcordFill" class="pointer-events-none absolute inset-y-0 left-0 opacity-85" style="width:0%; background:linear-gradient(90deg, #38bdf8, #10b981);"></div>
+                      <div class="pointer-events-none relative z-10 w-full pl-12 pr-2 text-center text-[11px] font-black text-slate-200/85 tracking-wide whitespace-nowrap">⚡ 往右猛拉 → 線上同步發射!</div>
+                      <div id="ripcordHandle" class="pointer-events-none absolute top-1 bottom-1 left-1 w-11 rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 border-2 border-white shadow-lg flex items-center justify-center text-slate-950 font-black text-sm z-20">拉▶</div>
+                    </div>
+                  </div>
+                `)}
+              </div>
+            ` : `
               <div class="p-2.5 rounded-2xl bg-[var(--background)] border border-[var(--border)] space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-1.5 text-xs">
                   <div class="inline-flex bg-[var(--card)] p-0.5 rounded-xl border border-[var(--border)] gap-0.5">
@@ -6953,20 +7223,34 @@
                   </div>
                 ` : ''}
               </div>
-            ` : ''}
+            `) : ''}
 
             <!-- Action Buttons -->
-            <div class="grid grid-cols-2 gap-2">
-              ${battleRunning ? `
-                <button id="btPauseBtn" type="button" data-action="toggleBattlePause" class="tap-card min-h-[50px] rounded-2xl bg-amber-500 text-white text-sm sm:text-base font-black">${battlePaused ? '▶️ 繼續' : '⏸ 暫停'}</button>
-                <button type="button" data-action="rematchBattle" class="tap-card min-h-[50px] rounded-2xl bg-[var(--secondary)] text-[var(--secondary-foreground)] text-sm sm:text-base font-black">🔄 重新發射</button>
-              ` : `
-                <button type="button" data-action="startBattle" class="tap-card min-h-[50px] px-2 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-base font-black shadow">
-                  ${nextRoundLabel}
-                </button>
-                <button type="button" data-action="runBatch10" class="tap-card min-h-[50px] px-2 rounded-2xl bg-[var(--background)] border-2 border-[var(--border)] text-xs sm:text-base font-black">📊 模擬 10 ${is3on3 ? '局' : '場'}勝率</button>
-              `}
-            </div>
+            ${onConn ? `
+              <div class="grid grid-cols-1 gap-2">
+                ${battleRunning ? `
+                  <div class="min-h-[44px] rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-xs sm:text-sm font-black text-emerald-600">🌐 線上同步對戰進行中…（兩台畫面 100% 一致）</div>
+                ` : (battleSim && battleSim.done ? `
+                  <button type="button" data-action="onlineNextRound" data-val="${isSeriesOver ? 'reset' : 'next'}" class="tap-card min-h-[50px] px-3 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm sm:text-base font-black shadow">
+                    ${isSeriesOver ? '🏆 同步再開一局 3對3！' : (is3on3 ? `▶️ 同步下一場！（藍#${((battleState.round + 1) % 3) + 1} vs 紅#${((battleState.round + 1) % 3) + 1}）` : '🔥 同步再戰一場！')}
+                  </button>
+                ` : (!myOnlinePull ? `
+                  <button type="button" data-action="onlineQuickPull" class="tap-card min-h-[46px] px-3 rounded-2xl bg-[var(--background)] border-2 border-[var(--border)] text-xs sm:text-sm font-black">🎲 不想拉條？按此隨機轉速就位！</button>
+                ` : ''))}
+              </div>
+            ` : `
+              <div class="grid grid-cols-2 gap-2">
+                ${battleRunning ? `
+                  <button id="btPauseBtn" type="button" data-action="toggleBattlePause" class="tap-card min-h-[50px] rounded-2xl bg-amber-500 text-white text-sm sm:text-base font-black">${battlePaused ? '▶️ 繼續' : '⏸ 暫停'}</button>
+                  <button type="button" data-action="rematchBattle" class="tap-card min-h-[50px] rounded-2xl bg-[var(--secondary)] text-[var(--secondary-foreground)] text-sm sm:text-base font-black">🔄 重新發射</button>
+                ` : `
+                  <button type="button" data-action="startBattle" class="tap-card min-h-[50px] px-2 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-base font-black shadow">
+                    ${nextRoundLabel}
+                  </button>
+                  <button type="button" data-action="runBatch10" class="tap-card min-h-[50px] px-2 rounded-2xl bg-[var(--background)] border-2 border-[var(--border)] text-xs sm:text-base font-black">📊 模擬 10 ${is3on3 ? '局' : '場'}勝率</button>
+                `}
+              </div>
+            `}
 
             ${is3on3 && battleState.roundLog.length ? `
               <div class="space-y-1 pt-1">
@@ -7080,6 +7364,672 @@
       `;
     }
 
+
+    // =========================================================================
+    // ONLINE MULTIPLAYER PK ENGINE (WebRTC PeerJS + Deterministic Lockstep)
+    // Zero-backend 4-digit room code matchmaking for iPad / Phone / Desktop PWA
+    // =========================================================================
+
+    const ONLINE_NICK_KEY = 'bx_online_nick_v1';
+    const ONLINE_PREFIX = 'bx-pk-v1-';
+    const ONLINE_ICE_SERVERS = [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun2.l.google.com:19302' },
+      { urls: 'stun:stun.cloudflare.com:3478' }
+    ];
+
+    const ONLINE_CHEERS = [
+      { id: 'fire', emoji: '🔥', label: '好猛！' },
+      { id: 'bolt', emoji: '⚡', label: '極限！' },
+      { id: 'wow', emoji: '😱', label: '差一點！' },
+      { id: 'clap', emoji: '👏', label: '厲害！' },
+      { id: 'go', emoji: '💪', label: '再來！' }
+    ];
+
+    const onlineState = {
+      panelOpen: false,
+      mode: 'idle',        // 'idle' | 'creating' | 'waiting' | 'joining' | 'connected' | 'error'
+      role: null,          // 'host' | 'guest' | null
+      myTeam: 0,           // 0 = Blue (Host), 1 = Red (Guest)
+      roomCode: '',
+      joinInput: '',
+      nick: '',
+      peerNick: '',
+      statusText: '',
+      errText: '',
+      pulls: [null, null], // [{ rpm, style }, { rpm, style }] for current round
+      syncRound: 0,
+      lastCheer: null,     // { emoji, label, from, ts }
+      lastCheerSentAt: 0,
+      peer: null,
+      conn: null,
+      heartbeatId: null,
+      lastPongAt: 0,
+      hostRetries: 0
+    };
+
+    try {
+      onlineState.nick = localStorage.getItem(ONLINE_NICK_KEY) || '';
+    } catch (e) {}
+
+    function isOnlineConnected() {
+      return onlineState.mode === 'connected' && Boolean(onlineState.conn);
+    }
+
+    function isOnlineActive() {
+      return onlineState.mode !== 'idle';
+    }
+
+    function getOnlineMyNick() {
+      const n = (onlineState.nick || '').trim();
+      if (n) return n.slice(0, 12);
+      return onlineState.myTeam === 0 ? '🔵 藍方房主' : '🔴 紅方挑戰者';
+    }
+
+    function getOnlinePeerNick() {
+      const n = (onlineState.peerNick || '').trim();
+      if (n) return n.slice(0, 12);
+      return onlineState.myTeam === 0 ? '🔴 紅方挑戰者' : '🔵 藍方房主';
+    }
+
+    function saveOnlineNick(val) {
+      onlineState.nick = String(val || '').trim().slice(0, 12);
+      try { localStorage.setItem(ONLINE_NICK_KEY, onlineState.nick); } catch (e) {}
+    }
+
+    function genRoomCode4() {
+      return String(1000 + Math.floor(Math.random() * 9000));
+    }
+
+    function getOnlineInviteUrl() {
+      if (!onlineState.roomCode) return '';
+      try {
+        const base = (typeof location !== 'undefined' && location.origin && location.origin !== 'null')
+          ? (location.origin + location.pathname)
+          : 'https://curtiswu.github.io/beyblade-x-studio/';
+        return `${base}?room=${encodeURIComponent(onlineState.roomCode)}`;
+      } catch (e) {
+        return `https://curtiswu.github.io/beyblade-x-studio/?room=${encodeURIComponent(onlineState.roomCode)}`;
+      }
+    }
+
+    function clearOnlineHeartbeat() {
+      if (onlineState.heartbeatId && typeof window !== 'undefined') {
+        window.clearInterval(onlineState.heartbeatId);
+      }
+      onlineState.heartbeatId = null;
+    }
+
+    function cleanupOnlinePeer() {
+      clearOnlineHeartbeat();
+      try { if (onlineState.conn) onlineState.conn.close(); } catch (e) {}
+      try { if (onlineState.peer) onlineState.peer.destroy(); } catch (e) {}
+      onlineState.conn = null;
+      onlineState.peer = null;
+    }
+
+    function leaveOnlineRoom(silent) {
+      if (onlineState.conn && onlineState.mode === 'connected') {
+        try { onlineState.conn.send({ t: 'bye' }); } catch (e) {}
+      }
+      cleanupOnlinePeer();
+      onlineState.mode = 'idle';
+      onlineState.role = null;
+      onlineState.myTeam = 0;
+      onlineState.roomCode = '';
+      onlineState.peerNick = '';
+      onlineState.statusText = '';
+      onlineState.errText = '';
+      onlineState.pulls = [null, null];
+      onlineState.syncRound = 0;
+      onlineState.lastCheer = null;
+      onlineState.hostRetries = 0;
+      if (!silent) {
+        resetBattleSeries();
+        render();
+        toast('🚪 已離開線上對戰房間，回到單機模式');
+      }
+    }
+
+    function sendOnlineMsg(payload) {
+      if (!onlineState.conn) return false;
+      try {
+        onlineState.conn.send(payload);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function startOnlineHeartbeat() {
+      clearOnlineHeartbeat();
+      onlineState.lastPongAt = Date.now();
+      if (typeof window === 'undefined') return;
+      onlineState.heartbeatId = window.setInterval(() => {
+        if (!isOnlineConnected()) { clearOnlineHeartbeat(); return; }
+        sendOnlineMsg({ t: 'ping', ts: Date.now() });
+        if (Date.now() - onlineState.lastPongAt > 24000) {
+          onlineState.errText = '對方連線逾時，請確認網路或重新開房';
+          toast('⚠️ 對方連線中斷');
+          cleanupOnlinePeer();
+          onlineState.mode = 'error';
+          render();
+        }
+      }, 7000);
+    }
+
+    function sanitizeRemoteCombo(c) {
+      if (!c || typeof c !== 'object') return cloneCombo(DEFAULT_BLUE_DECK[0]);
+      if (c.mode === 'cx') {
+        return {
+          mode: 'cx',
+          chip: (CX_CHIPS.some(x => x.id === c.chip) ? c.chip : CX_CHIPS[0].id),
+          main: (CX_MAINS.some(x => x.id === c.main) ? c.main : CX_MAINS[0].id),
+          assist: (CX_ASSISTS.some(x => x.id === c.assist) ? c.assist : CX_ASSISTS[0].id),
+          over: (CX_OVERS.some(x => x.id === c.over) ? c.over : 'co_none'),
+          ratchet: (RATCHETS.some(x => x.id === c.ratchet) ? c.ratchet : 'r_9_60'),
+          bit: (BITS.some(x => x.id === c.bit) ? c.bit : 'b_R')
+        };
+      }
+      const bl = STD_BLADES.find(x => x.id === c.blade) || STD_BLADES[0];
+      return {
+        mode: 'std',
+        blade: bl.id,
+        ratchet: bl.integrated ? null : (RATCHETS.some(x => x.id === c.ratchet) ? c.ratchet : 'r_9_60'),
+        bit: (BITS.some(x => x.id === c.bit) ? c.bit : 'b_H')
+      };
+    }
+
+    function sanitizeRemoteDeck(arr) {
+      const list = Array.isArray(arr) ? arr : [];
+      return [0, 1, 2].map(i => sanitizeRemoteCombo(list[i] || DEFAULT_RED_DECK[i]));
+    }
+
+    function broadcastMyOnlineDeck() {
+      if (!isOnlineConnected()) return;
+      const team = onlineState.myTeam;
+      sendOnlineMsg({
+        t: 'deck',
+        team,
+        deck: battleState.decks[team].map(cloneCombo),
+        nick: getOnlineMyNick()
+      });
+    }
+
+    function broadcastOnlineRule(rule) {
+      if (!isOnlineConnected() || onlineState.role !== 'host') return;
+      onlineState.pulls = [null, null];
+      onlineState.syncRound = 0;
+      sendOnlineMsg({ t: 'rule', rule });
+    }
+
+    function sendOnlineCheer(cheerId) {
+      if (!isOnlineConnected()) return;
+      const now = Date.now();
+      if (now - onlineState.lastCheerSentAt < 1200) return;
+      const item = ONLINE_CHEERS.find(c => c.id === cheerId);
+      if (!item) return;
+      onlineState.lastCheerSentAt = now;
+      sendOnlineMsg({ t: 'cheer', emoji: item.emoji, label: item.label, from: getOnlineMyNick() });
+      toast(`${item.emoji} 已送出「${item.label}」給對方！`);
+    }
+
+    function submitOnlinePull(rpm, style) {
+      if (!isOnlineConnected()) return false;
+      if (isPkLocked()) {
+        toast('⏰ PK 休息時間中！滿 1 小時後自動重設 10 分鐘');
+        return false;
+      }
+      if (battleRunning) return false;
+      const team = onlineState.myTeam;
+      const cleanRpm = Math.max(5200, Math.min(11200, Math.round(Number(rpm) || (7600 + Math.random() * 2600))));
+      const cleanStyle = (style === 'tilt' || style === 'reverse') ? style : 'flat';
+
+      // If previous round just finished, auto-prepare next round cleanly before submitting
+      if (battleSim && battleSim.done) {
+        const seriesOver = battleState.rule === '3on3' && (battleState.score[0] >= 4 || battleState.score[1] >= 4);
+        if (seriesOver) {
+          battleState.score = [0, 0];
+          battleState.round = 0;
+          battleState.roundLog = [];
+        } else if (battleState.rule === '3on3') {
+          battleState.round++;
+        }
+        battleSim = null;
+        onlineState.pulls = [null, null];
+      }
+
+      onlineState.syncRound = battleState.round;
+      onlineState.pulls[team] = { rpm: cleanRpm, style: cleanStyle };
+      if (typeof BattleSFX !== 'undefined') BattleSFX.unlock();
+
+      sendOnlineMsg({
+        t: 'pull',
+        round: battleState.round,
+        team,
+        rpm: cleanRpm,
+        style: cleanStyle,
+        deck: battleState.decks[team].map(cloneCombo)
+      });
+
+      if (onlineState.role === 'host' && onlineState.pulls[0] && onlineState.pulls[1]) {
+        triggerHostOnlineGo();
+        return true;
+      }
+
+      render();
+      toast(`✅ 已拉條就位（${cleanRpm.toLocaleString()} RPM）！等待對方發射…`);
+      return true;
+    }
+
+    function triggerHostOnlineGo() {
+      if (onlineState.role !== 'host' || !onlineState.pulls[0] || !onlineState.pulls[1]) return;
+      const seed = (((Date.now() ^ Math.floor(Math.random() * 0xFFFFFFFF)) >>> 0) || 1);
+      const payload = {
+        t: 'go',
+        round: battleState.round,
+        rule: battleState.rule,
+        score: [...battleState.score],
+        seed,
+        blue: { ...onlineState.pulls[0] },
+        red: { ...onlineState.pulls[1] },
+        decks: [
+          battleState.decks[0].map(cloneCombo),
+          battleState.decks[1].map(cloneCombo)
+        ]
+      };
+      sendOnlineMsg(payload);
+      launchSyncedOnlineRound(payload);
+    }
+
+    function launchSyncedOnlineRound(payload) {
+      if (!payload || typeof payload.seed !== 'number') return;
+      battleState.rule = payload.rule === '1v1' ? '1v1' : '3on3';
+      battleState.round = Math.max(0, Number(payload.round) || 0);
+      if (Array.isArray(payload.score) && payload.score.length === 2) {
+        battleState.score = [Number(payload.score[0]) || 0, Number(payload.score[1]) || 0];
+      }
+      if (Array.isArray(payload.decks) && payload.decks.length === 2) {
+        battleState.decks[0] = sanitizeRemoteDeck(payload.decks[0]);
+        battleState.decks[1] = sanitizeRemoteDeck(payload.decks[1]);
+      }
+      onlineState.pulls = [null, null];
+      onlineState.syncRound = battleState.round;
+      startSyncedBattleMatch({
+        seed: payload.seed,
+        blueRpm: payload.blue && payload.blue.rpm,
+        blueStyle: payload.blue && payload.blue.style,
+        redRpm: payload.red && payload.red.rpm,
+        redStyle: payload.red && payload.red.style
+      });
+    }
+
+    function requestOnlineNextRound(resetSeries) {
+      if (!isOnlineConnected()) return;
+      if (isPkTimeUp()) {
+        const canFinish3on3 = pkGraceActive && !resetSeries && battleState.rule === '3on3'
+          && battleState.score[0] < 4 && battleState.score[1] < 4;
+        if (!canFinish3on3) {
+          completePkGraceAndLock(pkLastMatchSummary);
+          return;
+        }
+      }
+      if (resetSeries) {
+        battleState.score = [0, 0];
+        battleState.round = 0;
+        battleState.roundLog = [];
+      } else if (battleState.rule === '3on3' && battleSim && battleSim.done) {
+        battleState.round++;
+      }
+      battleSim = null;
+      onlineState.pulls = [null, null];
+      onlineState.syncRound = battleState.round;
+      sendOnlineMsg({
+        t: 'next',
+        round: battleState.round,
+        score: [...battleState.score],
+        resetSeries: Boolean(resetSeries)
+      });
+      render();
+      toast(resetSeries ? '🏆 已開啟新一局！雙方拉條開戰！' : `🎯 第 ${battleState.round + 1} 場就位！拉動拉條發射！`);
+    }
+
+    function handleOnlineMessage(msg) {
+      if (!msg || typeof msg !== 'object') return;
+      onlineState.lastPongAt = Date.now();
+
+      if (msg.t === 'ping') {
+        sendOnlineMsg({ t: 'pong', ts: msg.ts });
+        return;
+      }
+      if (msg.t === 'pong') return;
+
+      if (msg.t === 'hello') {
+        if (msg.nick) onlineState.peerNick = String(msg.nick).slice(0, 12);
+        const peerTeam = 1 - onlineState.myTeam;
+        if (Array.isArray(msg.deck)) {
+          battleState.decks[peerTeam] = sanitizeRemoteDeck(msg.deck);
+        }
+        if (onlineState.role === 'guest' && msg.rule) {
+          battleState.rule = msg.rule === '1v1' ? '1v1' : '3on3';
+        }
+        onlineState.mode = 'connected';
+        onlineState.statusText = `已連線！對手：${getOnlinePeerNick()}`;
+        onlineState.errText = '';
+        onlineState.pulls = [null, null];
+        resetBattleSeries();
+        render();
+        toast(`🎉 ${getOnlinePeerNick()} 加入房間！雙方拉條開打！`);
+        return;
+      }
+
+      if (msg.t === 'deck') {
+        const peerTeam = 1 - onlineState.myTeam;
+        if (msg.nick) onlineState.peerNick = String(msg.nick).slice(0, 12);
+        if (Array.isArray(msg.deck)) {
+          battleState.decks[peerTeam] = sanitizeRemoteDeck(msg.deck);
+          render();
+          toast(`🔄 ${getOnlinePeerNick()} 更新了陀螺陣容！`);
+        }
+        return;
+      }
+
+      if (msg.t === 'rule') {
+        battleState.rule = msg.rule === '1v1' ? '1v1' : '3on3';
+        onlineState.pulls = [null, null];
+        resetBattleSeries();
+        render();
+        toast(`📋 房主切換為 ${battleState.rule === '3on3' ? '官方 3對3（4分）' : '1v1 單挑'}`);
+        return;
+      }
+
+      if (msg.t === 'pull') {
+        const peerTeam = 1 - onlineState.myTeam;
+        if (Array.isArray(msg.deck)) {
+          battleState.decks[peerTeam] = sanitizeRemoteDeck(msg.deck);
+        }
+        // Sync round if peer already advanced past finished round
+        if (battleSim && battleSim.done && typeof msg.round === 'number') {
+          if (msg.round === 0 && (battleState.score[0] >= 4 || battleState.score[1] >= 4)) {
+            battleState.score = [0, 0];
+            battleState.round = 0;
+            battleState.roundLog = [];
+          } else if (msg.round > battleState.round) {
+            battleState.round = msg.round;
+          }
+          battleSim = null;
+          onlineState.pulls[onlineState.myTeam] = null;
+        }
+        onlineState.pulls[peerTeam] = {
+          rpm: Math.max(5200, Math.min(11200, Math.round(Number(msg.rpm) || 8500))),
+          style: (msg.style === 'tilt' || msg.style === 'reverse') ? msg.style : 'flat'
+        };
+        if (onlineState.role === 'host' && onlineState.pulls[0] && onlineState.pulls[1]) {
+          triggerHostOnlineGo();
+          return;
+        }
+        render();
+        if (typeof BattleSFX !== 'undefined' && BattleSFX.playTimerAlert) BattleSFX.playTimerAlert();
+        toast(`⚡ ${getOnlinePeerNick()} 已拉條就位！換你拉條！`);
+        return;
+      }
+
+      if (msg.t === 'go') {
+        launchSyncedOnlineRound(msg);
+        return;
+      }
+
+      if (msg.t === 'next') {
+        if (msg.resetSeries) {
+          battleState.score = [0, 0];
+          battleState.round = 0;
+          battleState.roundLog = [];
+        } else if (typeof msg.round === 'number') {
+          battleState.round = Math.max(0, msg.round);
+          if (Array.isArray(msg.score) && msg.score.length === 2) {
+            battleState.score = [Number(msg.score[0]) || 0, Number(msg.score[1]) || 0];
+          }
+        }
+        stopBattleLoop();
+        battleSim = null;
+        onlineState.pulls = [null, null];
+        onlineState.syncRound = battleState.round;
+        render();
+        toast(msg.resetSeries ? '🏆 對手開啟了新一局！拉條開戰！' : `🎯 進入第 ${battleState.round + 1} 場！拉條發射！`);
+        return;
+      }
+
+      if (msg.t === 'cheer') {
+        onlineState.lastCheer = {
+          emoji: String(msg.emoji || '🔥').slice(0, 4),
+          label: String(msg.label || '').slice(0, 12),
+          from: String(msg.from || getOnlinePeerNick()).slice(0, 12),
+          ts: Date.now()
+        };
+        if (typeof BattleSFX !== 'undefined' && BattleSFX.playTimerAlert) BattleSFX.playTimerAlert();
+        toast(`${onlineState.lastCheer.emoji} ${onlineState.lastCheer.from}：${onlineState.lastCheer.label}`);
+        render();
+        return;
+      }
+
+      if (msg.t === 'timeup') {
+        toast(`⏰ ${getOnlinePeerNick()} 的 10 分鐘休息時間到囉！`);
+        return;
+      }
+
+      if (msg.t === 'bye') {
+        cleanupOnlinePeer();
+        onlineState.mode = 'idle';
+        onlineState.role = null;
+        onlineState.myTeam = 0;
+        onlineState.roomCode = '';
+        onlineState.pulls = [null, null];
+        resetBattleSeries();
+        render();
+        toast('👋 對方已離開線上房間');
+      }
+    }
+
+    function attachOnlineConnection(conn) {
+      onlineState.conn = conn;
+      conn.on('open', () => {
+        onlineState.mode = 'connected';
+        onlineState.errText = '';
+        onlineState.statusText = '已連線，正在同步陀螺陣容…';
+        onlineState.pulls = [null, null];
+        // Load my own saved deck into my side!
+        battleState.decks[onlineState.myTeam] = initBattleBlueDeck();
+        battleState.launchMode = 'manual';
+        sendOnlineMsg({
+          t: 'hello',
+          nick: getOnlineMyNick(),
+          deck: battleState.decks[onlineState.myTeam].map(cloneCombo),
+          rule: battleState.rule
+        });
+        startOnlineHeartbeat();
+        render();
+      });
+      conn.on('data', data => handleOnlineMessage(data));
+      conn.on('close', () => {
+        if (onlineState.mode === 'connected' || onlineState.mode === 'joining') {
+          cleanupOnlinePeer();
+          onlineState.mode = 'error';
+          onlineState.errText = '連線已中斷（對方可能關閉網頁或切換網路）';
+          onlineState.pulls = [null, null];
+          render();
+          toast('⚠️ 線上連線已中斷');
+        }
+      });
+      conn.on('error', err => {
+        onlineState.errText = `連線發生錯誤：${(err && err.message) || '請重試'}`;
+        onlineState.mode = 'error';
+        render();
+      });
+    }
+
+    function createOnlineRoom() {
+      if (isPkLocked()) {
+        toast('⏰ PK 休息時間中，滿 1 小時後再來開房喔！');
+        return;
+      }
+      if (typeof Peer === 'undefined') {
+        onlineState.panelOpen = true;
+        onlineState.mode = 'error';
+        onlineState.errText = '線上對戰元件（PeerJS）載入失敗，請確認網路連線後重整頁面';
+        render();
+        return;
+      }
+      cleanupOnlinePeer();
+      const code = genRoomCode4();
+      onlineState.panelOpen = true;
+      onlineState.mode = 'creating';
+      onlineState.role = 'host';
+      onlineState.myTeam = 0;
+      onlineState.roomCode = code;
+      onlineState.peerNick = '';
+      onlineState.errText = '';
+      onlineState.statusText = '正在建立線上對戰房間…';
+      onlineState.pulls = [null, null];
+      battleState.decks[0] = initBattleBlueDeck();
+      battleState.launchMode = 'manual';
+      render();
+
+      try {
+        const peer = new Peer(ONLINE_PREFIX + code, {
+          debug: 0,
+          config: { iceServers: ONLINE_ICE_SERVERS }
+        });
+        onlineState.peer = peer;
+
+        peer.on('open', () => {
+          onlineState.mode = 'waiting';
+          onlineState.statusText = `房號 ${code} 已建立！等待對方輸入房號加入…`;
+          onlineState.hostRetries = 0;
+          render();
+          toast(`🌐 房間 ${code} 開好了！把房號告訴對手吧`);
+        });
+
+        peer.on('connection', conn => {
+          if (onlineState.conn && onlineState.mode === 'connected') {
+            try { conn.close(); } catch (e) {}
+            return;
+          }
+          attachOnlineConnection(conn);
+        });
+
+        peer.on('error', err => {
+          const etype = err && err.type;
+          if (etype === 'unavailable-id' && onlineState.hostRetries < 3) {
+            onlineState.hostRetries++;
+            createOnlineRoom();
+            return;
+          }
+          onlineState.mode = 'error';
+          onlineState.errText = etype === 'network' || etype === 'server-error'
+            ? '無法連上免費配對伺服器，請確認 Wi-Fi / 4G 網路後再試一次'
+            : `開房失敗（${etype || '未知錯誤'}），請按重試`;
+          render();
+        });
+      } catch (e) {
+        onlineState.mode = 'error';
+        onlineState.errText = '瀏覽器不支援 WebRTC 或建立連線失敗';
+        render();
+      }
+    }
+
+    function joinOnlineRoom(rawCode) {
+      if (isPkLocked()) {
+        toast('⏰ PK 休息時間中，滿 1 小時後再來加入喔！');
+        return;
+      }
+      const code = String(rawCode || onlineState.joinInput || '').replace(/\D/g, '').slice(0, 4);
+      if (code.length !== 4) {
+        onlineState.errText = '請輸入 4 位數字房號（例如 4829）';
+        render();
+        return;
+      }
+      if (typeof Peer === 'undefined') {
+        onlineState.panelOpen = true;
+        onlineState.mode = 'error';
+        onlineState.errText = '線上對戰元件（PeerJS）載入失敗，請確認網路連線後重整頁面';
+        render();
+        return;
+      }
+      cleanupOnlinePeer();
+      onlineState.panelOpen = true;
+      onlineState.mode = 'joining';
+      onlineState.role = 'guest';
+      onlineState.myTeam = 1;
+      onlineState.roomCode = code;
+      onlineState.joinInput = code;
+      onlineState.peerNick = '';
+      onlineState.errText = '';
+      onlineState.statusText = `正在連線至房間 ${code}…`;
+      onlineState.pulls = [null, null];
+      battleState.decks[1] = initBattleBlueDeck();
+      battleState.launchMode = 'manual';
+      render();
+
+      try {
+        const peer = new Peer(undefined, {
+          debug: 0,
+          config: { iceServers: ONLINE_ICE_SERVERS }
+        });
+        onlineState.peer = peer;
+
+        const joinTimeout = typeof window !== 'undefined' ? window.setTimeout(() => {
+          if (onlineState.mode === 'joining') {
+            cleanupOnlinePeer();
+            onlineState.mode = 'error';
+            onlineState.errText = `找不到房間 ${code} 或連線逾時（請確認房主開著頁面且房號正確）`;
+            render();
+          }
+        }, 12000) : null;
+
+        peer.on('open', () => {
+          const conn = peer.connect(ONLINE_PREFIX + code, { reliable: true });
+          conn.on('open', () => {
+            if (joinTimeout) window.clearTimeout(joinTimeout);
+          });
+          attachOnlineConnection(conn);
+        });
+
+        peer.on('error', err => {
+          if (joinTimeout) window.clearTimeout(joinTimeout);
+          const etype = err && err.type;
+          onlineState.mode = 'error';
+          onlineState.errText = etype === 'peer-unavailable'
+            ? `找不到房號 ${code}！請確認房主已開房且號碼沒打錯`
+            : `連線失敗（${etype || '網路異常'}），請確認網路後重試`;
+          render();
+        });
+      } catch (e) {
+        onlineState.mode = 'error';
+        onlineState.errText = '瀏覽器不支援 WebRTC 或連線失敗';
+        render();
+      }
+    }
+
+    function checkOnlineUrlParam() {
+      try {
+        if (typeof location === 'undefined' || !location.search) return false;
+        const params = new URLSearchParams(location.search);
+        const room = (params.get('room') || '').replace(/\D/g, '').slice(0, 4);
+        if (room.length === 4) {
+          onlineState.panelOpen = true;
+          onlineState.joinInput = room;
+          if (typeof history !== 'undefined' && history.replaceState) {
+            history.replaceState(null, '', location.pathname);
+          }
+          state.activeTab = 'battle';
+          render();
+          setTimeout(() => joinOnlineRoom(room), 350);
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
 
     // =========================================================================
     // 7C. FAMILY & KIDS FEATURES: AUTO-BUILD BEST 3on3 + SHARE/IMPORT CODES
@@ -7214,10 +8164,15 @@
         return;
       }
       if (target === 'battle') {
-        battleState.decks[0] = res.deck.map(cloneCombo);
-        resetBattleSeries();
+        const myTeam = (typeof isOnlineConnected === 'function' && isOnlineConnected()) ? onlineState.myTeam : 0;
+        battleState.decks[myTeam] = res.deck.map(cloneCombo);
+        if (typeof isOnlineConnected === 'function' && isOnlineConnected()) {
+          if (typeof broadcastMyOnlineDeck === 'function') broadcastMyOnlineDeck();
+        } else {
+          resetBattleSeries();
+        }
         render();
-        toast('✨ 已用你 ⭐ 擁有的零件自動組出最強藍方 3 隻（零重複）！');
+        toast(`✨ 已用你 ⭐ 擁有的零件自動組出最強${myTeam === 0 ? '藍方' : '紅方'} 3 隻（零重複）！`);
       } else {
         state.deck = res.deck.map(cloneCombo);
         persist();
@@ -7516,6 +8471,47 @@
         case 'resetPkToday':
           resetPkTimerToday();
           break;
+        case 'toggleOnlinePanel':
+          onlineState.panelOpen = !onlineState.panelOpen;
+          onlineState.errText = '';
+          render();
+          break;
+        case 'createOnlineRoom': {
+          const nEl = document.getElementById('onlineNickInput');
+          if (nEl) saveOnlineNick(nEl.value);
+          createOnlineRoom();
+          break;
+        }
+        case 'joinOnlineRoom': {
+          const nEl = document.getElementById('onlineNickInput');
+          if (nEl) saveOnlineNick(nEl.value);
+          const cEl = document.getElementById('onlineJoinCode');
+          joinOnlineRoom(cEl ? cEl.value : onlineState.joinInput);
+          break;
+        }
+        case 'leaveOnline':
+          leaveOnlineRoom(false);
+          break;
+        case 'copyOnlineCode':
+          copyTextSafe(val, `📋 已複製房號 ${val}！請對手輸入加入`);
+          break;
+        case 'copyOnlineLink':
+          if (typeof navigator !== 'undefined' && navigator.share) {
+            navigator.share({ title: 'Beyblade X 線上雙人 PK 邀請', text: `快來跟我 PK 陀螺！房號：${onlineState.roomCode}`, url: val })
+              .catch(() => copyTextSafe(val, '🔗 已複製線上對戰邀請連結！'));
+          } else {
+            copyTextSafe(val, '🔗 已複製線上對戰邀請連結！點開就能直接進房');
+          }
+          break;
+        case 'sendOnlineCheer':
+          sendOnlineCheer(val);
+          break;
+        case 'onlineQuickPull':
+          submitOnlinePull(Math.round(7400 + Math.random() * 2800), battleState.launchStyle);
+          break;
+        case 'onlineNextRound':
+          requestOnlineNextRound(val === 'reset');
+          break;
         case 'autoBuildMyDeck':
           applyAutoBuild3on3('deck');
           break;
@@ -7545,6 +8541,17 @@
         case 'setBattleRule':
           if (typeof pkGraceActive !== 'undefined' && pkGraceActive) {
             toast('⏰ 時間已到，先把目前這場比賽打完再休息喔！');
+            break;
+          }
+          if (typeof isOnlineConnected === 'function' && isOnlineConnected()) {
+            if (onlineState.role !== 'host') {
+              toast('📋 線上對戰時由藍方房主切換 3對3 / 1v1 規則喔！');
+              break;
+            }
+            battleState.rule = val;
+            resetBattleSeries();
+            broadcastOnlineRule(val);
+            render();
             break;
           }
           battleState.rule = val;
@@ -7605,6 +8612,8 @@
     });
 
     document.addEventListener('input', (e) => {
+      if (e.target && e.target.id === 'onlineNickInput') { saveOnlineNick(e.target.value); return; }
+      if (e.target && e.target.id === 'onlineJoinCode') { onlineState.joinInput = e.target.value.replace(/\D/g, '').slice(0, 4); e.target.value = onlineState.joinInput; return; }
       const inp = e.target.closest('[data-input]');
       if (!inp) return;
       const key = inp.dataset.input;
@@ -7625,6 +8634,7 @@
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
     }
+    checkOnlineUrlParam();
   </script>
 </body>
 </html>

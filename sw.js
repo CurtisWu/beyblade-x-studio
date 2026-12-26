@@ -1,10 +1,11 @@
-const CACHE_NAME = 'beyblade-x-studio-v27';
+const CACHE_NAME = 'beyblade-x-studio-v28';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './vendor/tailwindcss.min.js',
   './vendor/three.min.js',
+  './vendor/peerjs.min.js',
   './icons/icon-180.png',
   './icons/icon-192.png',
   './icons/icon-512.png'
